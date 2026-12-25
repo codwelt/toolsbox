@@ -51,7 +51,8 @@ export async function documentPdf(source) {
 
     const style = (size = 10, bold = false, color = INK) => pdf.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size).setTextColor(color);
     const lineHeight = (size) => size * MM_PER_PT * 1.35;
-    const split = (text, available) => String(text).split('\n').flatMap((line) => (line ? pdf.splitTextToSize(line, available) : ['']));
+    // El signo de la moneda no se separa de su valor al cambiar de renglón.
+    const split = (text, available) => String(text).split('\n').flatMap((line) => (line ? pdf.splitTextToSize(line.replace(/\$ (?=[\d_])/g, '$\u00a0'), available).map((part) => part.replace(/\u00a0/g, ' ')) : ['']));
     const newPage = () => {
         pdf.addPage();
         y = start;

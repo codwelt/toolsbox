@@ -78,6 +78,77 @@ export async function sampleImages() {
     return [await sampleImage(), await toFile(canvas, 'paisaje-de-ejemplo.jpg')];
 }
 
+/** Fachada y sala dibujadas, para probar la ficha de un inmueble. */
+export async function sampleHome() {
+    const front = createCanvas(1600, 1100);
+    const paint = (context) => (color, x, y, w, h) => {
+        context.fillStyle = color;
+        context.fillRect(x, y, w, h);
+    };
+    const disc = (context, color, x, y, radius) => {
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+    };
+    let box = paint(front.context);
+    const sky = front.context.createLinearGradient(0, 0, 0, 900);
+    sky.addColorStop(0, '#8fd0ea');
+    sky.addColorStop(1, '#e9f6f4');
+    box(sky, 0, 0, 1600, 1100);
+    disc(front.context, '#fbd56b', 1370, 190, 85);
+    box('#9fb9bd', 60, 420, 300, 520);
+    box('#b4c9cb', 1260, 340, 280, 600);
+    box('#f4efe6', 440, 150, 720, 790);
+    box('#0a6b75', 440, 120, 720, 40);
+    for (let floor = 0; floor < 4; floor += 1) {
+        [500, 730, 960].forEach((x, column) => {
+            const y = 200 + floor * 175;
+            if (floor === 3 && column === 1) return;
+            box('#35606b', x, y, 140, 105);
+            box('#8cc3cf', x + 8, y + 8, 58, 89);
+            box('#a9d6de', x + 74, y + 8, 58, 89);
+            if (floor < 3) box('#c98a4b', x - 14, y + 105, 168, 12);
+        });
+    }
+    box('#7a4a26', 745, 760, 110, 180);
+    disc(front.context, '#fbd56b', 838, 855, 6);
+    box('#6fae6a', 0, 930, 1600, 170);
+    box('#d8d3c8', 715, 935, 170, 165);
+    [[230, 800, 100], [1230, 810, 95], [1420, 830, 80]].forEach(([x, y, radius]) => {
+        box('#7a4a26', x - 11, y, 22, 150);
+        disc(front.context, '#2f7d4f', x, y, radius);
+        disc(front.context, '#3f9a63', x - radius * 0.3, y - radius * 0.35, radius * 0.6);
+    });
+
+    const room = createCanvas(1600, 1100);
+    box = paint(room.context);
+    box('#f3e9da', 0, 0, 1600, 760);
+    box('#c79a68', 0, 760, 1600, 340);
+    box('#ffffff', 0, 742, 1600, 18);
+    box('#ffffff', 180, 130, 520, 430);
+    box('#9ad3e6', 200, 150, 230, 390);
+    box('#9ad3e6', 450, 150, 230, 390);
+    box('#6fae6a', 200, 440, 230, 100);
+    box('#6fae6a', 450, 460, 230, 80);
+    box('#0a6b75', 980, 170, 300, 210);
+    disc(room.context, '#fbd56b', 1130, 275, 60);
+    box('#d9c7ae', 420, 900, 860, 120);
+    box('#17818c', 780, 540, 640, 200);
+    box('#0f6d78', 740, 640, 720, 190);
+    box('#2496a1', 800, 640, 290, 90);
+    box('#2496a1', 1110, 640, 290, 90);
+    box('#fbbf24', 820, 590, 110, 100);
+    box('#7a4a26', 760, 830, 24, 50);
+    box('#7a4a26', 1416, 830, 24, 50);
+    box('#8a5a34', 520, 850, 200, 22);
+    box('#8a5a34', 540, 872, 16, 90);
+    box('#8a5a34', 684, 872, 16, 90);
+    box('#b5543c', 90, 730, 110, 130);
+    [[145, 640, 80], [95, 690, 55], [195, 690, 55]].forEach(([x, y, radius]) => disc(room.context, '#2f7d4f', x, y, radius));
+    return [await toFile(front.canvas, 'fachada-de-ejemplo.jpg'), await toFile(room.canvas, 'sala-de-ejemplo.jpg')];
+}
+
 /** Logo sobre fondo transparente. */
 export function sampleLogo() {
     const { canvas, context } = createCanvas(512, 512);

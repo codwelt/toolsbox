@@ -40,6 +40,10 @@ const total = (columns) => columns.reduce((sum, column) => sum + column.width, 0
             <dl v-else-if="block.type === 'totals'" class="sheet-totals">
                 <div v-for="[label, value, strong] in block.rows" :key="label" :class="{ strong }"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
             </dl>
+            <div v-else-if="block.type === 'photos'">
+                <p v-if="block.title" class="sheet-label">{{ block.title }}</p>
+                <div class="sheet-photos"><figure v-for="(item, position) in block.items" :key="position"><img :src="item.data" :alt="item.caption || `Foto ${position + 1}`" loading="lazy" /><figcaption class="sheet-muted">{{ item.caption }}</figcaption></figure></div>
+            </div>
             <div v-else class="sheet-columns sheet-signatures">
                 <div v-for="(item, position) in block.items" :key="position"><p class="fw-bold">{{ item.name }}</p><p v-for="(line, row) in item.lines" :key="row" class="sheet-muted">{{ line }}</p></div>
             </div>
@@ -48,6 +52,9 @@ const total = (columns) => columns.reduce((sum, column) => sum + column.width, 0
 </template>
 
 <style scoped>
+.sheet-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; margin-bottom: 1em; }
+.sheet-photos figure { margin: 0; }
+.sheet-photos img { max-width: 100%; max-height: 14em; }
 .sheet { padding: 1.5rem; font-family: Arial, Helvetica, sans-serif; font-size: 0.8rem; line-height: 1.4; color: #14282d; background: #fff; border: 1px solid var(--tb-line); border-radius: 0.4rem; overflow-wrap: anywhere; }
 .sheet p { margin: 0; }
 .sheet-header { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1rem; padding-bottom: 0.8rem; margin-bottom: 1rem; border-bottom: 2px solid var(--accent); }

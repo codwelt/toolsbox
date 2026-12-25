@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Herramientas de las categorías «Negocios», «Laboral y legal», «Marketing» y «PDF» de config/tools.php.
+ * Herramientas de las categorías «Negocios», «Inmuebles», «Laboral y legal», «Marketing» y «PDF» de config/tools.php.
  * Cada entrada se completa con route, canonical, processing y los demás valores comunes al final del archivo.
  */
 $cta = [
@@ -48,7 +48,7 @@ $business = [
             ['question' => '¿Sirve para cobrar a clientes del exterior?', 'answer' => 'Suele servir como soporte del cobro: elige inglés, dólares o euros y agrega tus datos bancarios internacionales. Aun así, tu país puede pedirte una factura electrónica de exportación. Confírmalo con tu contador, sobre todo si recibes pagos frecuentes o quieres aplicar una exención de impuestos.'],
             ['question' => '¿Qué diferencia hay con una cuenta de cobro?', 'answer' => 'La cuenta de cobro la usan en Colombia personas no obligadas a facturar para pedir un pago. La factura detalla una venta, con sus impuestos y vencimiento, y suele tener efectos tributarios. Si dudas cuál corresponde, pregunta a quien te contrata qué documento acepta.'],
         ],
-        'related' => ['quote_generator', 'payment_request', 'vat_calculator', 'terms_conditions'],
+        'related' => ['quote_generator', 'payment_request', 'vat_calculator', 'nit_digit'],
         'cta' => $cta['app'],
     ],
     'payment_request' => [
@@ -188,7 +188,7 @@ $business = [
             ['question' => '¿Conviene la cuota fija o el abono fijo a capital?', 'answer' => 'Con cuota fija pagas lo mismo cada periodo y es más fácil organizarse. Con abono fijo a capital las primeras cuotas son más altas, pero bajan con el tiempo y pagas menos intereses en total. Si tus ingresos aguantan el comienzo, la segunda opción resulta más barata.'],
             ['question' => '¿Por qué el banco me da una cuota distinta?', 'answer' => 'El banco puede sumar seguros, comisiones, impuestos o cobros de administración, y calcular los días exactos del primer periodo. Pide el detalle y escribe esos cargos en el campo de seguro. Compara el costo total del crédito, no solo la cuota: un plazo mayor la baja, pero encarece la deuda.'],
         ],
-        'related' => ['break_even', 'price_calculator', 'vat_calculator', 'number_to_words'],
+        'related' => ['deed_costs', 'break_even', 'price_calculator', 'vat_calculator'],
         'cta' => $cta['app'],
     ],
     'marketplace_fees' => [
@@ -208,7 +208,7 @@ $business = [
             ['question' => '¿Cuándo conviene la publicación Premium?', 'answer' => 'Premium cobra más comisión y, a cambio, ofrece al comprador pagos en cuotas sin interés donde esté disponible. Suele tener sentido en productos costosos, en los que las cuotas facilitan la compra. En artículos económicos la comisión adicional puede consumir tu ganancia: compara ambas columnas antes de decidir.'],
             ['question' => '¿Sirve para otras plataformas?', 'answer' => 'Sí. Cambia el nombre de cada tipo de publicación y escribe los porcentajes de otra tienda, una pasarela de pago o una aplicación de domicilios. El cálculo es el mismo: comisión sobre el precio, cargo fijo, envío e impuestos. Así puedes comparar dos canales de venta lado a lado.'],
         ],
-        'related' => ['price_calculator', 'break_even', 'sku_generator', 'background_remover'],
+        'related' => ['price_calculator', 'gateway_fees', 'volumetric_weight', 'sku_generator'],
         'cta' => $cta['store'],
     ],
     'sku_generator' => [
@@ -230,6 +230,197 @@ $business = [
         ],
         'related' => ['barcode_generator', 'price_calculator', 'marketplace_fees', 'qr_generator'],
         'cta' => $cta['store'],
+    ],
+
+    'holiday_calendar' => [
+        'component' => 'HolidayCalendar/Index',
+        'path' => '/calendario-con-festivos',
+        'name' => 'Calendario con festivos',
+        'title' => 'Calendario 2027 con festivos de Colombia en PDF | ToolsBox',
+        'description' => 'Descarga el calendario 2027 con festivos de Colombia, México, Perú o Argentina en PDF para imprimir. Agrega el logo de tu negocio, gratis.',
+        'h1' => 'Calendario 2027 con festivos para imprimir',
+        'icon' => 'calendar3',
+        'summary' => 'La herramienta crea un calendario con los festivos de Colombia, México, Perú o Argentina. Lo descargas en PDF, en una hoja o por meses, con tu logo, y puedes pasar los festivos a tu teléfono.',
+        'keywords' => ['calendario 2027 colombia con festivos', 'calendario 2027 para imprimir', 'festivos 2027 colombia', 'calendario 2027 pdf'],
+        'how_title' => 'Cómo hacer tu calendario',
+        'steps' => ['Elige el año y el país.', 'Agrega el nombre y el logo de tu negocio, si quieres.', 'Escoge todo el año en una hoja o una hoja por mes.', 'Descarga el PDF e imprímelo.'],
+        'faq' => [
+            ['question' => '¿Cuántos festivos tiene Colombia en 2027?', 'answer' => 'Son 19, contando el de la Virgen de Chiquinquirá, creado por la Ley 2578 de 2026. En 2027 se descansa el lunes 12 de julio, justo después del festivo del lunes 5. La Semana Santa cae en marzo: el Jueves Santo es el 25 y el Viernes Santo, el 26.'],
+            ['question' => '¿Puedo ponerle el logo de mi empresa?', 'answer' => 'Sí. Agrega el nombre, el logo y el color de tu marca, y aparecerán en el encabezado de cada hoja. El calendario no lleva marca de agua de ToolsBox, así que puedes imprimirlo para tu oficina o regalarlo a tus clientes. El logo no se sube a ningún servidor.'],
+            ['question' => '¿Cómo paso los festivos a mi teléfono?', 'answer' => 'Pulsa el botón de agregar festivos y abre el archivo descargado. Funciona con el calendario del iPhone, Google Calendar y Outlook. En Google Calendar debes importarlo desde un computador. Los festivos aparecen como eventos de todo el día y no te marcan como ocupado.'],
+        ],
+        'related' => ['business_days', 'vacation_co', 'overtime_co', 'quote_generator'],
+        'cta' => $cta['site'],
+    ],
+
+    'business_days' => [
+        'component' => 'BusinessDays/Index',
+        'path' => '/calculadora-dias-habiles',
+        'name' => 'Calculadora de días hábiles',
+        'title' => 'Calculadora de días hábiles con festivos | ToolsBox',
+        'description' => 'Cuenta los días hábiles entre dos fechas o suma días para saber cuándo vence un plazo, con festivos de Colombia, México, Perú y Argentina.',
+        'h1' => 'Calculadora de días hábiles',
+        'icon' => 'calendar-check',
+        'summary' => 'La calculadora cuenta los días hábiles entre dos fechas o calcula cuándo vence un plazo. Descuenta fines de semana y festivos de Colombia, México, Perú o Argentina, y permite agregar otros días sin trabajo.',
+        'keywords' => ['calculadora de días hábiles', 'días hábiles colombia', 'contar días hábiles entre fechas', 'sumar días hábiles a una fecha'],
+        'how_title' => 'Cómo contar días hábiles',
+        'steps' => ['Elige si quieres contar días o hallar un vencimiento.', 'Escribe las fechas y el país.', 'Indica si el sábado se trabaja.', 'Copia el resultado.'],
+        'faq' => [
+            ['question' => '¿El sábado es día hábil?', 'answer' => 'Depende del trámite. En muchas entidades públicas y bancos no lo es, pero en una empresa que trabaja de lunes a sábado sí puede serlo, por ejemplo para contar vacaciones. La herramienta empieza sin contarlo; marca la casilla cuando la norma o tu contrato digan lo contrario.'],
+            ['question' => '¿Desde qué día se empieza a contar un plazo?', 'answer' => 'Lo habitual es contar desde el día siguiente a la notificación o a la entrega, y así viene configurada la calculadora. Si tu documento dice que el primer día también cuenta, marca esa opción. En plazos judiciales o de impuestos, confirma siempre la regla con la entidad.'],
+            ['question' => '¿Qué diferencia hay entre días hábiles y calendario?', 'answer' => 'Los días calendario son todos, incluidos domingos y festivos. Los hábiles son solo aquellos en que se trabaja. Quince días hábiles suelen equivaler a unas tres semanas, o más si hay festivos. Revisa cuál de los dos menciona tu contrato, porque la fecha final cambia bastante.'],
+        ],
+        'related' => ['holiday_calendar', 'vacation_co', 'overtime_co', 'payment_request'],
+        'cta' => $cta['app'],
+    ],
+
+    'nit_digit' => [
+        'component' => 'NitDigit/Index',
+        'path' => '/digito-de-verificacion-nit',
+        'name' => 'Dígito de verificación del NIT',
+        'title' => 'Calcular dígito de verificación del NIT (DV) | ToolsBox',
+        'description' => 'Calcula el dígito de verificación de un NIT o una cédula en Colombia, revisa si está bien escrito o procesa una lista completa. Gratis.',
+        'h1' => 'Calcular el dígito de verificación del NIT',
+        'icon' => 'patch-check',
+        'summary' => 'La herramienta calcula el dígito de verificación de un NIT o una cédula en Colombia. También comprueba si el dígito que tienes es correcto y procesa listas de hasta 2.000 números para tu contabilidad.',
+        'keywords' => ['dígito de verificación nit', 'calcular dv nit', 'dígito de verificación cédula', 'validar nit colombia'],
+        'how_title' => 'Cómo calcular el dígito de verificación',
+        'steps' => ['Escribe el NIT o la cédula, con puntos o sin ellos.', 'Copia el dígito o el NIT completo.', 'Para varios números, elige «Una lista» y pega la columna.', 'Descarga el resultado para Excel.'],
+        'faq' => [
+            ['question' => '¿Qué es el dígito de verificación?', 'answer' => 'Es el número que va después del guion en el NIT. Se obtiene con una operación sobre las demás cifras y sirve para detectar errores al escribirlas: si cambias un número, normalmente cambia el dígito. No forma parte de la cédula, pero sí del NIT que aparece en el RUT.'],
+            ['question' => '¿Una persona natural también tiene dígito de verificación?', 'answer' => 'Sí. Cuando una persona se inscribe en el RUT, su NIT suele ser el número de cédula más un dígito de verificación. Escribe la cédula en la herramienta para conocerlo. Las facturas, los contratos y muchos formularios lo piden en una casilla aparte, marcada como DV.'],
+            ['question' => '¿Sirve para saber si una empresa existe?', 'answer' => 'No. Un dígito correcto solo indica que el número está bien escrito. Para confirmar que el NIT existe y está activo, consulta el estado del RUT en la página de la DIAN o pide el certificado de la cámara de comercio. Hazlo antes de contratar a un proveedor nuevo.'],
+        ],
+        'related' => ['invoice_generator', 'payment_request', 'quote_generator', 'number_to_words'],
+        'cta' => $cta['app'],
+    ],
+
+    'volumetric_weight' => [
+        'component' => 'VolumetricWeight/Index',
+        'path' => '/calculadora-peso-volumetrico',
+        'name' => 'Calculadora de peso volumétrico',
+        'title' => 'Calculadora de peso volumétrico y costo de envío | ToolsBox',
+        'description' => 'Calcula el peso volumétrico de tus paquetes en cm o pulgadas para DHL, FedEx, UPS, Coordinadora o carga aérea y marítima. Gratis.',
+        'h1' => 'Calculadora de peso volumétrico',
+        'icon' => 'box-seam',
+        'summary' => 'La calculadora compara el peso en báscula con el peso volumétrico y muestra cuál te cobrarán. Trae los factores de envíos exprés, Coordinadora y carga aérea o marítima, admite varios paquetes y estima el costo.',
+        'keywords' => ['calculadora peso volumétrico', 'peso volumétrico dhl', 'peso volumétrico fedex', 'peso volumétrico pulgadas'],
+        'how_title' => 'Cómo calcular el peso volumétrico',
+        'steps' => ['Elige la empresa o escribe su factor.', 'Mide el largo, el ancho y el alto de la caja.', 'Agrega el peso y cuántos paquetes son.', 'Revisa el peso facturable y el costo.'],
+        'faq' => [
+            ['question' => '¿Cómo se calcula el peso volumétrico?', 'answer' => 'Multiplica largo, ancho y alto en centímetros y divide el resultado por el factor de la empresa. Una caja de 40 × 30 × 25 centímetros con factor 5.000 da 6 kilos. Si en la báscula pesa 4, te cobran 6, porque se factura el mayor de los dos.'],
+            ['question' => '¿Qué factor usa cada transportadora?', 'answer' => 'DHL Express, FedEx y UPS usan 5.000 como regla general en envíos internacionales. Coordinadora publica 2.500. En carga aérea es común 6.000. Otras empresas nacionales no siempre publican el suyo, y puede variar según el contrato. Pídelo y escríbelo en la opción «Otra empresa».'],
+            ['question' => '¿Cómo puedo pagar menos por mis envíos?', 'answer' => 'Usa la caja más pequeña que proteja el producto, porque el aire también se cobra. Compara el peso volumétrico con el de la báscula: si el primero es mayor, un empaque ajustado baja la tarifa. En ropa y textiles suele funcionar una bolsa en lugar de una caja.'],
+        ],
+        'related' => ['price_calculator', 'marketplace_fees', 'sku_generator', 'gateway_fees'],
+        'cta' => $cta['store'],
+    ],
+
+    'gateway_fees' => [
+        'component' => 'GatewayFees/Index',
+        'path' => '/calculadora-comisiones-pasarelas-de-pago',
+        'name' => 'Comisiones de pasarelas de pago',
+        'title' => 'Comisiones PayPal, Mercado Pago y Wompi: calculadora',
+        'description' => 'Calcula cuánto recibes después de la comisión de PayPal, Mercado Pago, Wompi, PayU o Bold, y cuánto cobrar para que te quede el valor completo.',
+        'h1' => 'Calculadora de comisiones de pasarelas de pago',
+        'icon' => 'credit-card',
+        'summary' => 'La calculadora muestra cuánto recibes después de la comisión y el IVA de PayPal, Mercado Pago, Wompi, PayU o Bold. También calcula cuánto cobrar para recibir un valor exacto y compara las tarifas publicadas.',
+        'keywords' => ['calculadora comisión paypal', 'calculadora comisión mercado pago', 'calculadora comisión wompi', 'comisiones pasarelas de pago colombia'],
+        'how_title' => 'Cómo calcular la comisión de una pasarela',
+        'steps' => ['Elige el país o los cobros en dólares.', 'Escribe el valor de la venta o lo que quieres recibir.', 'Escoge la pasarela y confirma su tarifa.', 'Compara cuánto te queda con cada una.'],
+        'faq' => [
+            ['question' => '¿Cuánto cobro para que me quede el valor completo?', 'answer' => 'No basta con sumar el porcentaje, porque la comisión también se aplica sobre lo que agregas. Elige «Cuánto debo cobrar», escribe el valor que quieres recibir y la herramienta despeja la fórmula, con cargo fijo e IVA. Antes de trasladar el costo al cliente, revisa las condiciones de tu pasarela.'],
+            ['question' => '¿Las tarifas están actualizadas?', 'answer' => 'Son las publicadas que revisamos en diciembre de 2026. Las pasarelas las cambian con frecuencia y ofrecen precios distintos según el volumen, el plan o el medio de pago. Por eso puedes editar el porcentaje, el cargo fijo y el IVA. Compáralos con los que aparecen en tu cuenta.'],
+            ['question' => '¿Cuánto descuenta PayPal por un pago internacional?', 'answer' => 'La tarifa publicada para comercios de Colombia es 5,40 % más un cargo fijo, que en dólares es de 0,30. Si conviertes el dinero a tu moneda, PayPal aplica otro 3,50 % sobre la tasa de cambio. Escribe el valor del dólar para ver lo que te llegaría.'],
+        ],
+        'related' => ['marketplace_fees', 'price_calculator', 'vat_calculator', 'volumetric_weight'],
+        'cta' => $cta['store'],
+    ],
+];
+
+$realestate = [
+    'rent_increase' => [
+        'component' => 'RentIncrease/Index',
+        'path' => '/calculadora-aumento-arriendo',
+        'name' => 'Calculadora de aumento de arriendo',
+        'title' => 'Calculadora de aumento de arriendo 2027 con IPC | ToolsBox',
+        'description' => 'Calcula cuánto puede subir el arriendo en 2027 según el IPC y desde qué fecha. Incluye la carta para el arrendatario en PDF y Word. Gratis.',
+        'h1' => 'Calculadora de aumento de arriendo en Colombia',
+        'icon' => 'house-up',
+        'summary' => 'La calculadora obtiene el nuevo canon de arrendamiento en Colombia con el IPC del año anterior. Revisa los 12 meses y el tope legal de la vivienda, admite puntos adicionales en locales y prepara la carta de aviso.',
+        'keywords' => ['calculadora aumento arriendo 2027', 'incremento arriendo ipc', 'cuánto sube el arriendo en 2027', 'carta aumento de arriendo'],
+        'how_title' => 'Cómo calcular el aumento del arriendo',
+        'steps' => ['Elige si es vivienda o local.', 'Escribe el canon actual y la fecha del último aumento.', 'Revisa el nuevo valor y las advertencias.', 'Completa la carta y descárgala en PDF o Word.'],
+        'faq' => [
+            ['question' => '¿Cuánto puede subir el arriendo de una vivienda en 2027?', 'answer' => 'Como máximo, el 100 % de la variación del IPC de 2026, que el DANE publica en los primeros días de enero de 2027. Hasta entonces, la calculadora muestra un estimado con el último dato anual conocido. Además, el canon no puede pasar del 1 % del valor comercial del inmueble.'],
+            ['question' => '¿El aumento empieza siempre en enero?', 'answer' => 'No. En vivienda deben pasar doce meses con el mismo precio, contados desde el inicio del contrato o desde el último aumento. Si el contrato empezó en agosto, el canon puede subir en agosto. El propietario debe informar antes el monto y la fecha en que se aplicará.'],
+            ['question' => '¿Cómo sube el arriendo de un local comercial?', 'answer' => 'Depende de lo que hayan firmado. Muchos contratos usan el IPC más algunos puntos, y la herramienta permite sumarlos. El tope de la Ley 820 de 2003 solo protege la vivienda urbana. Si el contrato no dice nada sobre el aumento, las partes deben ponerse de acuerdo.'],
+        ],
+        'related' => ['lease_contract', 'property_inventory', 'deed_costs', 'number_to_words'],
+        'cta' => $cta['app'],
+    ],
+
+    'lease_contract' => [
+        'component' => 'LeaseContract/Index',
+        'path' => '/contrato-de-arrendamiento',
+        'name' => 'Contrato de arrendamiento',
+        'title' => 'Contrato de arrendamiento gratis en Word y PDF | ToolsBox',
+        'description' => 'Haz un contrato de arrendamiento de vivienda o local comercial en Colombia. Llena los datos y descárgalo en Word o PDF, gratis y sin registro.',
+        'h1' => 'Contrato de arrendamiento para vivienda o local',
+        'icon' => 'file-earmark-person',
+        'summary' => 'El generador arma un contrato de arrendamiento para Colombia, de vivienda urbana o de local comercial. Incluye las personas, el inmueble, el precio en letras, los servicios, el aumento anual y las firmas, en Word o PDF.',
+        'keywords' => ['contrato de arrendamiento word', 'contrato de arrendamiento de vivienda urbana', 'contrato de arriendo de local comercial', 'formato contrato de arrendamiento pdf'],
+        'how_title' => 'Cómo hacer un contrato de arrendamiento',
+        'steps' => ['Elige vivienda o local comercial.', 'Escribe los datos de quienes firman y del inmueble.', 'Define el precio, la duración y los acuerdos.', 'Descarga el Word o el PDF, revísalo y fírmalo.'],
+        'faq' => [
+            ['question' => '¿Qué debe tener un contrato de arrendamiento de vivienda?', 'answer' => 'La Ley 820 de 2003 pide, al menos, los nombres y documentos, la identificación del inmueble y de lo que se arrienda, el precio y la forma de pago, los servicios incluidos, la duración y quién paga los servicios públicos. También conviene anotar las direcciones para avisos.'],
+            ['question' => '¿Se puede pedir un depósito en dinero?', 'answer' => 'En vivienda urbana, no: el artículo 16 de la Ley 820 de 2003 prohíbe los depósitos en efectivo y otras garantías reales. Es habitual usar un codeudor o una póliza de arrendamiento. En locales comerciales esa prohibición no aplica, y las garantías dependen de lo que acuerden las partes.'],
+            ['question' => '¿Hay que autenticar el contrato en una notaría?', 'answer' => 'No es obligatorio para que sea válido; incluso puede ser verbal. Firmarlo por escrito evita discusiones, y autenticar las firmas ayuda a demostrar quién firmó. En vivienda, el arrendador debe entregar copia con firmas originales dentro de los diez días siguientes. Este modelo es un borrador: pide a un abogado que lo revise.'],
+        ],
+        'related' => ['property_inventory', 'rent_increase', 'pdf_sign', 'deed_costs'],
+        'cta' => $cta['app'],
+    ],
+
+    'property_inventory' => [
+        'component' => 'PropertyInventory/Index',
+        'path' => '/inventario-inmueble-arriendo',
+        'name' => 'Inventario de inmueble',
+        'title' => 'Inventario de inmueble en arriendo con fotos, PDF | ToolsBox',
+        'description' => 'Haz el inventario de entrega de un apartamento, casa o local con estado, fotos y firmas. Descárgalo en PDF o Word, sin subir tus fotos.',
+        'h1' => 'Inventario de inmueble en arriendo con fotos',
+        'icon' => 'clipboard-check',
+        'summary' => 'La herramienta crea el inventario de entrega o devolución de un inmueble arrendado. Trae listas por espacio, estado de cada elemento, fotos, lecturas de contadores, llaves y firmas, y lo entrega en PDF o Word.',
+        'keywords' => ['inventario de inmueble en arriendo', 'formato inventario apartamento', 'inventario para entrega de inmueble', 'acta de entrega de inmueble arrendado'],
+        'how_title' => 'Cómo hacer el inventario de un inmueble',
+        'steps' => ['Escribe la dirección y quiénes firman.', 'Recorre cada espacio y marca el estado de los elementos.', 'Agrega fotos de los daños que ya existan.', 'Anota contadores y llaves, descarga y firma.'],
+        'faq' => [
+            ['question' => '¿Para qué sirve el inventario?', 'answer' => 'Deja constancia de cómo se entregó el inmueble. Al terminar el contrato, ambas partes lo comparan con el estado final y saben qué daños son nuevos. Sin ese documento es difícil demostrar quién debe pagar una reparación. Fírmenlo el mismo día en que se entregan las llaves.'],
+            ['question' => '¿Qué fotos conviene tomar?', 'answer' => 'Una general de cada espacio y otra de cerca de cada daño, como manchas, rayones, humedad o vidrios rotos. Incluye los contadores con su lectura visible y los electrodomésticos. Escribe debajo qué se ve. La herramienta admite hasta 60 fotos y las reduce para que el archivo sea liviano.'],
+            ['question' => '¿Mis fotos quedan guardadas en internet?', 'answer' => 'No. Las fotos y los datos se procesan en tu navegador y desaparecen al cerrar la página, así que descarga el documento antes de salir. Tampoco se incluyen cuando compartes el enlace de la herramienta. Guarda una copia del PDF firmado y envíale otra a la contraparte.'],
+        ],
+        'related' => ['lease_contract', 'rent_increase', 'pdf_sign', 'image_compressor'],
+        'cta' => $cta['app'],
+    ],
+
+    'deed_costs' => [
+        'component' => 'DeedCosts/Index',
+        'path' => '/calculadora-gastos-notariales',
+        'name' => 'Calculadora de gastos notariales',
+        'title' => 'Calculadora de gastos notariales y escrituración | ToolsBox',
+        'description' => 'Calcula los gastos de escrituración de una vivienda en Colombia: notaría, registro, beneficencia y retención, y cuánto paga cada parte.',
+        'h1' => 'Calculadora de gastos notariales y de escrituración',
+        'icon' => 'bank',
+        'summary' => 'La calculadora estima los gastos de escriturar un inmueble en Colombia: notaría, IVA, registro, impuesto de registro y retención en la fuente. Sirve para compraventa, hipoteca y sucesión, y separa lo que paga cada parte.',
+        'keywords' => ['calculadora gastos notariales 2026', 'gastos de escrituración', 'calculadora gastos notariales compra vivienda', 'beneficencia y registro'],
+        'how_title' => 'Cómo calcular los gastos de escrituración',
+        'steps' => ['Elige el trámite: compraventa, hipoteca o sucesión.', 'Escribe el precio, el avalúo y el crédito.', 'Indica si es vivienda de interés social y quién paga la notaría.', 'Revisa el total y lo que asume cada parte.'],
+        'faq' => [
+            ['question' => '¿Quién paga los gastos notariales, el comprador o el vendedor?', 'answer' => 'La costumbre es dividir la notaría por mitades. El comprador paga el registro y el impuesto de registro, y al vendedor se le descuenta la retención en la fuente. No es una regla fija: pueden acordar otra cosa, y lo mejor es dejarla escrita en la promesa de compraventa.'],
+            ['question' => '¿Cuánto cuestan los gastos de escrituración?', 'answer' => 'Depende del valor, del departamento y de si hay crédito. Se suman la tarifa notarial de tres por mil más IVA, el registro, que aumenta por rangos, y el impuesto departamental, entre 0,5 % y 1 %. Si vende una persona natural, se agrega una retención del 1 %, a cargo del vendedor.'],
+            ['question' => '¿Por qué la notaría puede cobrar otro valor?', 'answer' => 'Porque influyen el número de hojas, las copias, los poderes, las autenticaciones y los actos que incluya la escritura, como el patrimonio de familia. Algunos departamentos también cobran estampillas. Las tarifas nacionales cambian al comenzar cada año. Usa el resultado para planear y pide la liquidación definitiva a la notaría.'],
+        ],
+        'related' => ['lease_contract', 'loan_calculator', 'rent_increase', 'number_to_words'],
+        'cta' => $cta['app'],
     ],
 ];
 
@@ -415,7 +606,7 @@ $legal = [
             ['question' => '¿Cómo se calcula la indemnización?', 'answer' => 'En contrato indefinido, con salario menor de diez mínimos: 30 días por el primer año y 20 por cada año adicional, proporcional por fracción. Con diez mínimos o más: 20 y 15 días. A término fijo se paga el tiempo que faltaba, según el artículo 64 del Código Sustantivo del Trabajo.'],
             ['question' => '¿Cuándo deben pagarme?', 'answer' => 'El Código ordena pagar al terminar el contrato. Si el empleador se retrasa sin una razón válida, puede deber un día de salario por cada día de mora, según el artículo 65. Reclama por escrito y, si no responden, consulta al Ministerio del Trabajo o a un abogado.'],
         ],
-        'related' => ['payroll_co', 'overtime_co', 'receipt_generator', 'number_to_words'],
+        'related' => ['severance_co', 'service_bonus_co', 'vacation_co', 'payroll_co'],
         'cta' => $cta['app'],
     ],
     'payroll_co' => [
@@ -435,7 +626,7 @@ $legal = [
             ['question' => '¿Cuánto cuesta un empleado con salario mínimo?', 'answer' => 'Bastante más que el salario. A lo que recibe se suman pensión, riesgos laborales, caja de compensación, cesantías, intereses, prima y vacaciones. Escribe el salario mínimo del año y mira el recuadro de costo: cada aporte aparece por separado para que puedas planear tu presupuesto.'],
             ['question' => '¿Sirve para la nómina electrónica?', 'answer' => 'No. El comprobante es un soporte para el trabajador, pero no se transmite a la DIAN. Si debes reportar nómina electrónica, usa un sistema habilitado. Tampoco reemplaza la planilla PILA, que redondea los aportes y puede mostrar diferencias de unos pesos.'],
         ],
-        'related' => ['overtime_co', 'settlement_co', 'break_even', 'payment_request'],
+        'related' => ['overtime_co', 'severance_co', 'service_bonus_co', 'settlement_co'],
         'cta' => $cta['app'],
     ],
     'overtime_co' => [
@@ -455,9 +646,72 @@ $legal = [
             ['question' => '¿Desde qué hora hay recargo nocturno?', 'answer' => 'Desde las siete de la noche hasta las seis de la mañana, por la Ley 2466 de 2025, que empezó a aplicar ese horario a finales de diciembre de 2025. Antes empezaba a las nueve. El recargo es del 35 % sobre la hora ordinaria.'],
             ['question' => '¿Cuánto es el recargo dominical?', 'answer' => 'Es del 90 % desde el 1 de julio de 2026 y llegará al 100 % el 1 de julio de 2027. Aplica al día de descanso obligatorio, que puede ser distinto del domingo si se pactó por escrito, y a los festivos. El empleador puede pagar antes el 100 %.'],
         ],
-        'related' => ['payroll_co', 'settlement_co', 'vat_calculator', 'loan_calculator'],
+        'related' => ['payroll_co', 'settlement_co', 'business_days', 'holiday_calendar'],
         'cta' => $cta['app'],
     ],
+    'severance_co' => [
+        'component' => 'Severance/Index',
+        'path' => '/calculadora-cesantias',
+        'name' => 'Calculadora de cesantías',
+        'title' => 'Calculadora de cesantías e intereses 2026 y 2027 | ToolsBox',
+        'description' => 'Calcula tus cesantías y los intereses del 12 % en Colombia con salario, comisiones y auxilio de transporte. Resultado inmediato y gratis.',
+        'h1' => 'Calculadora de cesantías e intereses',
+        'icon' => 'piggy-bank',
+        'summary' => 'La calculadora obtiene las cesantías y sus intereses en Colombia para 2025, 2026 y 2027. Suma el auxilio de transporte cuando corresponde, cuenta los días trabajados y descuenta los anticipos que ya recibiste.',
+        'keywords' => ['calculadora cesantías 2026', 'cesantías e intereses', 'cómo calcular las cesantías', 'intereses de cesantías'],
+        'how_title' => 'Cómo calcular tus cesantías',
+        'steps' => ['Escribe tu salario mensual.', 'Indica si recibes auxilio de transporte.', 'Elige la fecha de ingreso y la de corte.', 'Revisa las cesantías y los intereses.'],
+        'faq' => [
+            ['question' => '¿Cómo se calculan las cesantías?', 'answer' => 'Multiplica el salario más el auxilio de transporte por los días trabajados en el año y divide entre 360. Por un año completo recibes un mes de salario. Si ganas comisiones u horas extras, se usa el promedio. Quien gana más de dos salarios mínimos no suma el auxilio.'],
+            ['question' => '¿Cuándo deben pagarlas?', 'answer' => 'El empleador paga los intereses directamente al trabajador, a más tardar el 31 de enero, y consigna las cesantías en el fondo hasta el 14 de febrero. Si se atrasa en la consignación, puede deber un día de salario por cada día de demora. Al terminar el contrato, se pagan en la liquidación.'],
+            ['question' => '¿Cuánto son los intereses de cesantías?', 'answer' => 'Equivalen al 12 % anual sobre las cesantías, en proporción a los días trabajados. Por un año completo se paga el 12 %; por seis meses, el 6 % de lo acumulado en ese tiempo. Los recibe el trabajador, no el fondo. Si no los pagan a tiempo, el valor puede duplicarse.'],
+        ],
+        'related' => ['service_bonus_co', 'vacation_co', 'settlement_co', 'payroll_co'],
+        'cta' => $cta['app'],
+    ],
+
+    'service_bonus_co' => [
+        'component' => 'ServiceBonus/Index',
+        'path' => '/calculadora-prima-de-servicios',
+        'name' => 'Calculadora de prima de servicios',
+        'title' => 'Calculadora de prima de servicios: junio y diciembre',
+        'description' => 'Calcula la prima de junio o diciembre en Colombia, completa o por los días que trabajaste, con auxilio de transporte y comisiones. Gratis.',
+        'h1' => 'Calculadora de prima de servicios',
+        'icon' => 'gift',
+        'summary' => 'La calculadora obtiene la prima de servicios de junio o diciembre en Colombia. Funciona con el semestre completo o con los días trabajados, e incluye auxilio de transporte, comisiones, retiros y licencias no remuneradas.',
+        'keywords' => ['calculadora prima de servicios', 'calcular prima diciembre', 'prima de junio', 'cómo se calcula la prima'],
+        'how_title' => 'Cómo calcular la prima de servicios',
+        'steps' => ['Escribe tu salario mensual.', 'Elige la prima de junio o la de diciembre.', 'Agrega la fecha de ingreso si entraste durante el semestre.', 'Revisa el valor y la fecha de pago.'],
+        'faq' => [
+            ['question' => '¿Cómo se calcula la prima?', 'answer' => 'Multiplica el salario más el auxilio de transporte por los días trabajados en el semestre y divide entre 360. Con el semestre completo recibes medio salario. Si tuviste comisiones u horas extras, usa el promedio de esos seis meses. La prima no paga aportes a salud ni a pensión.'],
+            ['question' => '¿Cuándo se paga?', 'answer' => 'La primera, a más tardar el 30 de junio, y la segunda, en los primeros veinte días de diciembre. Si el contrato termina antes, la parte proporcional se paga en la liquidación. El empleador puede adelantarla, pero no puede reemplazarla por bonos ni regalos que no sean dinero.'],
+            ['question' => '¿Quiénes tienen derecho a la prima?', 'answer' => 'Los trabajadores con contrato laboral, sin importar si es fijo, indefinido o por obra, incluido el servicio doméstico. Se paga aunque hayas trabajado pocos días, en proporción al tiempo. No la reciben quienes tienen salario integral, porque ya está incluida en él, ni los contratistas por prestación de servicios.'],
+        ],
+        'related' => ['severance_co', 'vacation_co', 'payroll_co', 'settlement_co'],
+        'cta' => $cta['app'],
+    ],
+
+    'vacation_co' => [
+        'component' => 'Vacation/Index',
+        'path' => '/calculadora-vacaciones',
+        'name' => 'Calculadora de vacaciones',
+        'title' => 'Calculadora de vacaciones Colombia: días y pago | ToolsBox',
+        'description' => 'Calcula cuántos días de vacaciones te deben, cuánto valen y qué día regresas al trabajo, con los festivos de Colombia. Gratis y sin registro.',
+        'h1' => 'Calculadora de vacaciones laborales',
+        'icon' => 'sun',
+        'summary' => 'La calculadora muestra cuántos días de vacaciones ganaste en Colombia, cuántos te deben y cuánto valen. También calcula qué día regresas al trabajo, sin contar domingos ni festivos, y el pago del descanso.',
+        'keywords' => ['calculadora vacaciones colombia', 'cuántos días de vacaciones me deben', 'calcular pago de vacaciones', 'vacaciones días hábiles'],
+        'how_title' => 'Cómo calcular tus vacaciones',
+        'steps' => ['Elige si quieres saber cuánto te deben o cuándo regresas.', 'Escribe tu salario y las fechas.', 'Indica si en tu empresa se trabaja el sábado.', 'Revisa los días, las fechas y el pago.'],
+        'faq' => [
+            ['question' => '¿Cuántos días de vacaciones tengo por año?', 'answer' => 'Quince días hábiles remunerados por cada año de servicio. Si llevas menos tiempo, se acumulan en proporción: seis meses equivalen a 7,5 días. Los domingos y los festivos no se descuentan. El sábado cuenta como hábil si en tu empresa es una jornada normal de trabajo.'],
+            ['question' => '¿Pueden pagarme las vacaciones en dinero?', 'answer' => 'Solo hasta la mitad, y si el trabajador lo pide y hay acuerdo escrito con el empleador. La otra mitad debe descansarse. Cuando el contrato termina, las vacaciones pendientes se pagan completas en la liquidación, en proporción al tiempo trabajado, aunque no hayas cumplido el año.'],
+            ['question' => '¿El auxilio de transporte entra en las vacaciones?', 'answer' => 'No. Durante el descanso no te desplazas, así que no se incluye. Tampoco entran las horas extras ni los dominicales. Las comisiones sí se promedian con lo ganado en el último año. El pago cubre todos los días calendario del descanso, incluidos domingos y festivos.'],
+        ],
+        'related' => ['severance_co', 'service_bonus_co', 'business_days', 'settlement_co'],
+        'cta' => $cta['app'],
+    ],
+
     'privacy_policy' => [
         'component' => 'PrivacyPolicy/Index',
         'path' => '/generador-politica-de-privacidad',
@@ -632,4 +886,4 @@ $complete = fn (array $tools) => array_map(fn (array $tool) => $tool + [
     'limit' => null,
 ], $tools);
 
-return ['business' => $complete($business), 'legal' => $complete($legal), 'marketing' => $complete($marketing), 'pdf' => $complete($pdf)];
+return ['business' => $complete($business), 'realestate' => $complete($realestate), 'legal' => $complete($legal), 'marketing' => $complete($marketing), 'pdf' => $complete($pdf)];

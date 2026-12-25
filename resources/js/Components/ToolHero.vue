@@ -89,6 +89,7 @@ defineEmits(['share']);
 .is-images { background: #ffd98a; }
 .is-pdf { background: #ffb3a7; }
 .is-marketing { background: #ffbfa0; }
+.is-realestate { background: #f6cfa5; }
 .is-legal { background: #c5d5ff; }
 .is-herramientas { background: #d6ccff; }
 .is-colors { background: #ffc6de; }

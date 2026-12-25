@@ -5,6 +5,9 @@
  * Jornada: Ley 2101 de 2021. Noche y descanso: Ley 2466 de 2025, arts. 10 y 14. Indemnización: CST, art. 64.
  * Solidaridad pensional: Ley 797 de 2003, art. 7. Pagos no salariales: Ley 1393 de 2010, art. 30.
  */
+import { isDate, namedHolidays, shiftDate } from './holidays';
+
+export { isDate, shiftDate };
 export const laborYears = {
     2025: { wage: 1423500, transport: 200000 },
     2026: { wage: 1750905, transport: 249095 },
@@ -24,10 +27,6 @@ export const riskRates = { 1: 0.00522, 2: 0.01044, 3: 0.02436, 4: 0.0435, 5: 0.0
 
 // -------------------- Fechas --------------------
 const parse = (iso) => iso.split('-').map(Number);
-const utc = (iso) => new Date(`${iso}T00:00:00Z`);
-const iso = (date) => date.toISOString().slice(0, 10);
-export const shiftDate = (value, days) => iso(new Date(utc(value).getTime() + days * 86400000));
-export const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(utc(value).getTime());
 
 /** Días entre dos fechas con meses de 30, contando ambas. El último día de febrero vale como 30. */
 export function days360(from, to) {
@@ -38,27 +37,7 @@ export function days360(from, to) {
     return Math.max(1, (y2 - y1) * 360 + (m2 - m1) * 30 + (lastDay ? 30 : d2) - Math.min(d1, 30) + 1);
 }
 
-function easter(year) {
-    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
-    const m = Math.floor((a + 11 * h + 22 * l) / 451);
-    const value = h + l - 7 * m + 114;
-    return `${year}-${String(Math.floor(value / 31)).padStart(2, '0')}-${String((value % 31) + 1).padStart(2, '0')}`;
-}
-
-const cache = {};
-export function holidays(year) {
-    if (cache[year]) return cache[year];
-    const monday = (date) => shiftDate(date, (8 - utc(date).getUTCDay()) % 7);
-    const sunday = easter(year);
-    return (cache[year] = new Set([
-        ...['01-01', '05-01', '07-20', '08-07', '12-08', '12-25'].map((day) => `${year}-${day}`),
-        ...['01-06', '03-19', '06-29', '08-15', '10-12', '11-01', '11-11'].map((day) => monday(`${year}-${day}`)),
-        ...[-3, -2, 43, 64, 71].map((days) => shiftDate(sunday, days)),
-    ]));
-}
-export const isRestDay = (date) => utc(date).getUTCDay() === 0 || holidays(Number(date.slice(0, 4))).has(date);
+export const isRestDay = (date) => new Date(`${date}T00:00:00Z`).getUTCDay() === 0 || namedHolidays('co', Number(date.slice(0, 4))).has(date);
 
 // -------------------- Horas extras y recargos --------------------
 /** Ocho clases de hora. extra se paga completa; las demás solo suman el recargo, porque el sueldo ya cubre la hora. */
@@ -186,3 +165,20 @@ export function settlement({ start, end, salary, integral, commissions, overtime
     const deductions = contributions * 2 + (otherDeductions || 0);
     return { values, average, base, allowanceMonth: allowance, service, severanceDays, bonusDays, vacationDays, pendingDays, compensationDays, rows, contributions, income, deductions, total: income - deductions };
 }
+
+// -------------------- Prestaciones por separado --------------------
+/** Base de cesantías y prima: salario, promedio variable y auxilio de transporte si gana hasta dos mínimos. */
+export function benefitBase({ year, salary, variable, transport }) {
+    const values = yearValues(year);
+    const average = (salary || 0) + (variable || 0);
+    const allowance = transport && average <= values.wage * 2 ? values.transport : 0;
+    return { average, allowance, base: average + allowance };
+}
+/** Prima: medio salario por semestre. */
+export const serviceBonus = (base, days) => peso((base * days) / 360);
+export function severancePay(base, days) {
+    const severance = peso((base * days) / 360);
+    return { severance, interest: peso((severance * days * 0.12) / 360) };
+}
+/** Días hábiles de vacaciones ganados: 15 por año trabajado. */
+export const vacationEarned = (serviceDays) => (serviceDays * 15) / 360;

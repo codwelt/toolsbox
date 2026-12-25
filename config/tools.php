@@ -3,7 +3,7 @@
 /*
  * Fuente única de las herramientas: rutas, textos visibles, metadatos, datos estructurados y sitemap.
  *
- * Las categorías Negocios, Laboral y legal, Marketing y PDF están en resources/catalog/business.php.
+ * Las categorías Negocios, Inmuebles, Laboral y legal, Marketing y PDF están en resources/catalog/business.php.
  *
  * - icon: nombre en bootstrap-icons. processing: browser, server, url, network o languagetool (ver ToolCatalog).
  * - summary: respuesta corta y autónoma sobre qué hace la herramienta; también sale en llms.txt.
@@ -31,8 +31,10 @@ return [
             'price_calculator',
             'pdf_merge',
             'pdf_sign',
+            'holiday_calendar',
+            'rent_increase',
         ],
-        'about' => 'ToolsBox es una colección de herramientas web gratuitas creada por Codwelt S.A.S., empresa colombiana de desarrollo web. Reúne utilidades de negocios, PDF, marketing, imágenes, código, texto y SEO que se usan desde el navegador, sin instalar programas ni crear una cuenta.',
+        'about' => 'ToolsBox es una colección de herramientas web gratuitas creada por Codwelt S.A.S., empresa colombiana de desarrollo web. Reúne utilidades de negocios, inmuebles, PDF, marketing, imágenes, código, texto y SEO que se usan desde el navegador, sin instalar programas ni crear una cuenta.',
         'faq' => [
             [
                 'question' => '¿ToolsBox es gratis?',
@@ -496,6 +498,7 @@ return [
             ],
         ],
         'business' => ['label' => 'Negocios', 'items' => $catalog['business']],
+        'realestate' => ['label' => 'Inmuebles', 'items' => $catalog['realestate']],
         'legal' => ['label' => 'Laboral y legal', 'items' => $catalog['legal']],
         'marketing' => ['label' => 'Marketing', 'items' => $catalog['marketing']],
         'pdf' => ['label' => 'PDF', 'items' => $catalog['pdf']],

@@ -8,7 +8,7 @@ import { contrast, readableOn } from './color';
  *   business: { name, lines }, meta: [[etiqueta, valor]], blocks }
  * Bloques: columns { items: [{ title, lines }] } · text { title, text, bold, align, size } ·
  *   table { columns: [{ label, width, align }], rows } · totals { rows: [[etiqueta, valor, destacado]] } ·
- *   signatures { items: [{ name, lines }] }
+ *   signatures { items: [{ name, lines }] } · photos { title, items: [{ data (JPEG), width, height, caption }] }
  */
 
 // Las fuentes estándar del PDF cubren el español y los símbolos de Windows-1252; el resto (emojis) se omite.
@@ -19,7 +19,7 @@ export const cleanText = (value) => String(value ?? '').normalize('NFC').replace
 export function cleanDocument(value) {
     if (typeof value === 'string') return cleanText(value);
     if (Array.isArray(value)) return value.map(cleanDocument);
-    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, key === 'logo' || key === 'accent' ? item : cleanDocument(item)]));
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, key === 'logo' || key === 'accent' || key === 'data' ? item : cleanDocument(item)]));
     return value;
 }
 
@@ -123,7 +123,8 @@ export async function documentPdf(source) {
             });
             y = end + 5;
         },
-        text({ title, text, bold, align = 'left', size = 10 }) {
+        text({ title, text, bold, align = 'left', size = 10, keep = false }) {
+            if (keep) ensure(32); // un subtítulo no se queda solo al final de la hoja
             if (title) {
                 ensure(lineHeight(8) + lineHeight(size));
                 write([title], margin, { size: 8, bold: true, color: inks.text });
@@ -189,6 +190,29 @@ export async function documentPdf(source) {
                 y += lineHeight(size) + 1;
             }
             y += compact ? 1 : 4;
+        },
+        photos({ title, items }) {
+            const cell = (width - 6) / 2;
+            const caption = lineHeight(8);
+            let top = y;
+            let row = 0;
+            items.forEach((item, index) => {
+                const [w, h] = fit(item, cell, 68);
+                const side = index % 2;
+                if (!side) {
+                    const next = items[index + 1];
+                    row = Math.max(h, next ? fit(next, cell, 68)[1] : 0) + caption + 5;
+                    ensure(row + (index ? 0 : lineHeight(8)));
+                    if (!index && title) write([title], margin, { size: 8, bold: true, color: inks.text });
+                    top = y;
+                }
+                const x = margin + side * (cell + 6);
+                pdf.addImage(item.data, 'JPEG', x, top, w, h, undefined, 'FAST');
+                style(8, false, MUTED);
+                pdf.text(split(item.caption || '', cell)[0] || '', x, top + h + 3.6);
+                y = side || index === items.length - 1 ? top + row : top;
+            });
+            y += 2;
         },
         signatures({ items }) {
             ensure(compact ? 22 : 30);
@@ -256,6 +280,11 @@ function wordTable(widths, rows, { lines = '' } = {}) {
         .join('')}</w:tbl>`;
 }
 
+function drawing(relation, id, name, size) {
+    const [w, h] = size.map((value) => Math.round(value * 36000));
+    return `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="${id}" name="${name}" descr="${name}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relation}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
+
 export async function documentDocx(source) {
     const { strToU8, zip } = await import('fflate');
     const doc = cleanDocument(source);
@@ -264,12 +293,12 @@ export async function documentDocx(source) {
     const margin = Math.round(18 * TWIPS);
     const width = pageWidth - margin * 2;
     const files = {};
+    const pictures = [];
 
     let logo = '';
     if (doc.logo) {
-        const [w, h] = fit(doc.logo, 50, 22).map((value) => Math.round(value * 36000));
         files['word/media/logo.png'] = Uint8Array.from(atob(doc.logo.data.split(',')[1]), (char) => char.charCodeAt(0));
-        logo = `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="1" name="Logo" descr="Logo"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+        logo = drawing('rId1', 1, 'Logo', fit(doc.logo, 50, 22));
     }
 
     const gap = paragraph('', { size: 6 });
@@ -284,6 +313,17 @@ export async function documentDocx(source) {
             ], { lines: 'D5E0E2' }) + gap;
         },
         totals: ({ rows }) => wordTable([0.4, 0.25, 0.35].map((part) => Math.floor(width * part)), rows.map(([label, value, strong]) => ({ cells: [paragraph(''), paragraph(label, { bold: strong, size: strong ? 12 : 10 }), paragraph(value, { bold: strong, size: strong ? 12 : 10, align: 'right' })] }))) + gap,
+        photos({ title, items }) {
+            const half = Math.floor(width / 2);
+            const cells = items.map((item) => {
+                const id = pictures.push(item);
+                files[`word/media/foto${id}.jpg`] = Uint8Array.from(atob(item.data.split(',')[1]), (char) => char.charCodeAt(0));
+                return drawing(`rFoto${id}`, 100 + id, `Foto ${id}`, fit(item, 84, 68)) + paragraph(item.caption || '', { size: 8, color: MUTED, after: 80 });
+            });
+            const rows = [];
+            for (let index = 0; index < cells.length; index += 2) rows.push({ cells: [cells[index], cells[index + 1] || paragraph('')] });
+            return (title ? paragraph(title, { size: 8, bold: true, color: inks.text }) : '') + wordTable([half, half], rows) + gap;
+        },
         signatures: ({ items }) => paragraph('', { before: 700 }) + wordTable(Array(Math.max(2, items.length)).fill(Math.floor(width / Math.max(2, items.length))), [{ cells: [...items.map((item) => paragraph(item.name || ' ', { size: 9, bold: true, top: true }) + item.lines.map((line) => paragraph(line, { size: 9, color: MUTED })).join('')), ...(items.length < 2 ? [paragraph('')] : [])] }]) + gap,
     };
     const body = [
@@ -299,9 +339,9 @@ export async function documentDocx(source) {
 
     const header = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const text = {
-        '[Content_Types].xml': `${header}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
+        '[Content_Types].xml': `${header}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
         '_rels/.rels': `${header}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
-        'word/_rels/document.xml.rels': `${header}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${doc.logo ? '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>' : ''}</Relationships>`,
+        'word/_rels/document.xml.rels': `${header}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${doc.logo ? '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>' : ''}${pictures.map((_, index) => `<Relationship Id="rFoto${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/foto${index + 1}.jpg"/>`).join('')}</Relationships>`,
         'word/styles.xml': `${header}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="20"/><w:lang w:val="es-CO"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`,
         'word/document.xml': `${header}<w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="${pageWidth}" w:h="${pageHeight}"/><w:pgMar w:top="${margin}" w:right="${margin}" w:bottom="${margin}" w:left="${margin}" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`,
     };

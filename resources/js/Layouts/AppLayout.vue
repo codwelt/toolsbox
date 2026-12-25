@@ -96,7 +96,7 @@ const isShareableField = (field) => {
         return false;
     }
 
-    if (field.disabled || field.hasAttribute('data-share-skip')) {
+    if (field.disabled || field.closest('[data-share-skip]')) {
         return false;
     }
 

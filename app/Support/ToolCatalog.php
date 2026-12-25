@@ -20,6 +20,7 @@ class ToolCatalog
         'mixed' => 'En tu navegador; algunos formatos, en el servidor sin guardarse',
         'url' => 'Lee una página pública',
         'network' => 'Lee los datos de tu conexión',
+        'domains' => 'En tu navegador; el dominio se consulta en su registro oficial',
         'languagetool' => 'Revisa el texto con LanguageTool',
     ];
 

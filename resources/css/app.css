@@ -275,3 +275,37 @@ button:focus-visible,
     color: #5b6670;
     font-size: 0.78rem;
 }
+
+/* Resultado de las calculadoras: etiqueta y valor por línea */
+.result-list {
+    margin: 0;
+}
+.result-list > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--tb-line);
+}
+.result-list > div:last-child {
+    border-bottom: 0;
+}
+.result-list dt {
+    font-weight: 400;
+}
+/* El campo crece con el texto en los navegadores que lo permiten. */
+textarea.grows {
+    field-sizing: content;
+    max-height: 12rem;
+}
+.result-list dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.result-list .strong > * {
+    font-size: 1.25rem;
+    font-weight: 800;
+}

@@ -45,7 +45,7 @@ const visibleCategories = computed(() => {
                 <div>
                     <h1>{{ heading }}</h1>
                     <p class="home-hero-lead">
-                        {{ allTools.length }} utilidades para imágenes, código, textos y SEO. Abre una y úsala, sin crear
+                        {{ allTools.length }} utilidades para negocios, imágenes, código, textos y SEO. Abre una y úsala, sin crear
                         una cuenta.
                     </p>
                     <label for="home-search" class="visually-hidden">Buscar una herramienta</label>
@@ -56,7 +56,7 @@ const visibleCategories = computed(() => {
                             v-model="search"
                             type="search"
                             autocomplete="off"
-                            placeholder="¿Qué necesitas hacer? Ej.: comprimir, QR"
+                            placeholder="¿Qué necesitas hacer? Ej.: cotización, QR"
                         />
                     </div>
                     <ul class="home-popular" aria-label="Más usadas">

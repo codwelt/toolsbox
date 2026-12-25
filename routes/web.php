@@ -45,6 +45,8 @@ use App\Http\Controllers\Api\SeoHeadingStructureApiController;
 use App\Http\Controllers\Api\OrthographyCheckerApiController;
 use App\Http\Controllers\Api\AiWebsiteDetectorApiController;
 use App\Http\Controllers\Web\IpInfoController;
+use App\Http\Controllers\Web\MenuViewerController;
+use App\Http\Controllers\Web\ToolPageController;
 use App\Http\Controllers\Api\IpInfoApiController;
 
 Route::get('/biblioteca-paises-mundo', [CountryLibraryController::class, 'index'])->name('tools.country-library');
@@ -90,5 +92,13 @@ Route::post('/api/tools/orthography-checker', [OrthographyCheckerApiController::
 Route::post('/api/tools/color-feedback', [ColorFeedbackController::class, 'send'])->name('api.tools.color-feedback');
 Route::get('/cual-es-mi-ip-publica', [IpInfoController::class, 'index'])->name('tools.ip-info');
 Route::get('/api/tools/ip-info', [IpInfoApiController::class, 'show'])->name('api.tools.ip-info');
+
+// Herramientas del catálogo que solo necesitan su página.
+foreach (App\Support\ToolCatalog::all() as $tool) {
+    if (isset($tool['component'])) {
+        Route::get($tool['path'], ToolPageController::class)->name($tool['route']);
+    }
+}
+Route::get('/ver-menu', MenuViewerController::class)->name('menu.viewer');
 
 Route::fallback([PageNotFoundController::class, '__invoke']);

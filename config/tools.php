@@ -3,6 +3,8 @@
 /*
  * Fuente única de las herramientas: rutas, textos visibles, metadatos, datos estructurados y sitemap.
  *
+ * Las categorías Negocios, Laboral y legal, Marketing y PDF están en resources/catalog/business.php.
+ *
  * - icon: nombre en bootstrap-icons. processing: browser, server, url, network o languagetool (ver ToolCatalog).
  * - summary: respuesta corta y autónoma sobre qué hace la herramienta; también sale en llms.txt.
  * - title: máximo 60 caracteres. description: máximo 155.
@@ -10,11 +12,13 @@
  * - updated_at: fecha del último cambio de la página; se publica como lastmod en el sitemap.
  * - Después de editar este archivo hay que ejecutar `npm run build` para regenerar el HTML de cada página.
  */
+$catalog = require __DIR__.'/../resources/catalog/business.php';
+
 return [
     'home' => [
         'canonical' => 'https://toolsbox.codwelt.com/',
         'title' => 'Herramientas gratis en línea: QR, códigos de barras, convertidores | ToolsBox',
-        'description' => 'Genera códigos QR y de barras, comprime y convierte imágenes, formatea código y revisa textos. Herramientas gratis y sin registro.',
+        'description' => 'Une y firma PDF, haz cotizaciones, calcula precios, crea códigos QR y edita imágenes. Herramientas gratis y sin registro.',
         'h1' => 'Herramientas gratis en línea',
         'updated_at' => '2026-12-25',
         'popular' => [
@@ -23,8 +27,12 @@ return [
             'country_library',
             'webp_to_png',
             'image_compressor',
+            'quote_generator',
+            'price_calculator',
+            'pdf_merge',
+            'pdf_sign',
         ],
-        'about' => 'ToolsBox es una colección de herramientas web gratuitas creada por Codwelt S.A.S., empresa colombiana de desarrollo web. Reúne utilidades de imágenes, código, texto, color y SEO que se usan desde el navegador, sin instalar programas ni crear una cuenta.',
+        'about' => 'ToolsBox es una colección de herramientas web gratuitas creada por Codwelt S.A.S., empresa colombiana de desarrollo web. Reúne utilidades de negocios, PDF, marketing, imágenes, código, texto y SEO que se usan desde el navegador, sin instalar programas ni crear una cuenta.',
         'faq' => [
             [
                 'question' => '¿ToolsBox es gratis?',
@@ -32,7 +40,7 @@ return [
             ],
             [
                 'question' => '¿Mis archivos se suben a un servidor?',
-                'answer' => 'Casi todas trabajan dentro de tu navegador, incluidas las de imágenes. El convertidor solo usa nuestro servidor para GIF, BMP, TIFF e imágenes por dirección web, y no guarda el resultado. El corrector envía el texto a LanguageTool y los analizadores SEO leen la página desde nuestro servidor.',
+                'answer' => 'Casi todas trabajan dentro de tu navegador, incluidas las de imágenes y PDF. El convertidor de imágenes solo usa nuestro servidor para GIF, BMP, TIFF e imágenes por dirección web, y no guarda el resultado. El corrector envía el texto a LanguageTool y los analizadores SEO leen la página desde nuestro servidor.',
             ],
             [
                 'question' => '¿Quién desarrolla ToolsBox?',
@@ -487,6 +495,10 @@ return [
                 ],
             ],
         ],
+        'business' => ['label' => 'Negocios', 'items' => $catalog['business']],
+        'legal' => ['label' => 'Laboral y legal', 'items' => $catalog['legal']],
+        'marketing' => ['label' => 'Marketing', 'items' => $catalog['marketing']],
+        'pdf' => ['label' => 'PDF', 'items' => $catalog['pdf']],
         'colors' => [
             'label' => 'Colores',
             'items' => [

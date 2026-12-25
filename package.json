@@ -25,6 +25,7 @@
         "vite": "^7.2.2"
     },
     "dependencies": {
+        "@cantoo/pdf-lib": "^2.11.1",
         "@jsquash/avif": "^2.1.1",
         "@jsquash/webp": "^1.5.0",
         "@popperjs/core": "^2.11.8",
@@ -35,8 +36,10 @@
         "js-beautify": "^2.0.3",
         "jsbarcode": "^3.12.3",
         "jsonrepair": "^3.15.0",
+        "jspdf": "^4.2.1",
         "jsqr": "^1.4.0",
         "onnxruntime-web": "1.31.1",
+        "pdfjs-dist": "^6.5.438",
         "qrcode": "^1.5.4",
         "terser": "^5.51.4",
         "turndown": "^7.2.5",

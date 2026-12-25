@@ -111,6 +111,62 @@ La idea es que **toda la comunidad de desarrolladores** pueda sumar sus propias 
       </ul>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <h3>🏪 Negocios</h3>
+      <ul>
+        <li>Cotizaciones y presupuestos (PDF y Word)</li>
+        <li>Cuenta de cobro</li>
+        <li>Facturas simples e invoice en inglés</li>
+        <li>Recibos de pago y caja menor</li>
+        <li>Precio de venta y margen</li>
+        <li>Calculadora de IVA y retenciones</li>
+        <li>Números a letras</li>
+        <li>Punto de equilibrio</li>
+        <li>Préstamos y amortización</li>
+        <li>Comisiones de Mercado Libre</li>
+        <li>Generador de SKU</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <h3>📣 Marketing</h3>
+      <ul>
+        <li>QR y cartel para reseñas de Google</li>
+        <li>Menú digital con QR</li>
+        <li>Firma de correo electrónico</li>
+        <li>Tarjetas de presentación</li>
+        <li>Nombres para empresas</li>
+        <li>Calculadora de ROAS</li>
+        <li>Enlaces UTM</li>
+        <li>Sorteos y ruleta de nombres</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <h3>📑 PDF</h3>
+      <ul>
+        <li>Unir PDF</li>
+        <li>Dividir, girar y ordenar páginas</li>
+        <li>Comprimir PDF</li>
+        <li>Firmar PDF</li>
+        <li>Imágenes a PDF</li>
+        <li>PDF a JPG o PNG</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>⚖️ Laboral y legal</h3>
+      <ul>
+        <li>Liquidación laboral en Colombia</li>
+        <li>Nómina en Colombia</li>
+        <li>Horas extras y recargos en Colombia</li>
+        <li>Política de privacidad</li>
+        <li>Términos y condiciones</li>
+      </ul>
+    </td>
+    <td valign="top"></td>
+    <td valign="top"></td>
+  </tr>
 </table>
 
 <sub>📌 La lista oficial y actualizada vive en <a href="config/tools.php"><code>config/tools.php</code></a>.</sub>
@@ -186,6 +242,7 @@ flowchart LR
 | Pieza | Ubicación | Rol |
 |---|---|---|
 | ⚙️ Catálogo | [`config/tools.php`](config/tools.php) | Categoría, ruta, slug y SEO (title, description, h1, keywords, FAQ) |
+| 🏪 Negocios, legal, marketing y PDF | [`resources/catalog/business.php`](resources/catalog/business.php) | Parte del catálogo que `config/tools.php` incluye |
 | 🛣️ Ruta | [`routes/web.php`](routes/web.php) | URL pública amigable en español |
 | 🎛️ Controlador | `app/Http/Controllers/Web/` | Lee el config y renderiza la página con Inertia |
 | 🖥️ Vista | `resources/js/Pages/<Tool>/Index.vue` | Interfaz y lógica (usa `AppLayout`) |
@@ -200,6 +257,11 @@ flowchart LR
 - 🔎 **SEO de serie:** título, descripción, canonical, datos estructurados, pasos, preguntas frecuentes y enlaces relacionados salen de `config/tools.php` a través de [`ToolCatalog`](app/Support/ToolCatalog.php).
 - 🤖 **Legible para asistentes de IA:** cada página incluye un resumen y datos rápidos, y [`/llms.txt`](app/Http/Controllers/Web/LlmsTxtController.php) resume todo el catálogo.
 - 📄 **HTML sin esperar a JavaScript:** `npm run build` guarda el HTML de cada página en `resources/prerender` y el servidor lo entrega directamente. No hace falta Node en producción, pero **hay que volver a ejecutar el build y subir `public/build` y `resources/prerender`** al cambiar textos o vistas.
+- 🧾 **Documentos sin servidor:** los PDF se crean con jsPDF y los Word con código propio ([`document.js`](resources/js/lib/document.js)), dentro del navegador.
+- 📑 **PDF en el navegador:** [`pdf.js`](resources/js/lib/pdf.js) abre los archivos con pdfjs-dist y los edita con `@cantoo/pdf-lib`. Ambas librerías se descargan solo al abrir un archivo.
+- 📅 **Datos laborales de Colombia:** salario mínimo, auxilio de transporte, jornada y recargos están en [`labor.js`](resources/js/lib/labor.js). **Hay que actualizarlos cada enero** y cuando cambie la ley; revisa también los textos de `resources/catalog/business.php` y [`legal.js`](resources/js/lib/legal.js).
+- 🍽️ **Menú digital sin base de datos:** el menú viaja comprimido después del `#` del enlace y se muestra en `/ver-menu`, una página que los buscadores no indexan.
+- 🚀 **Al desplegar rutas nuevas:** ejecuta `php artisan optimize:clear` y vuelve a crear las cachés de configuración y rutas.
 
 ## 🤝 ¿Cómo contribuir?
 
@@ -262,7 +324,7 @@ Dentro de la categoría que corresponda:
     'description' => 'Convierte tus archivos SVG a PNG en segundos. Gratis, sin registro y desde tu navegador.', // máx. 155
     'h1' => 'Convertir SVG a PNG',
     'icon' => 'filetype-svg',                           // bootstrap-icons; añádelo también en ToolIcon.vue
-    'processing' => 'browser',                          // browser, server, mixed, url, network o languagetool
+    'processing' => 'browser',                          // browser, server, mixed, url, network, domains o languagetool
     'limit' => null,                                    // p. ej. 'Archivos de hasta 5 MB'
     'summary' => 'El convertidor transforma archivos SVG en imágenes PNG…', // respuesta corta y autónoma
     'keywords' => ['svg a png', 'convertir svg', 'svg to png'],
@@ -318,6 +380,8 @@ Route::get('/convertir-svg-a-png-online', [SvgToPngController::class, 'index'])-
 <details open>
 <summary><b>4️⃣ Crea la vista</b></summary>
 
+> **Atajo:** si la herramienta solo necesita su página, agrega `'component' => 'SvgToPng/Index'` a su entrada del catálogo y omite los pasos 2 y 3. La ruta se registra sola.
+
 `resources/js/Pages/SvgToPng/Index.vue`, usando `AppLayout` y la prop `seo`. Incluye solo la herramienta: el título, los pasos, las preguntas y los enlaces los agrega `AppLayout`. Toma como referencia cualquier página existente, por ejemplo [`WordCounter/Index.vue`](resources/js/Pages/WordCounter/Index.vue).
 
 </details>
@@ -349,7 +413,7 @@ Si necesitas procesar en el servidor, crea `app/Http/Controllers/Api/SvgToPngApi
 
 Distribuido bajo la licencia [MIT](https://opensource.org/licenses/MIT).
 
-Incluye componentes con su propia licencia: el modelo **U²-Net p** (`resources/models/u2netp.onnx`, Apache-2.0, distribuido por [rembg](https://github.com/danielgatis/rembg)), **ONNX Runtime Web** (MIT) y **heic-to** (LGPL-3.0, se carga aparte solo al abrir fotos HEIC).
+Incluye componentes con su propia licencia: el modelo **U²-Net p** (`resources/models/u2netp.onnx`, Apache-2.0, distribuido por [rembg](https://github.com/danielgatis/rembg)), **ONNX Runtime Web** (MIT) y **heic-to** (LGPL-3.0, se carga aparte solo al abrir fotos HEIC), **PDF.js** (Apache-2.0), **@cantoo/pdf-lib** (MIT) y **jsPDF** (MIT).
 
 <br>
 

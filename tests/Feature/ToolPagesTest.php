@@ -97,6 +97,21 @@ class ToolPagesTest extends TestCase
         }
     }
 
+    public function test_catalog_components_exist(): void
+    {
+        foreach (array_filter(array_column(ToolCatalog::all(), 'component')) as $component) {
+            $this->assertFileExists(resource_path("js/Pages/$component.vue"));
+        }
+    }
+
+    public function test_menu_viewer_is_not_indexed(): void
+    {
+        $xpath = $this->xpath($this->get('/ver-menu')->assertOk()->getContent());
+
+        $this->assertStringContainsString('noindex', $xpath->evaluate('string(//meta[@name="robots"]/@content)'));
+        $this->assertStringNotContainsString('/ver-menu', $this->get('/sitemap.xml')->getContent());
+    }
+
     public function test_unknown_url_is_a_real_404(): void
     {
         $this->get('/herramienta-que-no-existe')

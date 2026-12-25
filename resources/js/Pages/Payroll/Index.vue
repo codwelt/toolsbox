@@ -19,21 +19,23 @@ import { useBusinessDocument } from '@/lib/useBusinessDocument';
 
 defineOptions({ layout: AppLayout });
 
-const state = reactive({ year: 2026, salary: 1750905, kind: 'ordinary', days: 30, extras: null, commissions: null, nonSalary: null, transport: true, risk: 1, exempt: true, retention: null, otherDeductions: null, number: '1', date: '', period: '', worker: '', workerDocument: '', position: '' });
+const state = reactive({ year: 2026, half: 'first', salary: 1750905, kind: 'ordinary', days: 30, extras: null, commissions: null, nonSalary: null, transport: true, risk: 1, exempt: true, retention: null, otherDeductions: null, number: '1', date: '', period: '', worker: '', workerDocument: '', position: '' });
 const { profile, business } = useBusinessDocument('nomina', state);
 onMounted(() => {
     const today = new Date();
-    if (yearList.includes(today.getFullYear())) state.year = today.getFullYear();
+    if (yearList.includes(today.getFullYear())) [state.year, state.half] = [today.getFullYear(), today >= new Date(2027, 3, 1) ? 'april' : 'first'];
     state.period ||= new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(today);
 });
 const money = (value) => formatMoney(value, 'COP');
-const result = computed(() => payroll({ ...state, integral: state.kind === 'integral' }));
+const result = computed(() => payroll({ ...state, april: state.half === 'april', integral: state.kind === 'integral' }));
 const share = (list) => list.filter(([, value]) => value);
 
 const earned = computed(() => share([[`Salario (${formatNumber(state.days ?? 30)} días)`, result.value.basic], ['Horas extras y recargos', state.extras], ['Comisiones', state.commissions], ['Auxilio de transporte', result.value.allowance], ['Pagos no salariales', state.nonSalary]]));
-const deducted = computed(() => share([['Salud (4 %)', result.value.health], ['Pensión (4 %)', result.value.pension], [`Fondo de Solidaridad Pensional (${formatPercent(result.value.solidarityRate * 100)})`, result.value.solidarity], ['Retención en la fuente', state.retention], ['Otros descuentos', state.otherDeductions]]));
-const labels = { health: 'Salud (8,5 %)', pension: 'Pensión (12 %)', risk: 'Riesgos laborales', family: 'Caja de compensación (4 %)', sena: 'SENA (2 %)', icbf: 'ICBF (3 %)', severance: 'Cesantías', interest: 'Intereses de cesantías', bonus: 'Prima de servicios', vacation: 'Vacaciones' };
-const employer = computed(() => share(Object.entries(result.value.employer).map(([key, value]) => [labels[key], value])));
+const deducted = computed(() => share([[`Salud (${formatPercent(result.value.healthRate * 100)})`, result.value.health], ['Pensión (4 %)', result.value.pension], [`Fondo de Solidaridad Pensional (${formatPercent(result.value.solidarityRate * 100)})`, result.value.solidarity], ['Retención en la fuente', state.retention], ['Otros descuentos', state.otherDeductions]]));
+const over = computed(() => (result.value.marginal ? ' de lo que pasa de 3 mínimos' : ''));
+const rate = (key) => `${formatPercent(result.value.rates[key] * 100)}${over.value}`;
+const labels = { pension: 'Pensión (12 %)', risk: 'Riesgos laborales', family: 'Caja de compensación (4 %)', severance: 'Cesantías', interest: 'Intereses de cesantías', bonus: 'Prima de servicios', vacation: 'Vacaciones' };
+const employer = computed(() => share(Object.entries(result.value.employer).map(([key, value]) => [{ health: `Salud (${rate('health')})`, sena: `SENA (${rate('sena')})`, icbf: `ICBF (${rate('icbf')})` }[key] || labels[key], value])));
 const text = computed(() => [...earned.value, ...deducted.value.map(([label, value]) => [label, -value]), ['Neto a pagar', result.value.net], ['Costo total para la empresa', result.value.cost]].map(([label, value]) => `${label}: ${money(value)}`).join('\n'));
 
 const document = computed(() => ({
@@ -57,6 +59,7 @@ const document = computed(() => ({
                     <Field v-slot="{ id }" label="Salario mensual" class="col-sm-6"><NumberInput :id="id" v-model="state.salary" currency="COP" /></Field>
                     <Field v-slot="{ id }" label="Año" class="col-6 col-sm-3"><select :id="id" v-model="state.year" class="form-select"><option v-for="year in yearList" :key="year" :value="year">{{ year }}</option></select></Field>
                     <Field v-slot="{ id }" label="Días" class="col-6 col-sm-3"><NumberInput :id="id" v-model="state.days" :max="30" /></Field>
+                    <div v-if="state.year === 2027" class="col-12"><Segmented v-model="state.half" label="Mes del pago" :options="[['first', 'Enero a marzo'], ['april', 'Desde abril']]" /></div>
                     <div class="col-12"><Segmented v-model="state.kind" label="Tipo de salario" :options="[['ordinary', 'Ordinario'], ['integral', 'Integral']]" /></div>
                     <div class="col-sm-6 align-self-center"><div class="form-check"><input id="transport" v-model="state.transport" type="checkbox" class="form-check-input" /><label for="transport" class="form-check-label">Recibe auxilio de transporte si gana hasta 2 mínimos</label></div></div>
                 </div>
@@ -74,7 +77,7 @@ const document = computed(() => ({
                 <MoreOptions label="Datos de la empresa" hint="Riesgo laboral y exoneración de aportes">
                     <div class="row g-3">
                         <Field v-slot="{ id }" label="Clase de riesgo laboral" class="col-sm-6"><select :id="id" v-model="state.risk" class="form-select"><option :value="1">I: oficinas (0,522 %)</option><option :value="2">II (1,044 %)</option><option :value="3">III (2,436 %)</option><option :value="4">IV (4,35 %)</option><option :value="5">V: alto riesgo (6,96 %)</option></select></Field>
-                        <div class="col-sm-6 align-self-center"><div class="form-check"><input id="exempt" v-model="state.exempt" type="checkbox" class="form-check-input" /><label for="exempt" class="form-check-label">Empresa exonerada de salud, SENA e ICBF</label></div><p class="small text-muted mb-0">Aplica a salarios menores de 10 mínimos (art. 114-1 del Estatuto Tributario).</p></div>
+                        <div class="col-sm-6 align-self-center"><div class="form-check"><input id="exempt" v-model="state.exempt" type="checkbox" class="form-check-input" /><label for="exempt" class="form-check-label">Empresa exonerada de salud, SENA e ICBF</label></div><p class="small text-muted mb-0">{{ state.year >= 2027 ? 'Desde 2027 cubre los primeros 3 salarios mínimos; sobre el resto se paga el 23 %.' : 'Aplica a salarios menores de 10 mínimos (art. 114-1 del Estatuto Tributario).' }}</p></div>
                     </div>
                 </MoreOptions>
             </Panel>
@@ -96,7 +99,7 @@ const document = computed(() => ({
                     <div class="strong"><dt>Costo mensual</dt><dd>{{ money(result.cost) }}</dd></div>
                 </dl>
                 <LaborNotice :year="state.year" />
-                <p v-if="state.year === 2027" class="small mt-2 mb-0"><strong>Atención en 2027:</strong> el Congreso aprobó una reforma que cambia la exoneración y el aporte a salud de salarios mayores de 3 mínimos. Al 25 de diciembre de 2026 faltaba la firma presidencial, así que este cálculo usa las reglas anteriores. La reforma pensional también puede cambiar los aportes desde abril.</p>
+                <p v-if="state.year === 2027" class="small mt-2 mb-0"><strong>Reglas nuevas de 2027.</strong> Aplicamos la Ley de Rescate Económico, sancionada el 24 de diciembre de 2026: quien gana más de 3 salarios mínimos aporta más a salud, y la empresa exonerada paga el 23 % sobre lo que pase de ese tope. Desde abril usamos los porcentajes de solidaridad de la reforma pensional. Confirma las tarifas con tu contador: pueden ajustarse con la reglamentación.</p>
             </Panel>
         </template>
         <template #below>

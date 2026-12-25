@@ -147,3 +147,15 @@ export async function exportToSize(canvas, type, maxBytes, options) {
 export function writableType(file) {
     return EXTENSIONS[file.type] ? file.type : isHeic(file) ? 'image/jpeg' : 'image/png';
 }
+
+/** Foto reducida a JPEG para incrustarla en un documento: { data, width, height }. */
+export async function photoData(file, max = 1100) {
+    const { image, width, height, release } = await loadImage(file);
+    const scale = Math.min(1, max / Math.max(width, height));
+    const { canvas, context } = createCanvas(width * scale, height * scale);
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    release();
+    return { data: canvas.toDataURL('image/jpeg', 0.78), width: canvas.width, height: canvas.height };
+}

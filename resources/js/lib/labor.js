@@ -87,7 +87,17 @@ export function solidarityRate(wages) {
 }
 
 const peso = Math.round;
-export function payroll({ year, salary, integral, days, extras, commissions, nonSalary, transport, risk, exempt, retention, otherDeductions }) {
+/** Fondo de Solidaridad desde el 1 de abril de 2027: Ley 2381 de 2024, art. 20. */
+export const reformSolidarity = (wages) => (wages < 4 ? 0 : wages < 7 ? 0.015 : wages < 11 ? 0.018 : wages < 19 ? 0.025 : wages <= 20 ? 0.028 : 0.03);
+/**
+ * Ley de Rescate Económico, sancionada el 24 de diciembre de 2026 (tarifas según el memorando de Brigard Urrutia sobre el texto
+ * conciliado: confirmar con el Diario Oficial). Desde 2027 la salud del trabajador sube por tramos, sobre toda la base, y la
+ * empresa exonerada paga salud, SENA e ICBF solo sobre lo que pase de 3 salarios mínimos.
+ */
+const workerHealth = (wages, year) => (year < 2027 || wages <= 3 ? 0.04 : wages <= 4 ? 0.045 : wages <= 10 ? 0.055 : wages <= 20 ? 0.06 : 0.065);
+
+/** april: el pago es de abril de 2027 o posterior. */
+export function payroll({ year, april, salary, integral, days, extras, commissions, nonSalary, transport, risk, exempt, retention, otherDeductions }) {
     const { wage, transport: allowance } = yearValues(year);
     const part = Math.min(30, days ?? 30) / 30;
     const basic = peso((salary || 0) * part);
@@ -99,27 +109,33 @@ export function payroll({ year, salary, integral, days, extras, commissions, non
     const excess = Math.max(0, (nonSalary || 0) - 0.4 * (earned + (nonSalary || 0)));
     const base = part ? peso(Math.min(wage * 25 * part, Math.max(wage * part, (integral ? earned * 0.7 : earned) + excess))) : 0;
     const wages = part ? base / part / wage : 0;
-    const health = peso(base * 0.04);
+    const healthRate = workerHealth(wages, year);
+    const health = peso(base * healthRate);
     const pension = peso(base * 0.04);
-    const solidarity = peso(base * solidarityRate(wages));
+    const fund = year > 2027 || (year === 2027 && april) ? reformSolidarity(wages) : solidarityRate(wages);
+    const solidarity = peso(base * fund);
     const deductions = health + pension + solidarity + (retention || 0) + (otherDeductions || 0);
-    const free = exempt && !integral && earned / (part || 1) < wage * 10;
+    // Aportes de salud, SENA e ICBF de la empresa: base que los paga y tarifas.
+    const marginal = exempt && year >= 2027;
+    const free = exempt && (marginal ? wages <= 3 : !integral && earned / (part || 1) < wage * 10);
+    const taxed = free ? 0 : marginal ? base - wage * 3 * part : base;
+    const rates = marginal ? { health: 0.15, sena: 0.03, icbf: 0.05 } : { health: 0.085, sena: 0.02, icbf: 0.03 };
     const benefits = integral ? 0 : earned + allowanceValue;
     const severance = peso(benefits / 12);
     const employer = {
-        health: free ? 0 : peso(base * 0.085),
+        health: peso(taxed * rates.health),
         pension: peso(base * 0.12),
         risk: peso(base * riskRates[risk]),
         family: peso(base * 0.04),
-        sena: free ? 0 : peso(base * 0.02),
-        icbf: free ? 0 : peso(base * 0.03),
+        sena: peso(taxed * rates.sena),
+        icbf: peso(taxed * rates.icbf),
         severance,
         interest: peso(severance * 0.12),
         bonus: peso(benefits / 12),
         vacation: peso((basic + (commissions || 0)) / 24),
     };
     const total = earned + allowanceValue + (nonSalary || 0);
-    return { basic, variable, allowance: allowanceValue, nonSalary: nonSalary || 0, excess, total, base, wages, health, pension, solidarity, solidarityRate: solidarityRate(wages), deductions, net: total - deductions, employer, free, cost: total + Object.values(employer).reduce((sum, value) => sum + value, 0) };
+    return { basic, variable, allowance: allowanceValue, nonSalary: nonSalary || 0, excess, total, base, wages, health, pension, solidarity, solidarityRate: fund, healthRate, rates, marginal, deductions, net: total - deductions, employer, free, cost: total + Object.values(employer).reduce((sum, value) => sum + value, 0) };
 }
 
 // -------------------- Liquidación --------------------

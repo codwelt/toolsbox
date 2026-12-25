@@ -104,12 +104,14 @@ class ToolPagesTest extends TestCase
         }
     }
 
-    public function test_menu_viewer_is_not_indexed(): void
+    public function test_shared_viewers_are_not_indexed(): void
     {
-        $xpath = $this->xpath($this->get('/ver-menu')->assertOk()->getContent());
+        foreach (['/ver-menu' => 'menu', '/ver-catalogo' => 'catalog'] as $path => $kind) {
+            $response = $this->get($path)->assertOk()->assertInertia(fn ($page) => $page->where('kind', $kind)->where('ads', null));
 
-        $this->assertStringContainsString('noindex', $xpath->evaluate('string(//meta[@name="robots"]/@content)'));
-        $this->assertStringNotContainsString('/ver-menu', $this->get('/sitemap.xml')->getContent());
+            $this->assertStringContainsString('noindex', $this->xpath($response->getContent())->evaluate('string(//meta[@name="robots"]/@content)'));
+            $this->assertStringNotContainsString($path, $this->get('/sitemap.xml')->getContent());
+        }
     }
 
     public function test_ads_need_a_valid_account_and_only_appear_with_content(): void

@@ -1,16 +1,24 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { attachCart, cartOptions, catalogMarkup, decodeCatalog } from '@/lib/catalog';
 import { decodeMenu, menuMarkup } from '@/lib/menu';
 
+/** Muestra un menú o un catálogo guardado en el enlace. */
+const props = defineProps({ kind: { type: String, default: 'menu' } });
+const catalog = props.kind === 'catalog';
+const root = ref(null);
 const markup = ref('');
 const failed = ref(false);
 
 async function load() {
     try {
-        const menu = await decodeMenu(window.location.hash.slice(1));
-        markup.value = menuMarkup(menu);
+        const token = window.location.hash.slice(1);
+        const data = await (catalog ? decodeCatalog(token) : decodeMenu(token));
+        markup.value = catalog ? catalogMarkup(data) : menuMarkup(data);
         failed.value = false;
-        if (menu.name) document.title = `Menú de ${menu.name}`;
+        if (data.name) document.title = `${catalog ? 'Catálogo' : 'Menú'} de ${data.name}`;
+        await nextTick();
+        if (catalog) attachCart(root.value, cartOptions(data));
     } catch {
         markup.value = '';
         failed.value = true;
@@ -24,14 +32,14 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', load));
 </script>
 
 <template>
-    <main class="viewer">
-        <!-- menuMarkup escapa todos los textos del enlace. -->
+    <main ref="root" class="viewer">
+        <!-- menuMarkup y catalogMarkup escapan todos los textos del enlace. -->
         <div v-if="markup" v-html="markup"></div>
         <div v-else-if="failed" class="container py-5 text-center">
-            <h1 class="h3">Este menú no se pudo abrir</h1>
+            <h1 class="h3">Este {{ catalog ? 'catálogo' : 'menú' }} no se pudo abrir</h1>
             <p>El enlace está incompleto. Pide al negocio que te lo envíe de nuevo.</p>
         </div>
-        <p class="viewer-end">Menú publicado por el negocio con <a href="/menu-digital-qr">ToolsBox</a></p>
+        <p class="viewer-end">{{ catalog ? 'Catálogo publicado' : 'Menú publicado' }} por el negocio con <a :href="catalog ? '/catalogo-digital-whatsapp' : '/menu-digital-qr'">ToolsBox</a></p>
     </main>
 </template>
 

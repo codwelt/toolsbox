@@ -102,5 +102,6 @@ foreach (App\Support\ToolCatalog::all() as $tool) {
 }
 Route::get('/publicidad-y-cookies', AdsPolicyController::class)->name('ads.policy');
 Route::get('/ver-menu', MenuViewerController::class)->name('menu.viewer');
+Route::get('/ver-catalogo', MenuViewerController::class)->name('catalog.viewer');
 
 Route::fallback([PageNotFoundController::class, '__invoke']);

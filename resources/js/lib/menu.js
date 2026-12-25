@@ -31,14 +31,13 @@ export const filledSections = (menu) => menu.sections.map((section) => ({ ...sec
 // -------------------- ENLACE --------------------
 const toBase64Url = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-/** La carta completa viaja comprimida después del #: el navegador no envía esa parte al servidor. */
-export async function encodeMenu(menu) {
+/** El contenido viaja comprimido después del #: el navegador no envía esa parte al servidor. */
+export async function pack(data) {
     const { deflateSync, strToU8 } = await import('fflate');
-    const compact = [1, menu.name, menu.subtitle, menu.phone, menu.address, menu.note, menu.currency, safeHex(menu.accent), filledSections(menu).map((section) => [section.name, section.items.map((item) => [item.name, item.price ?? '', ...(item.description ? [item.description] : [])])])];
-    return toBase64Url(deflateSync(strToU8(JSON.stringify(compact)), { level: 9 }));
+    return toBase64Url(deflateSync(strToU8(JSON.stringify(data)), { level: 9 }));
 }
 
-export async function decodeMenu(token) {
+export async function unpack(token) {
     const { Inflate, strFromU8 } = await import('fflate');
     const bytes = Uint8Array.from(atob(token.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0));
     let size = 0;
@@ -51,7 +50,13 @@ export async function decodeMenu(token) {
     inflate.push(bytes, true);
     const all = new Uint8Array(size);
     chunks.reduce((offset, chunk) => (all.set(chunk, offset), offset + chunk.length), 0);
-    const [version, name, subtitle, phone, address, note, currency, accent, sections] = JSON.parse(strFromU8(all));
+    return JSON.parse(strFromU8(all));
+}
+
+export const encodeMenu = (menu) => pack([1, menu.name, menu.subtitle, menu.phone, menu.address, menu.note, menu.currency, safeHex(menu.accent), filledSections(menu).map((section) => [section.name, section.items.map((item) => [item.name, item.price ?? '', ...(item.description ? [item.description] : [])])])]);
+
+export async function decodeMenu(token) {
+    const [version, name, subtitle, phone, address, note, currency, accent, sections] = await unpack(token);
     if (version !== 1 || !Array.isArray(sections)) throw new Error('MENU_NOT_READABLE');
     const menu = emptyMenu();
     mergeKnown(menu, { name, subtitle, phone, address, note, currency, accent: safeHex(accent) });

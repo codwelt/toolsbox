@@ -73,6 +73,14 @@
     box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.2);
 }
 
+.form-check {
+    min-height: 24px;
+}
+
+.form-check-label {
+    padding-block: 2px;
+}
+
 .form-check-input:checked {
     background-color: var(--bs-primary);
     border-color: var(--bs-primary);

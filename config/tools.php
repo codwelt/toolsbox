@@ -376,7 +376,7 @@ return [
                     'related' => [
                         'barcode_generator',
                         'whatsapp_link_generator',
-                        'color_palette',
+                        'digital_menu',
                         'image_resizer',
                     ],
                     'cta' => [
@@ -430,7 +430,7 @@ return [
                     'related' => [
                         'qr_generator',
                         'image_resizer',
-                        'word_counter',
+                        'sku_generator',
                         'whatsapp_link_generator',
                     ],
                     'cta' => [
@@ -485,7 +485,7 @@ return [
                         'image_resizer',
                         'webp_to_png',
                         'color_palette',
-                        'html_formatter',
+                        'business_names',
                     ],
                     'cta' => [
                         'text' => '¿Necesitas renovar tu sitio?',
@@ -1203,7 +1203,7 @@ return [
                     'related' => [
                         'heading_structure_analyzer',
                         'orthography_checker',
-                        'word_counter',
+                        'ip_info',
                         'ai_website_detector',
                     ],
                     'cta' => [
@@ -1371,7 +1371,7 @@ return [
                         'qr_generator',
                         'emoji_library',
                         'country_library',
-                        'word_counter',
+                        'utm_builder',
                     ],
                     'cta' => [
                         'text' => '¿Quieres vender tus productos por internet?',
@@ -1425,7 +1425,7 @@ return [
                         'whatsapp_link_generator',
                         'word_counter',
                         'country_library',
-                        'color_palette',
+                        'raffle',
                     ],
                     'cta' => null,
                 ],

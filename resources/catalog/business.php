@@ -251,7 +251,7 @@ $marketing = [
             ['question' => '¿Puedo dar un descuento a quien deje una reseña?', 'answer' => 'No. Las políticas de Google prohíben ofrecer dinero, descuentos o regalos a cambio de reseñas, y también pedirlas solo a clientes satisfechos. Podrían borrar las opiniones o limitar tu perfil. Pídelas a todos por igual, justo después de la compra, cuando la experiencia todavía está fresca.'],
             ['question' => '¿El código QR caduca?', 'answer' => 'El código no caduca, porque contiene el enlace de Google y no pasa por un servicio intermedio. Solo dejaría de servir si Google cambia el identificador de tu ficha, algo que puede ocurrir al mudarte o al unir perfiles duplicados. Escanéalo de vez en cuando para confirmar que abre bien.'],
         ],
-        'related' => ['qr_generator', 'whatsapp_link_generator', 'digital_menu', 'business_cards'],
+        'related' => ['qr_generator', 'whatsapp_link_generator', 'digital_menu', 'raffle'],
         'cta' => $cta['site'],
     ],
     'digital_menu' => [
@@ -291,7 +291,7 @@ $marketing = [
             ['question' => '¿Qué medidas debe tener el logo?', 'answer' => 'La firma lo muestra a 96 píxeles de ancho. Sube una imagen del doble, unos 200 píxeles, para que se vea nítida en pantallas modernas, y procura que pese menos de 50 KB. Si es más grande, redúcela antes con las herramientas de redimensionar y comprimir imágenes.'],
             ['question' => '¿Qué conviene incluir en la firma?', 'answer' => 'Nombre, cargo, empresa y uno o dos medios de contacto bastan. Agrega las redes que realmente atiendes y un solo botón, por ejemplo para agendar una cita. Las firmas muy largas distraen y se ven mal en el teléfono. Evita convertir todo el texto en una imagen.'],
         ],
-        'related' => ['business_cards', 'image_resizer', 'whatsapp_link_generator', 'image_compressor'],
+        'related' => ['business_cards', 'image_resizer', 'whatsapp_link_generator', 'privacy_policy'],
         'cta' => $cta['site'],
     ],
     'business_cards' => [
@@ -311,7 +311,7 @@ $marketing = [
             ['question' => '¿Qué es el sangrado del PDF para imprenta?', 'answer' => 'Es un borde adicional de 3 milímetros por lado que se recorta después de imprimir. Evita que aparezcan filos blancos si el corte se mueve un poco. El archivo sale en color RGB; si la imprenta exige CMYK, pídele que haga la conversión y revisa una prueba.'],
             ['question' => '¿Cómo envío mi tarjeta de forma digital?', 'answer' => 'Descarga la imagen y compártela por WhatsApp o correo, o envía el archivo .vcf, que se abre como un contacto nuevo en el teléfono. En persona, muestra el QR del reverso: al escanearlo aparecen tu nombre, teléfono y correo listos para guardar, sin instalar ninguna aplicación.'],
         ],
-        'related' => ['email_signature', 'qr_generator', 'color_palette', 'google_reviews'],
+        'related' => ['email_signature', 'qr_generator', 'business_names', 'google_reviews'],
         'cta' => $cta['site'],
     ],
     'business_names' => [

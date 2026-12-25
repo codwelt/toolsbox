@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
     <div class="tool-page">
         <div class="container py-4">
             <div class="row g-4">
-                <div class="col-lg-4 order-2 order-lg-1">
+                <div class="col-lg-4 order-lg-1" :class="hasResult || isProcessing ? 'order-2' : 'order-1'">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4 d-grid gap-3">
                             <DropZone paste :compact="hasResult" title="Selecciona una imagen o suéltala aquí" hint="JPG, PNG, WebP o HEIC. También puedes pegarla." @files="openFile" />
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div class="col-lg-8 order-1 order-lg-2">
+                <div class="col-lg-8 order-lg-2" :class="hasResult || isProcessing ? 'order-1' : 'order-2'">
                     <div class="card shadow-sm border-0 preview-card">
                         <div class="card-body p-4">
                             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">

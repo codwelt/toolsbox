@@ -9,11 +9,11 @@ return [
     'enabled' => env('ADSENSE_ENABLED', true),
 
     // Identificador del editor, por ejemplo ca-pub-1234567890123456.
-    'client' => '',
+    'client' => 'ca-pub-9129043142527500',
 
     // Número (data-ad-slot) de cada bloque de anuncios "display" creado en AdSense. Vacío: ese espacio no aparece.
     'slots' => [
-        'tool' => '',    // debajo de cada herramienta
-        'content' => '', // al final de la página, después de las preguntas
+        'tool' => '3163618917',    // debajo de cada herramienta
+        'content' => '3163618917', // al final de la página, después de las preguntas
     ],
 ];

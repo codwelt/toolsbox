@@ -44,6 +44,8 @@
     @if (app()->environment('production') && config('services.gtm.id'))
         <!-- Google Tag Manager -->
         <script>
+            // Las etiquetas HTML del contenedor cargaban AdSense en todas las páginas. Los anuncios se controlan en config/adsense.php.
+            window.dataLayer = [{ 'gtm.blocklist': ['html'] }];
             (function (w, d, s, l, i) {
                 w[l] = w[l] || []; w[l].push({
                     'gtm.start':

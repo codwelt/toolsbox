@@ -262,7 +262,7 @@ flowchart LR
 - 📅 **Datos laborales de Colombia:** salario mínimo, auxilio de transporte, jornada y recargos están en [`labor.js`](resources/js/lib/labor.js). **Hay que actualizarlos cada enero** y cuando cambie la ley; revisa también los textos de `resources/catalog/business.php` y [`legal.js`](resources/js/lib/legal.js).
 - 🍽️ **Menú digital sin base de datos:** el menú viaja comprimido después del `#` del enlace y se muestra en `/ver-menu`, una página que los buscadores no indexan.
 - 🚀 **Al desplegar:** la aplicación descarta sola las cachés de configuración y rutas anteriores al código nuevo ([`bootstrap/app.php`](bootstrap/app.php)). Después puedes crearlas de nuevo.
-- 💰 **Anuncios (AdSense):** escribe el identificador y los bloques en [`config/adsense.php`](config/adsense.php) y ejecuta `npm run build`. Si están vacíos no se carga nada de Google. Se muestran debajo de la herramienta y al final, nunca en `/ver-menu`, en errores 404 ni en enlaces compartidos con datos. `ADSENSE_ENABLED=false` los apaga. El archivo `ads.txt` va en el dominio principal, `codwelt.com/ads.txt`.
+- 💰 **Anuncios (AdSense):** escribe el identificador y los bloques en [`config/adsense.php`](config/adsense.php) y ejecuta `npm run build`. Si están vacíos no se carga ningún anuncio. Las etiquetas «HTML personalizado» de Tag Manager están bloqueadas en `app.blade.php` para no duplicarlos; Analytics sigue funcionando. Se muestran debajo de la herramienta y al final, nunca en `/ver-menu`, en errores 404 ni en enlaces compartidos con datos. `ADSENSE_ENABLED=false` los apaga. El archivo `ads.txt` va en el dominio principal, `codwelt.com/ads.txt`.
 
 ## 🤝 ¿Cómo contribuir?
 

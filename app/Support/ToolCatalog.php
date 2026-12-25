@@ -9,6 +9,7 @@ class ToolCatalog
 {
     private const ORGANIZATION = [
         '@type' => 'Organization',
+        '@id' => 'https://codwelt.com/#organization',
         'name' => 'Codwelt S.A.S.',
         'url' => 'https://codwelt.com',
     ];
@@ -200,6 +201,7 @@ class ToolCatalog
                 'title' => $home['title'],
                 'description' => $home['description'],
                 'canonical' => $home['canonical'],
+                'markdown' => ToolMarkdown::path('/'),
                 'image' => $image,
                 'jsonLd' => self::homeJsonLd($home),
             ];
@@ -210,6 +212,7 @@ class ToolCatalog
                 'title' => $country['title'],
                 'description' => $country['description'],
                 'canonical' => self::url($country['path']),
+                'markdown' => ToolMarkdown::path($country['path']),
                 'image' => $image,
                 'lang' => $country['lang'],
                 'alternates' => self::alternates($country),
@@ -232,6 +235,7 @@ class ToolCatalog
             'title' => $tool['title'],
             'description' => $tool['description'],
             'canonical' => $tool['canonical'],
+            'markdown' => ToolMarkdown::path($tool['path']),
             'image' => $image,
             'lang' => config('tools.countries.'.($tool['country'] ?? '').'.lang') ?? 'es',
             'alternates' => self::alternates($tool),
@@ -245,6 +249,8 @@ class ToolCatalog
             [
                 '@context' => 'https://schema.org',
                 '@type' => 'WebSite',
+                '@id' => $home['canonical'].'#website',
+                'description' => $home['about'],
                 'name' => 'ToolsBox de Codwelt',
                 'url' => $home['canonical'],
                 'inLanguage' => 'es',
@@ -333,6 +339,8 @@ class ToolCatalog
                 'inLanguage' => $country['lang'] ?? 'es',
                 ...($country ? ['countriesSupported' => strtoupper($tool['country'])] : []),
                 'isAccessibleForFree' => true,
+                'keywords' => implode(', ', $tool['keywords']),
+                'isPartOf' => ['@id' => $home['canonical'].'#website'],
                 'dateModified' => $tool['updated_at'],
                 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => $country['currency'] ?? 'COP'],
                 'publisher' => self::organization(),

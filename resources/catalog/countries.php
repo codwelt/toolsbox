@@ -46,7 +46,7 @@ return [
             'Impuestos y SRI' => ['income_tax_ec', 'sri_withholding_ec', 'tax_id_ec'],
             'Fechas' => ['holidays_ec'],
         ],
-        'figures' => [['Salario básico unificado', '$ 482', '$ 500'], ['Aporte personal al IESS', '9,45 %', '9,45 %'], ['Aporte patronal, con SECAP e IECE', '12,15 %', '12,15 %'], ['Fondos de reserva', '8,33 %', '8,33 %'], ['Fracción básica del impuesto a la renta', '$ 12.208', '$ 12.452'], ['IVA', '15 %', '15 %']],
+        'figures' => [['Salario básico unificado', '$ 482', '$ 500'], ['Aporte personal al IESS', '9,45 %', '9,45 %'], ['Aporte patronal, con SECAP e IECE', '12,15 %', '12,15 %'], ['Fondos de reserva', '8,33 %', '8,33 %'], ['Fracción básica del impuesto a la renta', '$ 12,208', '$ 12,452'], ['IVA', '15 %', '15 %']],
         'figures_note' => 'El salario de 2027 es el del Decreto 538; falta el acuerdo ministerial. Para el IVA de 2027 no encontramos un decreto nuevo y suponemos que sigue la última tarifa.',
         'sources' => [['Tasas de aportación del IESS', 'https://www.iess.gob.ec/documents/13718/54965/Tasasdeaportacion.pdf'], ['Impuesto a la renta del SRI', 'https://www.sri.gob.ec/impuesto-renta'], ['Retenciones del SRI', 'https://www.sri.gob.ec/retenciones-en-la-fuente'], ['Código del Trabajo', 'https://portal.compraspublicas.gob.ec/sercop/wp-content/uploads/2026/08/CODIGO-DEL-TRABAJO.pdf']],
         'faq' => [

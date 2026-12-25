@@ -67,6 +67,8 @@ Route::get('/convertir-json-a-array', [JsonToArrayController::class, 'index'])->
 Route::get('/generador-favicons-online', [FaviconsController::class, 'index'])->name('tools.favicons');
 Route::post('/api/tools/favicons', [FaviconsApiController::class, 'generate'])->name('api.tools.favicons');
 Route::get('/llms.txt', [LlmsTxtController::class, 'index'])->name('llms');
+Route::get('/llms-full.txt', [LlmsTxtController::class, 'full'])->name('llms.full');
+Route::get('/{path}.md', [LlmsTxtController::class, 'page'])->where('path', '[a-z0-9/-]+')->name('llms.page');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/comprimir-imagenes-online-gratis', [ImageCompressorController::class, 'index'])->name('tools.image-compressor');

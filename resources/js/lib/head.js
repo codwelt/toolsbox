@@ -21,7 +21,7 @@ export function syncHead(meta) {
     };
 
     setMeta('name', 'description', meta.description);
-    setMeta('name', 'robots', meta.canonical ? null : 'noindex');
+    setMeta('name', 'robots', meta.canonical ? 'max-image-preview:large, max-snippet:-1' : 'noindex');
     setMeta('property', 'og:locale', lang === 'es' ? 'es_CO' : lang.replace('-', '_'));
     setMeta('property', 'og:title', meta.title);
     setMeta('property', 'og:description', meta.description);
@@ -41,6 +41,14 @@ export function syncHead(meta) {
             document.head.appendChild(canonical);
         }
         canonical.href = meta.canonical;
+    }
+
+    // Versión en texto para asistentes de IA.
+    document.head.querySelector('link[type="text/markdown"]')?.remove();
+    if (meta.markdown) {
+        const text = document.createElement('link');
+        Object.assign(text, { rel: 'alternate', type: 'text/markdown', href: meta.markdown });
+        document.head.appendChild(text);
     }
 
     document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());

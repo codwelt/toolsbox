@@ -42,7 +42,7 @@ return [
         'faq' => [
             ['question' => '¿Cuándo pagan el décimo cuarto?', 'answer' => 'En la Costa y Galápagos, hasta el 15 de marzo, por el tiempo entre el 1 de marzo y el fin de febrero. En la Sierra y la Amazonía, hasta el 15 de agosto, por el tiempo entre el 1 de agosto y el 31 de julio. También se puede recibir cada mes.'],
             ['question' => '¿De cuánto es el décimo cuarto en 2027?', 'answer' => 'Es un salario básico unificado. El Decreto 538 ordenó subirlo de 482 a 500 dólares desde enero de 2027, aunque al 25 de diciembre de 2026 no encontramos publicado el acuerdo del Ministerio del Trabajo. No depende de tu sueldo: quien gana más recibe el mismo valor.'],
-            ['question' => '¿Cómo se calcula si no trabajé todo el año?', 'answer' => 'Se paga en proporción a los días trabajados. El año se cuenta con 360 días y cada mes con 30. Por ejemplo, ocho meses con el básico de 482 dólares dan 321,33. Si tienes jornada parcial, el valor también baja según tus horas de trabajo.'],
+            ['question' => '¿Cómo se calcula si no trabajé todo el año?', 'answer' => 'Se paga en proporción a los días trabajados. El año se cuenta con 360 días y cada mes con 30. Por ejemplo, ocho meses con el básico de 482 dólares dan 321.33. Si tienes jornada parcial, el valor también baja según tus horas de trabajo.'],
         ],
         'related' => ['thirteenth_ec', 'payroll_ec', 'settlement_ec', 'reserve_fund_ec'],
         'cta' => $cta['site'],
@@ -171,7 +171,7 @@ return [
         'how_title' => 'Cómo calcular el impuesto a la renta',
         'steps' => ['Escribe tus ingresos del año, sin décimos.', 'Elige si eres empleado o trabajas por tu cuenta.', 'Agrega tus gastos personales y cargas familiares.', 'Mira el impuesto del año y la retención mensual.'],
         'faq' => [
-            ['question' => '¿Desde cuánto se paga en 2027?', 'answer' => 'Desde que tu base pasa de 12.452 dólares en el año. La base es lo que queda después de restar el aporte al IESS. Para un empleado equivale a un sueldo cercano a 1.146 dólares al mes. En 2026 el límite era de 12.208 dólares.'],
+            ['question' => '¿Desde cuánto se paga en 2027?', 'answer' => 'Desde que tu base pasa de 12,452 dólares en el año. La base es lo que queda después de restar el aporte al IESS. Para un empleado equivale a un sueldo cercano a 1,146 dólares al mes. En 2026 el límite era de 12,208 dólares.'],
             ['question' => '¿Cómo funciona la rebaja por gastos personales?', 'answer' => 'El 18 % de tus gastos con factura se resta del impuesto, no de los ingresos. Hay un tope que depende de tus cargas familiares: va de 7 canastas familiares, si no tienes cargas, hasta 20 con cinco o más. Lo que sobre no se devuelve ni pasa al año siguiente.'],
             ['question' => '¿Cuándo se presenta la declaración?', 'answer' => 'Entre el 1 de febrero y el mes de marzo del año siguiente, según el noveno dígito de tu cédula o RUC. Si tuviste un solo empleador y no tienes nada que ajustar en tus gastos personales, el formulario 107 que te entrega puede reemplazar la declaración.'],
         ],

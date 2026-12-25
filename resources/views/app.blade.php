@@ -10,6 +10,11 @@
     @if ($meta['canonical'])
         <link rel="canonical" href="{{ $meta['canonical'] }}">
         <meta property="og:url" content="{{ $meta['canonical'] }}">
+        <meta name="robots" content="max-image-preview:large, max-snippet:-1">
+        @isset($meta['markdown'])
+            <link rel="alternate" type="text/markdown" href="{{ $meta['markdown'] }}">
+            <link rel="describedby" type="text/plain" href="/llms.txt">
+        @endisset
         @foreach ($meta['alternates'] ?? [] as $lang => $url)
             <link rel="alternate" hreflang="{{ $lang }}" href="{{ $url }}">
         @endforeach

@@ -154,6 +154,31 @@ class ToolPagesTest extends TestCase
         }
     }
 
+    public function test_every_page_has_a_text_version_that_is_not_indexed(): void
+    {
+        $full = $this->get('/llms-full.txt')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')->getContent();
+        foreach ([...array_column(ToolCatalog::all(), 'path'), ...array_column(config('tools.countries'), 'path')] as $path) {
+            $text = $this->get("$path.md")->assertOk()
+                ->assertHeader('X-Robots-Tag', 'noindex')
+                ->assertHeader('Link', '<'.ToolCatalog::url($path).'>; rel="canonical"')
+                ->getContent();
+            $page = ToolCatalog::findByPath($path) ?? ToolCatalog::findCountry($path);
+            foreach (['# '.$page['h1'], $page['summary'], ...array_column($page['faq'], 'answer')] as $copy) {
+                $this->assertStringContainsString($copy, $text, $path);
+                $this->assertStringContainsString($copy, $full, $path);
+            }
+            $this->assertStringContainsString("type=\"text/markdown\" href=\"$path.md\"", $this->get($path)->getContent());
+        }
+        $this->get('/index.md')->assertOk();
+        $this->get('/no-existe.md')->assertNotFound();
+        $this->assertStringNotContainsString('.md', $this->get('/sitemap.xml')->getContent());
+    }
+
+    public function test_needs_point_to_existing_tools(): void
+    {
+        $this->assertSame([], array_values(array_diff(array_merge(...array_values(config('tools.needs'))), array_keys(ToolCatalog::all()))));
+    }
+
     public function test_catalog_components_exist(): void
     {
         foreach (array_filter(array_column(ToolCatalog::all(), 'component')) as $component) {

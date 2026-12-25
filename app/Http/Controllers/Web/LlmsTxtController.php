@@ -4,39 +4,36 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Support\ToolCatalog;
+use App\Support\ToolMarkdown;
 
-/** Índice en texto plano para asistentes de IA (https://llmstxt.org). */
+/** Texto plano para asistentes de IA. Ver ToolMarkdown. */
 class LlmsTxtController extends Controller
 {
     public function index()
     {
-        $lines = ['# ToolsBox de Codwelt', '', '> '.config('tools.home.about')];
+        return response(ToolMarkdown::index(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
 
-        $tools = ToolCatalog::all();
-        foreach (ToolCatalog::groups() as $group) {
-            array_push($lines, '', '## '.($group['country'] ? "Herramientas para {$group['label']}" : $group['label']), '');
-            if ($group['country']) {
-                $country = config("tools.countries.{$group['country']}");
-                array_push($lines, $country['summary'], '', "Página del país: ".ToolCatalog::url($country['path']), '');
-            }
-            foreach ($group['items'] as $item) {
-                $tool = $tools[$item['key']];
-                $lines[] = "- [{$tool['name']}]({$tool['canonical']}): {$tool['summary']} ".ToolCatalog::PROCESSING[$tool['processing']].'.';
-            }
-        }
+    public function full()
+    {
+        return $this->copy(ToolMarkdown::full(), 'text/plain', '/');
+    }
 
-        array_push($lines, '', '## Preguntas frecuentes', '');
-        foreach (config('tools.home.faq') as $item) {
-            array_push($lines, '### '.$item['question'], '', $item['answer'], '');
-        }
+    public function page(string $path)
+    {
+        $text = $path === 'index' ? ToolMarkdown::index() : ToolMarkdown::page($path);
+        abort_if($text === null, 404);
 
-        array_push($lines, '## Guías de Codwelt', '');
-        foreach (ToolCatalog::homeGuides() as $group) {
-            foreach ($group['guides'] as $guide) {
-                $lines[] = "- [{$guide['title']}]({$guide['url']})";
-            }
-        }
+        return $this->copy($text, 'text/markdown', $path === 'index' ? '/' : "/$path");
+    }
 
-        return response(implode("\n", $lines), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    /** Copia de una página que ya existe: los buscadores deben mostrar la original. */
+    private function copy(string $text, string $type, string $path)
+    {
+        return response($text, 200, [
+            'Content-Type' => "$type; charset=UTF-8",
+            'X-Robots-Tag' => 'noindex',
+            'Link' => '<'.ToolCatalog::url($path).'>; rel="canonical"',
+        ]);
     }
 }

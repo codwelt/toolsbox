@@ -1,3 +1,4 @@
+# Índice del sitio para asistentes de IA: https://toolsbox.codwelt.com/llms.txt
 User-agent: *
 Disallow:
 

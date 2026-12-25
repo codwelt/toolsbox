@@ -17,6 +17,10 @@ defineEmits(['share']);
         <div class="container">
             <nav aria-label="Ruta de navegación" class="tool-hero-path">
                 <Link href="/">ToolsBox</Link>
+                <template v-if="tool.country">
+                    <span aria-hidden="true">/</span>
+                    <Link :href="tool.country.path">{{ tool.country.name }}</Link>
+                </template>
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">{{ tool.name }}</span>
             </nav>
@@ -27,6 +31,7 @@ defineEmits(['share']);
                     <h1>{{ tool.h1 }}</h1>
                     <p class="tool-hero-description">{{ tool.description }}</p>
                     <ul class="tool-hero-facts">
+                        <li v-if="tool.country"><ToolIcon name="geo-alt" />Para {{ tool.country.name }}</li>
                         <li><ToolIcon name="check2" />Gratis</li>
                         <li><ToolIcon name="check2" />Sin registro</li>
                         <li><ToolIcon name="shield-check" />{{ tool.processing }}</li>
@@ -60,7 +65,8 @@ defineEmits(['share']);
 
 .tool-hero-path {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
     font-size: 0.875rem;
     color: var(--tb-mint);
     margin-bottom: 0.9rem;
@@ -96,6 +102,8 @@ defineEmits(['share']);
 .is-utilities { background: #b9e3ff; }
 .is-text { background: #ffe3a8; }
 .is-seo { background: #c3ecb0; }
+.is-co { background: #ffe08a; }
+.is-ec { background: #b9d8ff; }
 
 .tool-hero-facts {
     display: flex;

@@ -96,11 +96,11 @@ export async function calendarPdf({ year, country, countryName, first, layout, p
             });
         });
         const top = H - margin - listHeight + 6;
-        if (holidays.length) text(`Festivos de ${countryName}`, margin, top, 10, { bold: true, color: inks.text });
+        if (holidays.length) text(`${country === 'co' || country === 'mx' ? 'Festivos' : 'Feriados'} de ${countryName}`, margin, top, 10, { bold: true, color: inks.text });
         holidays.forEach(([date, holiday], index) => {
             const half = Math.ceil(holidays.length / 2);
             const label = dayLabel(date);
-            text(`${label[0].toUpperCase()}${label.slice(1)}: ${holiday}`, margin + (index >= half ? (W - margin * 2) / 2 : 0), top + 5 + (index % half) * 4.6, 8);
+            text(`${label[0].toUpperCase()}${label.slice(1)}: ${holiday.replace('(trasladado del', '(por el')}`, margin + (index >= half ? (W - margin * 2) / 2 : 0), top + 5 + (index % half) * 4.6, 8);
         });
     }
     pdf.setProperties({ title: `Calendario ${year}` });

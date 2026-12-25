@@ -12,9 +12,15 @@ class LlmsTxtController extends Controller
     {
         $lines = ['# ToolsBox de Codwelt', '', '> '.config('tools.home.about')];
 
-        foreach (config('tools.categories') as $category) {
-            array_push($lines, '', '## '.$category['label'], '');
-            foreach ($category['items'] as $tool) {
+        $tools = ToolCatalog::all();
+        foreach (ToolCatalog::groups() as $group) {
+            array_push($lines, '', '## '.($group['country'] ? "Herramientas para {$group['label']}" : $group['label']), '');
+            if ($group['country']) {
+                $country = config("tools.countries.{$group['country']}");
+                array_push($lines, $country['summary'], '', "Página del país: ".ToolCatalog::url($country['path']), '');
+            }
+            foreach ($group['items'] as $item) {
+                $tool = $tools[$item['key']];
                 $lines[] = "- [{$tool['name']}]({$tool['canonical']}): {$tool['summary']} ".ToolCatalog::PROCESSING[$tool['processing']].'.';
             }
         }

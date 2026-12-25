@@ -65,12 +65,69 @@ class ToolPagesTest extends TestCase
     public function test_sitemap_lists_every_page(): void
     {
         $xml = simplexml_load_string($this->get('/sitemap.xml')->assertOk()->getContent());
-        $expected = [config('tools.home.canonical'), ...array_column(ToolCatalog::all(), 'canonical')];
+        $countries = array_map(fn (array $country) => ToolCatalog::url($country['path']), array_values(config('tools.countries')));
+        $expected = [config('tools.home.canonical'), ...$countries, ...array_column(ToolCatalog::all(), 'canonical')];
 
         $this->assertCount(count($expected), $xml->url);
         foreach ($xml->url as $index => $url) {
             $this->assertContains((string) $url->loc, $expected);
             $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $url->lastmod);
+        }
+    }
+
+    public function test_country_pages_group_their_own_tools(): void
+    {
+        foreach (config('tools.countries') as $code => $country) {
+            $xpath = $this->xpath($this->get($country['path'])->assertOk()->getContent());
+            $own = array_keys(array_filter(ToolCatalog::all(), fn (array $tool) => ($tool['country'] ?? null) === $code));
+
+            $this->assertEqualsCanonicalizing($own, array_merge(...array_values($country['sections'])), $code);
+            $this->assertSame($country['title'], trim($xpath->evaluate('string(//title)')));
+            $this->assertSame($country['h1'], trim($xpath->evaluate('string(//h1)')));
+            $this->assertSame($country['lang'], $xpath->evaluate('string(/html/@lang)'));
+            $this->assertSame(ToolCatalog::url($country['path']), $xpath->evaluate('string(//link[@rel="canonical"]/@href)'));
+            foreach ([...$own, ...$country['general']] as $key) {
+                $path = ToolCatalog::all()[$key]['path'];
+                $this->assertGreaterThan(0, $xpath->query("//main//a[@href='$path']")->length, "$code: $path");
+            }
+        }
+    }
+
+    public function test_country_tools_name_their_country_and_stay_in_it(): void
+    {
+        $tools = ToolCatalog::all();
+        foreach ($tools as $key => $tool) {
+            foreach ($tool['related'] as $related) {
+                $other = $tools[$related]['country'] ?? null;
+                if (isset($tool['country'])) {
+                    $this->assertContains($other, [null, $tool['country']], "$key enlaza $related, de otro país");
+                }
+            }
+            if (isset($tool['country'])) {
+                $name = config("tools.countries.{$tool['country']}.name");
+                foreach (['title', 'description', 'h1'] as $field) {
+                    $this->assertStringContainsString($name, $tool[$field], "$key: $field");
+                }
+            }
+        }
+    }
+
+    public function test_equivalent_tools_point_to_each_other(): void
+    {
+        $links = [];
+        foreach ([...array_column(ToolCatalog::all(), 'path'), ...array_column(config('tools.countries'), 'path')] as $path) {
+            $xpath = $this->xpath($this->get($path)->assertOk()->getContent());
+            $own = $xpath->evaluate('string(//link[@rel="canonical"]/@href)');
+            foreach ($xpath->query('//link[@rel="alternate"][@hreflang]') as $link) {
+                $links[$own][$link->getAttribute('hreflang')] = $link->getAttribute('href');
+            }
+        }
+        $this->assertNotEmpty($links);
+        foreach ($links as $own => $alternates) {
+            $this->assertContains($own, $alternates);
+            foreach ($alternates as $url) {
+                $this->assertSame($alternates, $links[$url] ?? null, "$own y $url no coinciden");
+            }
         }
     }
 

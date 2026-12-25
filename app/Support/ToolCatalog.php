@@ -48,6 +48,79 @@ class ToolCatalog
         return collect(self::all())->firstWhere('path', $path);
     }
 
+    public static function url(string $path): string
+    {
+        return rtrim(config('tools.home.canonical'), '/').$path;
+    }
+
+    /** País cuya portada está en esa dirección, con su código. */
+    public static function findCountry(?string $path): ?array
+    {
+        $path = '/'.trim((string) $path, '/');
+        $code = collect(config('tools.countries'))->search(fn (array $country) => $country['path'] === $path);
+
+        return $code ? ['code' => $code, ...config("tools.countries.$code")] : null;
+    }
+
+    private static function card(string $key, array $tool): array
+    {
+        return ['key' => $key, 'name' => $tool['name'], 'path' => $tool['path'], 'icon' => $tool['icon'], 'description' => $tool['description']];
+    }
+
+    /** Grupos del menú, la portada y llms.txt: primero lo que sirve en cualquier país y después cada país. */
+    public static function groups(): array
+    {
+        $cards = fn (array $tools) => collect($tools)->map(fn (array $tool, string $key) => self::card($key, $tool))->values()->all();
+
+        $general = collect(config('tools.categories'))->map(fn (array $category, string $key) => [
+            'key' => $key,
+            'label' => $category['label'],
+            'country' => null,
+            'path' => null,
+            'items' => $cards(array_filter($category['items'], fn (array $tool) => ! isset($tool['country']))),
+        ]);
+        $countries = collect(config('tools.countries'))->map(fn (array $country, string $code) => [
+            'key' => $code,
+            'label' => $country['name'],
+            'country' => $code,
+            'path' => $country['path'],
+            'items' => $cards(array_filter(self::all(), fn (array $tool) => ($tool['country'] ?? null) === $code)),
+        ]);
+
+        return $general->values()->merge($countries->values())->filter(fn (array $group) => $group['items'])->values()->all();
+    }
+
+    /** Contenido de la portada de un país. */
+    public static function countryContent(string $path): array
+    {
+        $country = self::findCountry($path);
+        $all = self::all();
+        $cards = fn (array $keys) => array_map(fn (string $key) => self::card($key, $all[$key]), $keys);
+
+        return [
+            ...collect($country)->only(['code', 'name', 'h1', 'summary', 'figures', 'figures_note', 'sources', 'faq', 'updated_at'])->all(),
+            'sections' => collect($country['sections'])->map(fn (array $keys, string $label) => ['label' => $label, 'items' => $cards($keys)])->values()->all(),
+            'general' => $cards($country['general']),
+            'others' => collect(config('tools.countries'))->except($country['code'])->map(fn (array $other) => ['name' => $other['name'], 'path' => $other['path']])->values()->all(),
+        ];
+    }
+
+    /** La misma página en otros países: idioma => dirección, incluida la propia. Vacío si no hay otra. */
+    private static function alternates(array $page): array
+    {
+        $countries = config('tools.countries');
+        if (isset($page['code'])) {
+            return collect($countries)->mapWithKeys(fn (array $country) => [$country['lang'] => self::url($country['path'])])->all();
+        }
+
+        $tools = collect(self::all());
+        // La herramienta base es la que no declara `equivalent`; las de otros países apuntan a ella.
+        $base = $page['equivalent'] ?? $tools->search(fn (array $tool) => $tool['path'] === $page['path']);
+        $same = $tools->filter(fn (array $tool, string $key) => isset($tool['country']) && ($key === $base || ($tool['equivalent'] ?? null) === $base));
+
+        return $same->count() > 1 ? $same->mapWithKeys(fn (array $tool) => [$countries[$tool['country']]['lang'] => $tool['canonical']])->all() : [];
+    }
+
     /** Contenido visible debajo de la herramienta. */
     public static function content(?string $path): ?array
     {
@@ -57,9 +130,18 @@ class ToolCatalog
         }
 
         $all = self::all();
+        $country = config('tools.countries.'.($tool['country'] ?? ''));
 
         return [
             'name' => $tool['name'],
+            'country' => isset($tool['country']) ? ['code' => $tool['country'], 'name' => $country['name'], 'path' => $country['path']] : null,
+            'otherCountries' => collect(self::alternates($tool))
+                ->reject(fn (string $url) => $url === $tool['canonical'])
+                ->map(function (string $url) use ($all) {
+                    $other = collect($all)->firstWhere('canonical', $url);
+
+                    return ['name' => $other['name'], 'path' => $other['path'], 'country' => config("tools.countries.{$other['country']}.name")];
+                })->values()->all(),
             'h1' => $tool['h1'],
             'description' => $tool['description'],
             'icon' => $tool['icon'],
@@ -122,6 +204,18 @@ class ToolCatalog
             ];
         }
 
+        if ($country = self::findCountry($path)) {
+            return [
+                'title' => $country['title'],
+                'description' => $country['description'],
+                'canonical' => self::url($country['path']),
+                'image' => $image,
+                'lang' => $country['lang'],
+                'alternates' => self::alternates($country),
+                'jsonLd' => self::countryJsonLd($country, $home),
+            ];
+        }
+
         $tool = self::findByPath($path);
         if (! $tool) {
             return [
@@ -138,6 +232,8 @@ class ToolCatalog
             'description' => $tool['description'],
             'canonical' => $tool['canonical'],
             'image' => $image,
+            'lang' => config('tools.countries.'.($tool['country'] ?? '').'.lang') ?? 'es',
+            'alternates' => self::alternates($tool),
             'jsonLd' => self::toolJsonLd($tool, $home),
         ];
     }
@@ -181,8 +277,49 @@ class ToolCatalog
         ];
     }
 
+    private static function breadcrumbJsonLd(array $steps): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => collect($steps)->map(fn (array $step, int $index) => ['@type' => 'ListItem', 'position' => $index + 1, 'name' => $step[0], 'item' => $step[1]])->all(),
+        ];
+    }
+
+    private static function countryJsonLd(array $country, array $home): array
+    {
+        $all = self::all();
+
+        return [
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'CollectionPage',
+                'name' => $country['h1'],
+                'description' => $country['summary'],
+                'url' => self::url($country['path']),
+                'inLanguage' => $country['lang'],
+                'dateModified' => $country['updated_at'],
+                'about' => ['@type' => 'Country', 'name' => $country['name']],
+                'publisher' => self::organization(),
+                'mainEntity' => [
+                    '@type' => 'ItemList',
+                    'itemListElement' => collect($country['sections'])->flatten()->map(fn (string $key, int $index) => [
+                        '@type' => 'ListItem',
+                        'position' => $index + 1,
+                        'name' => $all[$key]['name'],
+                        'url' => $all[$key]['canonical'],
+                    ])->all(),
+                ],
+            ],
+            self::faqJsonLd($country['faq']),
+            self::breadcrumbJsonLd([['ToolsBox', $home['canonical']], [$country['name'], self::url($country['path'])]]),
+        ];
+    }
+
     private static function toolJsonLd(array $tool, array $home): array
     {
+        $country = config('tools.countries.'.($tool['country'] ?? ''));
+
         return [
             [
                 '@context' => 'https://schema.org',
@@ -192,21 +329,19 @@ class ToolCatalog
                 'url' => $tool['canonical'],
                 'applicationCategory' => 'UtilitiesApplication',
                 'operatingSystem' => 'Web',
-                'inLanguage' => 'es',
+                'inLanguage' => $country['lang'] ?? 'es',
+                ...($country ? ['countriesSupported' => strtoupper($tool['country'])] : []),
                 'isAccessibleForFree' => true,
                 'dateModified' => $tool['updated_at'],
-                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'COP'],
+                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => $country['currency'] ?? 'COP'],
                 'publisher' => self::organization(),
             ],
             self::faqJsonLd($tool['faq']),
-            [
-                '@context' => 'https://schema.org',
-                '@type' => 'BreadcrumbList',
-                'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'ToolsBox', 'item' => $home['canonical']],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => $tool['name'], 'item' => $tool['canonical']],
-                ],
-            ],
+            self::breadcrumbJsonLd([
+                ['ToolsBox', $home['canonical']],
+                ...($country ? [[$country['name'], self::url($country['path'])]] : []),
+                [$tool['name'], $tool['canonical']],
+            ]),
         ];
     }
 
@@ -214,7 +349,7 @@ class ToolCatalog
     public static function prerendered(?string $path): string
     {
         $path = '/'.trim((string) $path, '/');
-        if ($path !== '/' && ! self::findByPath($path)) {
+        if ($path !== '/' && ! self::findByPath($path) && ! self::findCountry($path)) {
             return '';
         }
 

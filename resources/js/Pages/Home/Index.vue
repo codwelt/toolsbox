@@ -23,6 +23,7 @@ const page = usePage();
 const search = ref('');
 
 const allTools = computed(() => page.props.toolCategories.flatMap((category) => category.items));
+const countries = computed(() => page.props.toolCategories.filter((category) => category.path));
 const popularTools = computed(() => props.popular.map((key) => allTools.value.find((tool) => tool.key === key)));
 
 const visibleCategories = computed(() => {
@@ -73,13 +74,19 @@ const visibleCategories = computed(() => {
 
         <section class="home-tools">
             <div class="container">
+                <nav v-if="!search" class="home-countries" aria-label="Herramientas por país">
+                    <strong>Con las reglas de tu país:</strong>
+                    <Link v-for="country in countries" :key="country.key" :href="country.path"><ToolIcon name="geo-alt" />{{ country.label }}<small>{{ country.items.length }} herramientas</small></Link>
+                </nav>
+
                 <p v-if="!visibleCategories.length" class="home-empty" role="status">
                     No encontramos herramientas para «{{ search }}».
                     <button type="button" class="btn btn-outline-primary btn-sm" @click="search = ''">Ver todas</button>
                 </p>
 
                 <section v-for="category in visibleCategories" :key="category.key" class="home-category">
-                    <h2>{{ category.label }}</h2>
+                    <h2 v-if="category.path"><Link :href="category.path">Herramientas para {{ category.label }}</Link></h2>
+                    <h2 v-else>{{ category.label }}</h2>
                     <ul>
                         <li v-for="tool in category.items" :key="tool.key">
                             <Link :href="tool.path" class="home-tool">
@@ -222,6 +229,36 @@ h1 {
 .home-tools {
     background: var(--tb-ground);
     padding: clamp(2rem, 4vw, 3.5rem) 0;
+}
+
+.home-countries {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-bottom: 2.25rem;
+}
+
+.home-countries a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.4rem 1.1rem;
+    background: #fff;
+    border: 1px solid var(--tb-line);
+    border-radius: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.home-countries a:hover {
+    border-color: var(--bs-primary);
+}
+
+.home-countries small {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
 }
 
 .home-category + .home-category {

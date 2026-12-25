@@ -47,6 +47,7 @@ use App\Http\Controllers\Api\OrthographyCheckerApiController;
 use App\Http\Controllers\Api\AiWebsiteDetectorApiController;
 use App\Http\Controllers\Web\IpInfoController;
 use App\Http\Controllers\Web\MenuViewerController;
+use App\Http\Controllers\Web\CountryController;
 use App\Http\Controllers\Web\ToolPageController;
 use App\Http\Controllers\Api\IpInfoApiController;
 
@@ -99,6 +100,9 @@ foreach (App\Support\ToolCatalog::all() as $tool) {
     if (isset($tool['component'])) {
         Route::get($tool['path'], ToolPageController::class)->name($tool['route']);
     }
+}
+foreach (config('tools.countries') as $code => $country) {
+    Route::get($country['path'], CountryController::class)->name("countries.$code");
 }
 Route::get('/publicidad-y-cookies', AdsPolicyController::class)->name('ads.policy');
 Route::get('/ver-menu', MenuViewerController::class)->name('menu.viewer');

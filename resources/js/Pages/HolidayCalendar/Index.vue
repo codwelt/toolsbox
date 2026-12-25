@@ -1,4 +1,5 @@
 <script setup>
+import { usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import Field from '@/Components/Field.vue';
 import LogoField from '@/Components/LogoField.vue';
@@ -18,10 +19,12 @@ import { safeHex } from '@/lib/saved';
 
 defineOptions({ layout: AppLayout });
 
-const state = reactive({ year: 2027, country: 'co', first: 1, layout: 'year', paper: 'letter', accent: '#0a6b75', name: '' });
+const state = reactive({ year: 2027, country: usePage().props.toolContent?.country?.code || 'co', first: 1, layout: 'year', paper: 'letter', accent: '#0a6b75', name: '' });
 const logo = ref(null);
 const [busy, message, error] = [ref(false), ref(''), ref('')];
 const options = Object.fromEntries(Object.entries(countries).filter(([key]) => key !== 'other'));
+// En Ecuador, Argentina y Perú se dice feriados.
+const word = computed(() => (['ec', 'ar', 'pe'].includes(state.country) ? 'feriados' : 'festivos'));
 const holidays = computed(() => [...namedHolidays(state.country, Number(state.year))]);
 const breaks = computed(() => longWeekends(state.country, Number(state.year)));
 const months = computed(() => monthNames.map((name, index) => ({ name, cells: monthCells(Number(state.year), index, state.first, state.country) })));
@@ -40,8 +43,8 @@ async function download() {
     }
 }
 function saveDates() {
-    downloadText(calendarIcs(state.country, Number(state.year)), `festivos-${state.year}-${state.country}.ics`, 'text/calendar');
-    message.value = 'Listo: abre el archivo para agregar los festivos a tu calendario.';
+    downloadText(calendarIcs(state.country, Number(state.year)), `${word.value}-${state.year}-${state.country}.ics`, 'text/calendar');
+    message.value = `Listo: abre el archivo para agregar los ${word.value} a tu calendario.`;
 }
 </script>
 
@@ -71,7 +74,7 @@ function saveDates() {
             <Panel :step="3" result title="Descarga e imprime">
                 <Segmented v-model="state.layout" label="Formato" :options="[['year', 'Todo el año en una hoja'], ['months', 'Una hoja por mes']]" />
                 <button type="button" class="btn btn-primary btn-main mt-3" :disabled="busy" @click="download"><ToolIcon name="download" />Descargar PDF</button>
-                <button type="button" class="btn btn-outline-primary w-100 mt-2" :disabled="busy" @click="saveDates">Agregar festivos a mi calendario (.ics)</button>
+                <button type="button" class="btn btn-outline-primary w-100 mt-2" :disabled="busy" @click="saveDates">Agregar {{ word }} a mi calendario (.ics)</button>
                 <TaskStatus :busy="busy" text="Dibujando tu calendario…" :message="message" :error="error" />
                 <p class="small text-muted mt-3 mb-0">{{ holidayNotes[state.country] }}</p>
             </Panel>
@@ -88,7 +91,7 @@ function saveDates() {
                 </section>
             </div>
             <div class="row g-4 mt-1">
-                <div class="col-lg-7"><Panel :title="`${holidays.length} festivos en ${state.year}`"><dl class="result-list"><div v-for="[date, name] in holidays" :key="date"><dt>{{ capital(dayLabel(date)) }}</dt><dd>{{ name }}</dd></div></dl></Panel></div>
+                <div class="col-lg-7"><Panel :title="`${holidays.length} ${word} en ${state.year}`"><dl class="result-list"><div v-for="[date, name] in holidays" :key="date"><dt>{{ capital(dayLabel(date)) }}</dt><dd>{{ name }}</dd></div></dl></Panel></div>
                 <div class="col-lg-5"><Panel :title="`${breaks.length} puentes para planear`" hint="Tres o más días seguidos de descanso, si no trabajas los sábados."><dl class="result-list"><div v-for="[from, to, length] in breaks" :key="from"><dt>{{ capital(dayLabel(from)) }} al {{ dayLabel(to) }}</dt><dd>{{ length }} días</dd></div></dl></Panel></div>
             </div>
         </template>

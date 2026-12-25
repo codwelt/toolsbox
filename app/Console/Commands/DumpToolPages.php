@@ -19,7 +19,7 @@ class DumpToolPages extends Command
 
     public function handle(Kernel $kernel): int
     {
-        $paths = ['/', ...array_column(ToolCatalog::all(), 'path')];
+        $paths = ['/', ...array_column(config('tools.countries'), 'path'), ...array_column(ToolCatalog::all(), 'path')];
 
         $pages = collect($paths)->map(function (string $path) use ($kernel) {
             $request = Request::create($path);

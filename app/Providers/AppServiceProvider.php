@@ -27,21 +27,7 @@ class AppServiceProvider extends ServiceProvider
             'toolContent' => fn () => ToolCatalog::content(request()->path()),
             'ads' => fn () => Ads::forPath(request()->path()),
             'hasAdsPolicy' => fn () => Ads::client() !== null,
-            'toolCategories' => fn () => collect(config('tools.categories', []))
-                ->map(fn (array $category, string $key) => [
-                    'key' => $key,
-                    'label' => $category['label'],
-                    'items' => collect($category['items'] ?? [])
-                        ->map(fn (array $tool, string $toolKey) => [
-                            'key' => $toolKey,
-                            'name' => $tool['name'],
-                            'path' => $tool['path'],
-                            'icon' => $tool['icon'],
-                            'description' => $tool['description'],
-                        ])
-                        ->values(),
-                ])
-                ->values(),
+            'toolCategories' => fn () => ToolCatalog::groups(),
         ]);
     }
 }

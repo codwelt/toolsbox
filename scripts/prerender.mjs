@@ -23,5 +23,9 @@ for (const page of pages) {
 
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
-files.forEach((html, name) => fs.writeFileSync(path.join(outDir, name), html));
+files.forEach((html, name) => {
+    const file = path.join(outDir, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, html);
+});
 console.log(`HTML generado para ${files.size} páginas.`);

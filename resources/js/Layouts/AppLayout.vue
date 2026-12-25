@@ -17,6 +17,8 @@ const page = usePage();
 // Categorías + tools compartidos desde Laravel
 const toolCategories = computed(() => page.props.toolCategories || []);
 
+const countries = computed(() => toolCategories.value.filter((category) => category.path));
+
 const menuOpen = ref(false);
 const menuButton = ref(null);
 
@@ -457,7 +459,7 @@ const submitFeedback = async () => {
             <nav v-show="menuOpen" id="menu-herramientas" class="site-menu" aria-label="Herramientas">
                 <div class="container site-menu-grid">
                     <div v-for="category in toolCategories" :key="category.key">
-                        <p class="site-menu-title">{{ category.label }}</p>
+                        <p class="site-menu-title"><Link v-if="category.path" :href="category.path" @click="closeMenu()">Para {{ category.label }}</Link><template v-else>{{ category.label }}</template></p>
                         <ul>
                             <li v-for="tool in category.items" :key="tool.key">
                                 <Link
@@ -519,6 +521,7 @@ const submitFeedback = async () => {
                     <p class="site-footer-title">ToolsBox</p>
                     <ul class="site-footer-links">
                         <li><Link href="/">Todas las herramientas</Link></li>
+                        <li v-for="country in countries" :key="country.key"><Link :href="country.path">Herramientas para {{ country.label }}</Link></li>
                         <li><a href="https://codwelt.com/politica-privacidad/">Política de privacidad</a></li>
                         <li v-if="page.props.hasAdsPolicy"><Link href="/publicidad-y-cookies">Publicidad y cookies</Link></li>
                     </ul>

@@ -14,7 +14,8 @@ class SitemapController extends Controller
         $urls = collect(ToolCatalog::all())
             ->map(fn (array $tool) => ['loc' => $tool['canonical'], 'lastmod' => $tool['updated_at']])
             ->prepend(['loc' => $home['canonical'], 'lastmod' => $home['updated_at']])
-            ->values();
+            ->values()
+            ->merge(collect(config('tools.countries'))->map(fn (array $country) => ['loc' => ToolCatalog::url($country['path']), 'lastmod' => $country['updated_at']])->values());
 
         return response()
             ->view('sitemap.index', ['urls' => $urls])

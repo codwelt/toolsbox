@@ -3,6 +3,8 @@ export function syncHead(meta) {
     if (!meta) return;
 
     document.title = meta.title;
+    const lang = meta.lang || 'es';
+    document.documentElement.lang = lang;
 
     const setMeta = (attribute, name, content) => {
         let tag = document.head.querySelector(`meta[${attribute}="${name}"]`);
@@ -20,6 +22,7 @@ export function syncHead(meta) {
 
     setMeta('name', 'description', meta.description);
     setMeta('name', 'robots', meta.canonical ? null : 'noindex');
+    setMeta('property', 'og:locale', lang === 'es' ? 'es_CO' : lang.replace('-', '_'));
     setMeta('property', 'og:title', meta.title);
     setMeta('property', 'og:description', meta.description);
     setMeta('property', 'og:url', meta.canonical);
@@ -39,6 +42,15 @@ export function syncHead(meta) {
         }
         canonical.href = meta.canonical;
     }
+
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
+    Object.entries(meta.alternates || {}).forEach(([language, url]) => {
+        const link = document.createElement('link');
+        link.rel = 'alternate';
+        link.hreflang = language;
+        link.href = url;
+        document.head.appendChild(link);
+    });
 
     document.head.querySelectorAll('script[type="application/ld+json"]').forEach((script) => script.remove());
     meta.jsonLd.forEach((schema) => {

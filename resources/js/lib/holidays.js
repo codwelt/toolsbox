@@ -4,6 +4,7 @@
  * Colombia: Ley 51 de 1983 y Ley 2578 de 2026 (9 de julio, desde 2026). México: Ley Federal del Trabajo, art. 74.
  * Perú: Decreto Legislativo 713; el traslado a los lunes era solo un proyecto de ley en diciembre de 2026.
  * Argentina: Ley 27.399; no incluye los días puente ni el traslado opcional de los que caen en fin de semana.
+ * Ecuador: Código del Trabajo, art. 65, y LOSEP, disposición general cuarta (reforma de 2016); decretos 249, 354 y 507 de 2026.
  */
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);
 const iso = (date) => date.toISOString().slice(0, 10);
@@ -56,14 +57,27 @@ const rules = {
             [moved('10-12'), 'Día del Respeto a la Diversidad Cultural'], [moved('11-20'), 'Día de la Soberanía Nacional'], ['12-08', 'Inmaculada Concepción'], ['12-25', 'Navidad'],
         ];
     },
+    ec: (year, sunday) => {
+        // Martes pasa al lunes; miércoles y jueves, al viernes; sábado, al viernes; domingo, al lunes.
+        const rest = (day, name, date = shiftDate(`${year}-${day}`, { 0: 1, 2: -1, 3: 2, 4: 1, 6: -1 }[weekday(`${year}-${day}`)] || 0)) => [date, date === `${year}-${day}` ? name : `${name} (trasladado del ${Number(day.slice(3))} de ${{ '05': 'mayo', '08': 'agosto', 10: 'octubre', 11: 'noviembre' }[day.slice(0, 2)]})`];
+        // El 2 y el 3 de noviembre son seguidos y tienen su propia regla.
+        const [first, second] = { 0: ['11-04', '11-03'], 2: ['11-02', '11-01'], 3: ['11-04', '11-03'], 5: ['11-02', '11-01'], 6: ['11-01', '11-04'] }[weekday(`${year}-11-02`)] || ['11-02', '11-03'];
+        return [
+            ['01-01', 'Año Nuevo'], [shiftDate(sunday, -48), 'Carnaval'], [shiftDate(sunday, -47), 'Carnaval'], [shiftDate(sunday, -2), 'Viernes Santo'],
+            rest('05-01', 'Día del Trabajo'), rest('05-24', 'Batalla de Pichincha'), rest('08-10', 'Primer Grito de Independencia'), rest('10-09', 'Independencia de Guayaquil'),
+            rest('11-02', 'Día de los Difuntos', `${year}-${first}`), rest('11-03', 'Independencia de Cuenca', `${year}-${second}`), ['12-25', 'Navidad'],
+            ...(year === 2026 ? [['01-02', 'Descanso por decreto'], ['04-30', 'Descanso por decreto'], ['11-20', 'Descanso por decreto']] : []),
+        ];
+    },
     other: () => [],
 };
-export const countries = { co: 'Colombia', mx: 'México', pe: 'Perú', ar: 'Argentina', other: 'Otro país' };
+export const countries = { co: 'Colombia', mx: 'México', pe: 'Perú', ar: 'Argentina', ec: 'Ecuador', other: 'Otro país' };
 export const holidayNotes = {
     co: 'Incluye el festivo del 9 de julio, creado por la Ley 2578 de 2026.',
     mx: 'Son los descansos obligatorios de la Ley Federal del Trabajo. No incluye jornadas electorales.',
     pe: 'Fechas del Decreto Legislativo 713. En diciembre de 2026 había un proyecto de ley para mover algunas al lunes: confirma si se aprobó.',
     ar: 'No incluye los días puente, que se fijan por decreto, ni el posible traslado de los feriados que caen en fin de semana.',
+    ec: 'Muestra el día de descanso, con los traslados que fija la ley. No incluye feriados locales ni los días que se agreguen por decreto. Navidad de 2027 y Año Nuevo de 2028 caen sábado: su traslado estaba por confirmar en diciembre de 2026.',
     other: 'Agrega tú los festivos de tu país.',
 };
 

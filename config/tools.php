@@ -3,7 +3,8 @@
 /*
  * Fuente única de las herramientas: rutas, textos visibles, metadatos, datos estructurados y sitemap.
  *
- * Las categorías Negocios, Inmuebles, Laboral y legal, Marketing y PDF están en resources/catalog/business.php.
+ * Las categorías Negocios, Inmuebles, Laboral y legal, Marketing y PDF están en resources/catalog/business.php;
+ * las de Ecuador, en resources/catalog/ecuador.php, y las portadas de cada país, en resources/catalog/countries.php.
  *
  * - icon: nombre en bootstrap-icons. processing: browser, server, url, network o languagetool (ver ToolCatalog).
  * - summary: respuesta corta y autónoma sobre qué hace la herramienta; también sale en llms.txt.
@@ -16,6 +17,8 @@ $catalog = require __DIR__.'/../resources/catalog/business.php';
 
 return [
     'guides' => require __DIR__.'/../resources/catalog/guides.php',
+    // Páginas por país. Una herramienta con `country` usa reglas de ese país; `equivalent` es la misma herramienta en otro.
+    'countries' => require __DIR__.'/../resources/catalog/countries.php',
     'home' => [
         'canonical' => 'https://toolsbox.codwelt.com/',
         'title' => 'Herramientas gratis en línea: PDF, QR e imágenes | ToolsBox',
@@ -503,6 +506,7 @@ return [
         'legal' => ['label' => 'Laboral y legal', 'items' => $catalog['legal']],
         'marketing' => ['label' => 'Marketing', 'items' => $catalog['marketing']],
         'pdf' => ['label' => 'PDF', 'items' => $catalog['pdf']],
+        'ecuador' => ['label' => 'Ecuador', 'items' => $catalog['ecuador']],
         'colors' => [
             'label' => 'Colores',
             'items' => [

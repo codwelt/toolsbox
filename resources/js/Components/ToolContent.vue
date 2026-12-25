@@ -50,6 +50,14 @@ const formatDate = (date) =>
                         </li>
                     </ul>
 
+                    <template v-if="content.country">
+                        <h2 class="tool-content-country">Por país</h2>
+                        <ul class="tool-content-related">
+                            <li v-for="tool in content.otherCountries" :key="tool.path"><Link :href="tool.path"><ToolIcon name="geo-alt" />{{ tool.country }}: {{ tool.name }}</Link></li>
+                            <li><Link :href="content.country.path"><ToolIcon name="grid" />Todas las de {{ content.country.name }}</Link></li>
+                        </ul>
+                    </template>
+
                     <p v-if="content.cta" class="tool-content-cta">
                         {{ content.cta.text }} <a :href="content.cta.url">{{ content.cta.label }}</a>.
                     </p>
@@ -173,6 +181,10 @@ h3 {
 
 .tool-content-related a:hover {
     text-decoration: underline;
+}
+
+.tool-content-country {
+    margin-top: 2rem;
 }
 
 .tool-content-cta {

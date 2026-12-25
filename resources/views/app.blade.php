@@ -1,15 +1,18 @@
 <!DOCTYPE html>
-<html lang="es">
+@php($meta = $page['props']['meta'] ?? \App\Support\ToolCatalog::meta(request()->path()))
+<html lang="{{ $meta['lang'] ?? 'es' }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    @php($meta = $page['props']['meta'] ?? \App\Support\ToolCatalog::meta(request()->path()))
     <title inertia>{{ $meta['title'] }}</title>
     <meta name="description" content="{{ $meta['description'] }}">
     @if ($meta['canonical'])
         <link rel="canonical" href="{{ $meta['canonical'] }}">
         <meta property="og:url" content="{{ $meta['canonical'] }}">
+        @foreach ($meta['alternates'] ?? [] as $lang => $url)
+            <link rel="alternate" hreflang="{{ $lang }}" href="{{ $url }}">
+        @endforeach
     @else
         <meta name="robots" content="noindex">
     @endif
@@ -18,7 +21,7 @@
     @endif
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ToolsBox de Codwelt">
-    <meta property="og:locale" content="es_CO">
+    <meta property="og:locale" content="{{ strlen($meta['lang'] ?? 'es') > 2 ? str_replace('-', '_', $meta['lang']) : 'es_CO' }}">
     <meta property="og:title" content="{{ $meta['title'] }}">
     <meta property="og:description" content="{{ $meta['description'] }}">
     <meta property="og:image" content="{{ $meta['image'] }}">

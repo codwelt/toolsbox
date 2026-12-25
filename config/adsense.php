@@ -13,7 +13,7 @@ return [
 
     // Número (data-ad-slot) de cada bloque de anuncios "display" creado en AdSense. Vacío: ese espacio no aparece.
     'slots' => [
-        'tool' => '3163618917',    // debajo de cada herramienta
-        'content' => '3163618917', // al final de la página, después de las preguntas
+        'tool' => '2684304703',    // debajo de cada herramienta
+        'content' => '2923977850', // al final de la página, después de las preguntas
     ],
 ];

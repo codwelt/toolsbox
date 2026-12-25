@@ -5,15 +5,7 @@ import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
 
-const props = defineProps({ seo: { type: Object, required: true } });
-
-const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Mi IP pública');
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Consulta tu IP pública, verifica si es IPv4 o IPv6, si es privada/reservada y revisa cabeceras básicas.'
-);
+defineProps({ seo: { type: Object, required: true } });
 
 const info = ref(null);
 const loading = ref(false);
@@ -51,28 +43,9 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-9">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Red</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 || pageTitle }}</h1>
-                        <p class="lead text-white-50 mb-4">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">IPv4 / IPv6</span>
-                            <span class="badge bg-info text-dark">Privada o pública</span>
-                            <span class="badge bg-info text-dark">Cabeceras básicas</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+        <div class="container py-4">
             <div class="row g-4 justify-content-center">
                 <div class="col-lg-8">
                     <div class="card shadow-sm border-0">

@@ -13,7 +13,7 @@ const requestedUrl = computed(() => page.url || '/');
 </script>
 
 <template>
-    <div class="bg-light min-vh-100 pt-5 pb-5">
+    <div class="tool-page">
         <div class="container py-5">
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-body text-center">

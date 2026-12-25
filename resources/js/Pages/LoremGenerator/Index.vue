@@ -1,24 +1,17 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Genera texto Lorem Ipsum según palabras, párrafos, bytes o listas. Copia y descarga tu contenido en segundos.'
-);
 
 const presets = {
     default: [
@@ -152,34 +145,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Texto de prueba</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Párrafos y palabras</span>
-                            <span class="badge bg-info text-dark">Listas y títulos</span>
-                            <span class="badge bg-info text-dark">Copia o descarga</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-5">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Configura tu Lorem Ipsum</h2>
                                         <p class="text-muted small mb-0">Elige el tipo de contenido y cantidad.</p>
@@ -229,30 +203,30 @@ onBeforeUnmount(() => {
 
                                 <div class="row g-3 mb-3">
                                     <div class="col-md-6" v-if="form.mode === 'paragraphs'">
-                                        <label class="form-label small fw-semibold">Cantidad de párrafos</label>
-                                        <input type="number" class="form-control" v-model.number="form.paragraphs" min="1" />
+                                        <label for="lorem-generator-campo-1" class="form-label small fw-semibold">Cantidad de párrafos</label>
+                                        <input id="lorem-generator-campo-1" type="number" class="form-control" v-model.number="form.paragraphs" min="1" />
                                     </div>
                                     <div class="col-md-6" v-if="form.mode === 'paragraphs'">
-                                        <label class="form-label small fw-semibold">Incluir títulos</label>
+                                        <label for="lorem-generator-campo-2" class="form-label small fw-semibold">Incluir títulos</label>
                                         <div class="form-check form-switch mt-1">
-                                            <input class="form-check-input" type="checkbox" v-model="form.includeTitles" />
+                                            <input id="lorem-generator-campo-2" class="form-check-input" type="checkbox" v-model="form.includeTitles" />
                                             <label class="form-check-label small">Agregar encabezados cortos</label>
                                         </div>
                                     </div>
 
                                     <div class="col-md-6" v-if="form.mode === 'words'">
-                                        <label class="form-label small fw-semibold">Cantidad de palabras</label>
-                                        <input type="number" class="form-control" v-model.number="form.words" min="5" />
+                                        <label for="lorem-generator-campo-3" class="form-label small fw-semibold">Cantidad de palabras</label>
+                                        <input id="lorem-generator-campo-3" type="number" class="form-control" v-model.number="form.words" min="5" />
                                     </div>
 
                                     <div class="col-md-6" v-if="form.mode === 'bytes'">
-                                        <label class="form-label small fw-semibold">Bytes objetivo</label>
-                                        <input type="number" class="form-control" v-model.number="form.bytes" min="64" step="16" />
+                                        <label for="lorem-generator-campo-4" class="form-label small fw-semibold">Bytes objetivo</label>
+                                        <input id="lorem-generator-campo-4" type="number" class="form-control" v-model.number="form.bytes" min="64" step="16" />
                                     </div>
 
                                     <div class="col-md-6" v-if="form.mode === 'list'">
-                                        <label class="form-label small fw-semibold">Ítems en la lista</label>
-                                        <input type="number" class="form-control" v-model.number="form.listItems" min="3" />
+                                        <label for="lorem-generator-campo-5" class="form-label small fw-semibold">Ítems en la lista</label>
+                                        <input id="lorem-generator-campo-5" type="number" class="form-control" v-model.number="form.listItems" min="3" />
                                     </div>
                                 </div>
 
@@ -264,7 +238,7 @@ onBeforeUnmount(() => {
                     <div class="col-lg-7">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Texto generado</h2>
                                         <p class="text-muted small mb-0">Copia o descarga el Lorem Ipsum.</p>

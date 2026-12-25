@@ -1,23 +1,17 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { exportCanvas, loadImage } from '@/lib/images';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 defineOptions({
     layout: AppLayout,
 });
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Ajusta ancho y alto de tus imágenes manteniendo la calidad, listo para web o redes sociales.'
-);
 
 // -------------------- ESTADO --------------------
 const files = ref([]);
@@ -235,30 +229,12 @@ function downloadAll() {
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Redimensionar</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Mantén proporción</span>
-                            <span class="badge bg-info text-dark">Preajustes redes</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+    <div class="tool-page">
+        <div class="container py-4">
 
             <!-- TARJETA PRINCIPAL -->
             <div class="row justify-content-center mb-4">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4 p-md-5">
                             <div class="row g-4 align-items-start">
@@ -283,16 +259,14 @@ function downloadAll() {
                                         @drop="handleDrop"
                                     >
                                         <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                            <div class="mb-2 display-6 text-primary">
-                                                📐
-                                            </div>
+                                            <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
                                             <p class="fw-semibold mb-1">
                                                 Selecciona imágenes o suéltalas aquí
                                             </p>
                                             <p class="small text-muted mb-0">
                                                 Se aplicará la misma configuración de tamaño a todas.
                                             </p>
-                                            <input type="file" class="d-none" multiple accept="image/*" @change="onFileChange" />
+                                            <input type="file" class="visually-hidden" multiple accept="image/*" @change="onFileChange" />
                                         </label>
                                     </div>
 
@@ -316,7 +290,7 @@ function downloadAll() {
                                         <h3 class="h6 fw-bold mb-2">
                                             Tamaños predefinidos
                                         </h3>
-                                        <select class="form-select form-select-sm mb-2" v-model="preset"
+                                        <select aria-label="Tamaño predefinido" class="form-select form-select-sm mb-2" v-model="preset"
                                             @change="applyPreset">
                                             <option value="none">
                                                 Sin preset (usa las dimensiones manuales)
@@ -349,17 +323,17 @@ function downloadAll() {
                                         </h3>
                                         <div class="row g-2">
                                             <div class="col-6">
-                                                <label class="form-label small text-muted mb-1">
+                                                <label for="image-resizer-campo-1" class="form-label small text-muted mb-1">
                                                     Ancho (px)
                                                 </label>
-                                                <input type="number" class="form-control form-control-sm"
+                                                <input id="image-resizer-campo-1" type="number" class="form-control form-control-sm"
                                                     v-model.number="targetWidth" />
                                             </div>
                                             <div class="col-6">
-                                                <label class="form-label small text-muted mb-1">
+                                                <label for="image-resizer-campo-2" class="form-label small text-muted mb-1">
                                                     Alto (px)
                                                 </label>
-                                                <input type="number" class="form-control form-control-sm"
+                                                <input id="image-resizer-campo-2" type="number" class="form-control form-control-sm"
                                                     v-model.number="targetHeight" />
                                             </div>
                                         </div>
@@ -465,13 +439,13 @@ function downloadAll() {
 
 .upload-area:hover {
     background-color: #eef2f7;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     transform: translateY(-1px);
     cursor: pointer;
 }
 
 .upload-area.drag-active {
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     background-color: #e3f2ff;
     transform: translateY(-1px);
 }

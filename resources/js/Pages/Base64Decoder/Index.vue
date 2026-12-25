@@ -6,17 +6,12 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () => seoData.value.description || 'Convierte texto Base64 a formato legible sin salir del navegador.'
-);
 
 const base64Input = ref('U29wYSB1biBzdHJpbmcgZW4gQmFzZTY0IGFwcm9waWFkby4=');
 const decoded = computed(() => {
@@ -65,27 +60,9 @@ function clearFields() {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Base64</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Sin instalar nada</span>
-                            <span class="badge bg-info text-dark">Listo para inspectores</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+        <div class="container py-4">
             <div class="row g-4">
                 <div class="col-lg-6">
                     <div class="card border-0 shadow-sm h-100">
@@ -99,7 +76,7 @@ function clearFields() {
                                     Limpiar
                                 </button>
                             </div>
-                            <textarea
+                            <textarea aria-label="Base64 de entrada"
                                 class="form-control flex-grow-1 font-monospace border-0 bg-light p-3"
                                 rows="9"
                                 v-model="base64Input"
@@ -122,7 +99,7 @@ function clearFields() {
                                     Copiar
                                 </button>
                             </div>
-                            <textarea
+                            <textarea aria-label="Texto decodificado"
                                 class="form-control flex-grow-1 font-monospace border-0 bg-light p-3"
                                 rows="9"
                                 :value="decodedText"

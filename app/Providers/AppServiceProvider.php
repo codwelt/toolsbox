@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
                             'key' => $toolKey,
                             'name' => $tool['name'],
                             'path' => $tool['path'],
+                            'icon' => $tool['icon'],
                             'description' => $tool['description'],
                         ])
                         ->values(),

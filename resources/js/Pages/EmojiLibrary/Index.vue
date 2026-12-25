@@ -8,7 +8,7 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
@@ -102,27 +102,11 @@ function scrollToCategory(catId) {
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <div class="container py-5">
-            <!-- HERO -->
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto text-center">
-                    <h1 class="display-5 fw-bold mb-3">
-                        {{ seo.h1 }}
-                    </h1>
-                    <p class="lead text-muted mb-2">
-                        {{ seo.description }}
-                    </p>
-                    <p class="text-secondary">
-                        Explora emojis organizados por categorías al estilo WhatsApp, búscalos por
-                        nombre o palabra clave y cópialos con un solo clic.
-                    </p>
-                </div>
-            </div>
-
+    <div class="tool-page">
+        <div class="container py-4">
             <!-- CONTENIDO PRINCIPAL -->
             <div class="row justify-content-center">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0 mb-4">
                         <div class="card-body p-4 p-md-5">
                             <div class="row g-4">
@@ -133,7 +117,7 @@ function scrollToCategory(catId) {
                                         <!-- Filtro de búsqueda -->
                                         <div class="d-flex mb-3">
                                             <div class="flex-grow-1">
-                                                <input type="text" class="form-control form-control-sm" v-model="search"
+                                                <input aria-label="Buscar emoji" type="text" class="form-control form-control-sm" v-model="search"
                                                     placeholder="Buscar emoji en español (ej: feliz, corazón, mano)..." />
                                             </div>
                                         </div>

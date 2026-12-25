@@ -3,6 +3,8 @@
 /*
  * Fuente única de las herramientas: rutas, textos visibles, metadatos, datos estructurados y sitemap.
  *
+ * - icon: nombre en bootstrap-icons. processing: browser, server, url, network o languagetool (ver ToolCatalog).
+ * - summary: respuesta corta y autónoma sobre qué hace la herramienta; también sale en llms.txt.
  * - title: máximo 60 caracteres. description: máximo 155.
  * - steps y faq se muestran debajo de la herramienta y alimentan el JSON-LD.
  * - updated_at: fecha del último cambio de la página; se publica como lastmod en el sitemap.
@@ -15,6 +17,28 @@ return [
         'description' => 'Genera códigos QR y de barras, comprime y convierte imágenes, formatea código y revisa textos. Herramientas gratis y sin registro.',
         'h1' => 'Herramientas gratis en línea',
         'updated_at' => '2026-12-24',
+        'popular' => [
+            'qr_generator',
+            'barcode_generator',
+            'country_library',
+            'webp_to_png',
+            'image_compressor',
+        ],
+        'about' => 'ToolsBox es una colección de herramientas web gratuitas creada por Codwelt S.A.S., empresa colombiana de desarrollo web. Reúne utilidades de imágenes, código, texto, color y SEO que se usan desde el navegador, sin instalar programas ni crear una cuenta.',
+        'faq' => [
+            [
+                'question' => '¿ToolsBox es gratis?',
+                'answer' => 'Sí. Todas las herramientas se usan sin pagar y sin registrarse. Los resultados no llevan marca de agua de ToolsBox. Algunas tienen límites técnicos de tamaño, que se indican en su propia página.',
+            ],
+            [
+                'question' => '¿Mis archivos se suben a un servidor?',
+                'answer' => 'La mayoría trabaja dentro de tu navegador. Quitar fondo, convertir imágenes, poner marca de agua y generar favicons usan nuestro servidor y no guardan el resultado. El corrector ortográfico envía el texto a LanguageTool.',
+            ],
+            [
+                'question' => '¿Quién desarrolla ToolsBox?',
+                'answer' => 'Codwelt S.A.S. mantiene el proyecto y publica su código con licencia MIT en GitHub. Cualquier persona puede revisarlo, reportar un error o proponer una herramienta nueva.',
+            ],
+        ],
     ],
     'categories' => [
         'images' => [
@@ -30,6 +54,10 @@ return [
                     'title' => 'Comprimir imágenes gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Reduce el peso de tus fotos JPG, PNG y WebP directamente en el navegador. Ajusta calidad y tamaño gratis, sin registro y sin subir archivos.',
                     'h1' => 'Comprimir imágenes en línea',
+                    'icon' => 'file-zip',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El compresor de imágenes de ToolsBox reduce el peso de archivos JPG, PNG y WebP ajustando la calidad y las dimensiones. Trabaja con varias imágenes a la vez y entrega el original si la versión nueva pesa más.',
                     'keywords' => [
                         'comprimir imágenes online',
                         'reducir peso de imágenes',
@@ -79,6 +107,10 @@ return [
                     'title' => 'Quitar fondo a imágenes gratis en línea | ToolsBox',
                     'description' => 'Borra el fondo liso de una foto o logo y descarga un PNG transparente en el tamaño que necesites. Herramienta gratis y sin registro.',
                     'h1' => 'Quitar el fondo de una imagen',
+                    'icon' => 'scissors',
+                    'processing' => 'server',
+                    'limit' => 'Imágenes de hasta 5 MB',
+                    'summary' => 'Esta herramienta elimina el fondo liso de una imagen y entrega un PNG transparente. Funciona por color, desde los bordes hacia el centro, por lo que es adecuada para logos y productos sobre un fondo uniforme.',
                     'keywords' => [
                         'quitar fondo imagen',
                         'borrar fondo foto online',
@@ -129,6 +161,10 @@ return [
                     'title' => 'Redimensionar imágenes gratis en línea | ToolsBox',
                     'description' => 'Cambia el ancho y alto de una o varias imágenes con medidas propias o para redes sociales. Gratis, sin registro y desde el navegador.',
                     'h1' => 'Redimensionar imágenes en línea',
+                    'icon' => 'aspect-ratio',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El redimensionador cambia el ancho y el alto de una o varias imágenes en píxeles. Incluye medidas para Instagram, Facebook y páginas web, y puede conservar la proporción original para no deformarlas.',
                     'keywords' => [
                         'redimensionar imágenes online',
                         'cambiar tamaño de imágenes',
@@ -179,6 +215,10 @@ return [
                     'title' => 'Convertidor de imágenes gratis en línea | ToolsBox',
                     'description' => 'Convierte imágenes entre PNG, JPG, WebP, GIF, BMP y TIFF. Carga varios archivos y descarga cada resultado gratis y sin registro.',
                     'h1' => 'Convertidor de imágenes en línea',
+                    'icon' => 'arrow-left-right',
+                    'processing' => 'server',
+                    'limit' => 'Archivos de hasta 5 MB',
+                    'summary' => 'El convertidor de imágenes transforma archivos entre PNG, JPG, WebP, GIF, BMP y TIFF. Conserva la transparencia cuando el formato de salida la admite y la reemplaza por blanco al generar un JPG.',
                     'keywords' => [
                         'convertir imágenes online',
                         'cambiar formato de imagen',
@@ -229,6 +269,10 @@ return [
                     'title' => 'Poner marca de agua a fotos gratis en línea | ToolsBox',
                     'description' => 'Agrega tu logo como marca de agua a una foto: ajusta posición, tamaño y opacidad. Descárgala en PNG o JPG gratis y sin registro.',
                     'h1' => 'Poner marca de agua a una foto',
+                    'icon' => 'droplet-half',
+                    'processing' => 'server',
+                    'limit' => 'Foto de hasta 8 MB y logo de hasta 4 MB',
+                    'summary' => 'Esta herramienta coloca un logo sobre una foto en cualquiera de sus esquinas o en el centro. Permite ajustar tamaño y opacidad, y guarda el resultado con las medidas originales de la foto.',
                     'keywords' => [
                         'poner marca de agua imagen',
                         'marca de agua online',
@@ -279,6 +323,10 @@ return [
                     'title' => 'Generador de código QR gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Crea códigos QR para enlaces, WhatsApp, WiFi o contactos con tus colores y logo. Descárgalos en PNG gratis y sin registro.',
                     'h1' => 'Generador de código QR',
+                    'icon' => 'qr-code',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El generador de código QR crea imágenes PNG para enlaces, texto, correo, teléfono, SMS, WhatsApp, WiFi, contactos, ubicaciones y eventos. Los códigos son estáticos: no caducan ni dependen de un servicio externo.',
                     'keywords' => [
                         'generador de codigo qr',
                         'crear qr gratis',
@@ -331,6 +379,10 @@ return [
                     'title' => 'Generador de código de barras gratis en línea | ToolsBox',
                     'description' => 'Genera códigos de barras Code 39 con texto y números, ajusta colores y tamaño, y descárgalos en PNG. Gratis y sin registro.',
                     'h1' => 'Generador de código de barras',
+                    'icon' => 'upc-scan',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El generador de código de barras produce imágenes PNG en el estándar Code 39, con letras mayúsculas y números. Está pensado para inventarios y control interno; no reemplaza un código EAN o UPC asignado por GS1.',
                     'keywords' => [
                         'generador codigo barras',
                         'crear barcode online',
@@ -381,6 +433,10 @@ return [
                     'title' => 'Generador de favicon gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Convierte tu logo en favicon.ico y PNG de varios tamaños, con el código HTML listo para copiar. Gratis y sin registro.',
                     'h1' => 'Generador de favicon',
+                    'icon' => 'star',
+                    'processing' => 'server',
+                    'limit' => 'Imágenes de hasta 5 MB',
+                    'summary' => 'El generador de favicon convierte una imagen en un archivo ZIP con favicon.ico, seis iconos PNG de 16 a 192 píxeles y el código HTML necesario para instalarlos en un sitio web.',
                     'keywords' => [
                         'generar favicon',
                         'crear favicon online',
@@ -436,6 +492,10 @@ return [
                     'title' => 'Paleta de colores gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Convierte un color HEX a RGB, HSL, HSV o CMYK y obtén tonos y combinaciones listos para copiar. Gratis y sin registro.',
                     'h1' => 'Paleta de colores y convertidor HEX',
+                    'icon' => 'palette',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El convertidor de colores traduce un código hexadecimal a RGB, RGBA, HSL, HSV y CMYK. También genera una escala de tonos y combinaciones relacionadas para usar en diseños y hojas de estilo.',
                     'keywords' => [
                         'convertidor de colores online',
                         'paleta de colores hexadecimal',
@@ -479,7 +539,7 @@ return [
             ],
         ],
         'herramientas' => [
-            'label' => 'Herramientas',
+            'label' => 'Desarrollo',
             'items' => [
                 'html_to_text' => [
                     'route' => 'tools.html-to-text',
@@ -491,6 +551,10 @@ return [
                     'title' => 'Convertir HTML a texto gratis en línea | ToolsBox',
                     'description' => 'Quita etiquetas, estilos y scripts de un código HTML y quédate con el texto limpio para copiar. Gratis, sin registro y privado.',
                     'h1' => 'Convertir HTML a texto plano',
+                    'icon' => 'file-text',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El conversor de HTML a texto elimina etiquetas, scripts y estilos, y conserva solo el contenido legible. Convierte las entidades HTML en caracteres reales y puede mantener los saltos de línea.',
                     'keywords' => [
                         'convertir html a texto',
                         'html a texto plano',
@@ -541,6 +605,10 @@ return [
                     'title' => 'Codificar en Base64 gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Convierte texto a Base64 al instante, con tildes, eñes y emojis en UTF-8. Copia el resultado gratis, sin registro y sin enviar datos.',
                     'h1' => 'Codificar texto en Base64',
+                    'icon' => 'braces',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El codificador Base64 convierte texto UTF-8, incluidas tildes y emojis, en una cadena de caracteres ASCII. Base64 no cifra la información: solo cambia la forma de representarla.',
                     'keywords' => [
                         'base64 encode online',
                         'codificar base64 gratis',
@@ -590,6 +658,10 @@ return [
                     'title' => 'Decodificar Base64 gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Pega una cadena Base64 y obtén el texto original con tildes y símbolos correctos. Gratis, sin registro y procesado en tu navegador.',
                     'h1' => 'Decodificar Base64 a texto',
+                    'icon' => 'unlock',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El decodificador Base64 recupera el texto original de una cadena codificada. Acepta la variante segura para URL y avisa cuando el contenido está incompleto o corresponde a un archivo binario.',
                     'keywords' => [
                         'base64 decode online',
                         'decodificar base64 gratis',
@@ -639,6 +711,10 @@ return [
                     'title' => 'Convertir imagen a Base64 gratis en línea | ToolsBox',
                     'description' => 'Transforma una imagen en una cadena Base64 lista para HTML, CSS o JSON. Gratis, sin registro y sin subir el archivo a un servidor.',
                     'h1' => 'Convertir una imagen a Base64',
+                    'icon' => 'image',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'Esta herramienta convierte una imagen en una dirección data con Base64, lista para insertarla en HTML, CSS o JSON. El resultado ocupa alrededor de un 33 % más que el archivo original.',
                     'keywords' => [
                         'imagen base64 online',
                         'convertir imagen a base64',
@@ -689,6 +765,10 @@ return [
                     'title' => 'Formatear HTML gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Ordena y sangra tu código HTML y detecta etiquetas sin cerrar o mal anidadas. Copia o descarga el resultado gratis y sin registro.',
                     'h1' => 'Formatear y validar HTML',
+                    'icon' => 'code-slash',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El formateador de HTML ordena el código con sangría y localiza etiquetas sin cerrar o mal anidadas por línea y columna. Admite documentos completos y fragmentos, según las reglas de HTML5.',
                     'keywords' => [
                         'formatear html',
                         'validar html online',
@@ -739,6 +819,10 @@ return [
                     'title' => 'Formatear CSS gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Convierte CSS minificado en código legible y encuentra llaves, comillas o comentarios sin cerrar. Gratis, sin registro y en tu navegador.',
                     'h1' => 'Formatear y validar CSS',
+                    'icon' => 'filetype-css',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El formateador de CSS vuelve legible una hoja de estilos minificada y revisa que llaves, comillas, paréntesis y comentarios estén cerrados. No valida si cada propiedad existe.',
                     'keywords' => [
                         'formatear css',
                         'validar css online',
@@ -789,6 +873,10 @@ return [
                     'title' => 'Formatear XML gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Ordena un XML con sangría clara y comprueba si está bien formado, con la línea del error. Gratis, sin registro y sin subir archivos.',
                     'h1' => 'Formatear y validar XML',
+                    'icon' => 'filetype-xml',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El formateador de XML aplica sangría y comprueba que el documento esté bien formado. Indica la línea y la columna del primer error, pero no valida contra esquemas XSD.',
                     'keywords' => [
                         'formatear xml',
                         'validar xml online',
@@ -839,6 +927,10 @@ return [
                     'title' => 'Formatear JSON gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Valida y ordena JSON con sangría, y localiza comas o comillas mal puestas por línea y columna. Gratis, sin registro y privado.',
                     'h1' => 'Formatear y validar JSON',
+                    'icon' => 'filetype-json',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El formateador de JSON valida la sintaxis y aplica sangría de cuatro espacios. Mantiene intactos los números largos y los decimales, y señala la línea y la columna del error.',
                     'keywords' => [
                         'formatear json',
                         'validar json online',
@@ -889,6 +981,10 @@ return [
                     'title' => 'Formatear JavaScript gratis en línea | ToolsBox',
                     'description' => 'Ordena código JavaScript, vuelve legible un archivo minificado y detecta errores de sintaxis. Gratis, sin registro y sin ejecutar el código.',
                     'h1' => 'Formatear y validar JavaScript',
+                    'icon' => 'filetype-js',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El formateador de JavaScript ordena el código y revisa su sintaxis sin ejecutarlo. Reconoce módulos y sintaxis moderna, pero no admite TypeScript ni JSX.',
                     'keywords' => [
                         'formatear javascript',
                         'validar javascript online',
@@ -939,6 +1035,10 @@ return [
                     'title' => 'Convertir JSON a array gratis en línea | ToolsBox',
                     'description' => 'Convierte un objeto JSON en un array de claves y valores listo para copiar en tu código. Gratis, sin registro y desde el navegador.',
                     'h1' => 'Convertir JSON a array',
+                    'icon' => 'list-nested',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El conversor de JSON a array transforma cada propiedad de un objeto en un par de clave y valor. Si el contenido ya es una lista, la conserva con su estructura.',
                     'keywords' => [
                         'convertir json a array',
                         'json a array online',
@@ -989,6 +1089,10 @@ return [
                     'title' => 'Detector de páginas web con IA gratis en línea | ToolsBox',
                     'description' => 'Analiza una URL y busca señales de creadores web con IA, plataformas y textos genéricos. Resultado orientativo, gratis y sin registro.',
                     'h1' => 'Detector de páginas web hechas con IA',
+                    'icon' => 'robot',
+                    'processing' => 'url',
+                    'limit' => null,
+                    'summary' => 'El detector revisa el código de una página pública y busca indicios de creadores web con IA. Entrega un puntaje orientativo junto con las señales encontradas, no una prueba definitiva.',
                     'keywords' => [
                         'detectar pagina web con ia',
                         'ai website detector',
@@ -1044,6 +1148,10 @@ return [
                     'title' => 'Analizador SEO de páginas gratis en línea | ToolsBox',
                     'description' => 'Revisa título, descripción, encabezados, imágenes, canonical y robots de cualquier URL pública. Informe gratis y sin registro.',
                     'h1' => 'Analizador SEO de una página web',
+                    'icon' => 'graph-up-arrow',
+                    'processing' => 'url',
+                    'limit' => null,
+                    'summary' => 'El analizador SEO revisa los elementos técnicos de una URL pública: título, descripción, encabezados, imágenes, canonical, datos estructurados, robots.txt y sitemap. Entrega un puntaje y recomendaciones concretas.',
                     'keywords' => [
                         'analizador seo gratis',
                         'seo checker online',
@@ -1094,6 +1202,10 @@ return [
                     'title' => 'Analizador de encabezados H1-H6 gratis | ToolsBox de Codwelt',
                     'description' => 'Extrae los títulos H1 a H6 de una URL y detecta saltos de nivel, títulos vacíos o H1 repetidos. Gratis, en línea y sin registro.',
                     'h1' => 'Analizador de encabezados H1 a H6',
+                    'icon' => 'type-h1',
+                    'processing' => 'url',
+                    'limit' => null,
+                    'summary' => 'El analizador de encabezados extrae los títulos H1 a H6 de una URL pública en su orden real. Señala saltos de nivel, títulos vacíos y páginas sin H1 o con varios.',
                     'keywords' => [
                         'analizador estructura de titulos',
                         'estructura headings seo',
@@ -1149,6 +1261,10 @@ return [
                     'title' => 'Cuál es mi IP pública: consulta gratis | ToolsBox de Codwelt',
                     'description' => 'Consulta tu dirección IP pública, si es IPv4 o IPv6 y los datos básicos que envía tu navegador. Gratis, al instante y sin registro.',
                     'h1' => '¿Cuál es mi IP pública?',
+                    'icon' => 'globe2',
+                    'processing' => 'network',
+                    'limit' => null,
+                    'summary' => 'Esta página muestra la dirección IP con la que tu conexión se presenta en internet y si es IPv4 o IPv6. También indica el navegador y el idioma que envías a los sitios que visitas.',
                     'keywords' => [
                         'cual es mi ip',
                         'mi ip publica',
@@ -1198,6 +1314,10 @@ return [
                     'title' => 'Generador de link de WhatsApp gratis en línea | ToolsBox',
                     'description' => 'Crea un enlace de WhatsApp con tu número y un mensaje escrito, y obtén el botón para tu web. Gratis y sin registro.',
                     'h1' => 'Generador de enlaces de WhatsApp',
+                    'icon' => 'whatsapp',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El generador crea enlaces wa.me que abren un chat de WhatsApp con tu número y un mensaje ya escrito. También entrega el código HTML de un botón para tu página web.',
                     'keywords' => [
                         'generador link whatsapp',
                         'crear enlace whatsapp',
@@ -1248,6 +1368,10 @@ return [
                     'title' => 'Emojis para copiar y pegar gratis en línea | ToolsBox',
                     'description' => 'Busca emojis en español por nombre o categoría y cópialos con un clic para WhatsApp, redes o correos. Gratis y sin registro.',
                     'h1' => 'Emojis para copiar y pegar',
+                    'icon' => 'emoji-smile',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'Esta biblioteca reúne más de 1.900 emojis del estándar Unicode, con nombres y búsqueda en español. Cada emoji se copia con un clic y funciona en chats, correos y redes sociales.',
                     'keywords' => [
                         'biblioteca de emojis',
                         'emojis para copiar',
@@ -1294,6 +1418,10 @@ return [
                     'title' => 'Países del mundo: indicativos y códigos gratis | ToolsBox',
                     'description' => 'Consulta el indicativo, los códigos ISO, la moneda y la bandera de cada país, con buscador en español. Gratis, en línea y sin registro.',
                     'h1' => 'Países del mundo: indicativos, códigos y monedas',
+                    'icon' => 'flag',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'La lista reúne 248 países y territorios con su indicativo telefónico, códigos ISO de dos y tres letras, moneda y bandera. Se puede buscar por cualquiera de esos datos y está agrupada por continente.',
                     'keywords' => [
                         'países del mundo',
                         'indicativos telefónicos internacionales',
@@ -1350,6 +1478,10 @@ return [
                     'title' => 'Contador de palabras gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Cuenta palabras, caracteres, párrafos y tiempo de lectura mientras escribes. Gratis, sin registro y sin enviar tu texto a un servidor.',
                     'h1' => 'Contador de palabras y caracteres',
+                    'icon' => '123',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El contador mide palabras, caracteres con y sin espacios, oraciones, párrafos y tiempo de lectura. Reconoce tildes y eñes, y actualiza las cifras mientras escribes.',
                     'keywords' => [
                         'contador de palabras online',
                         'contador de caracteres',
@@ -1397,6 +1529,10 @@ return [
                     'title' => 'Generador de Lorem Ipsum gratis en línea | ToolsBox',
                     'description' => 'Crea texto de relleno por párrafos, palabras, tamaño o listas para tus diseños y maquetas. Cópialo gratis y sin registro.',
                     'h1' => 'Generador de texto Lorem Ipsum',
+                    'icon' => 'text-paragraph',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El generador crea texto de relleno por párrafos, palabras, bytes o listas, con títulos opcionales. Sirve para probar maquetas y plantillas antes de tener el contenido definitivo.',
                     'keywords' => [
                         'generador lorem ipsum',
                         'texto de prueba',
@@ -1447,6 +1583,10 @@ return [
                     'title' => 'Analizador de texto gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Mide longitud de oraciones, variedad de vocabulario y repeticiones, con una estimación de estilo IA. Gratis y sin registro.',
                     'h1' => 'Analizador de texto y estilo de IA',
+                    'icon' => 'clipboard-data',
+                    'processing' => 'browser',
+                    'limit' => null,
+                    'summary' => 'El analizador calcula la longitud media de las oraciones, la variedad de vocabulario y las repeticiones de un texto. La estimación de estilo IA se basa en esas métricas y solo es orientativa.',
                     'keywords' => [
                         'detectar texto ia',
                         'analizador de redacción',
@@ -1493,6 +1633,10 @@ return [
                     'title' => 'Corrector ortográfico gratis en línea | ToolsBox de Codwelt',
                     'description' => 'Revisa la ortografía de un texto en español o de una página web por su URL y recibe sugerencias. Gratis y sin registro.',
                     'h1' => 'Corrector ortográfico de textos y páginas web',
+                    'icon' => 'spellcheck',
+                    'processing' => 'languagetool',
+                    'limit' => 'Hasta 8.000 caracteres por revisión',
+                    'summary' => 'El corrector revisa ortografía, gramática y estilo en español, tanto en textos pegados como en páginas públicas. Usa el servicio LanguageTool y muestra sugerencias para cada error.',
                     'keywords' => [
                         'corrector ortografico',
                         'analizar ortografia online',

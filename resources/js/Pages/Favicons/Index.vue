@@ -1,25 +1,19 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import axios from 'axios';
 import { serverErrorMessage } from '@/lib/httpError';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Sube una imagen y obtén favicon.ico, iconos PNG y el código HTML listo para tu sitio web.'
-);
 
 // ESTADO
 const selectedFile = ref(null);
@@ -127,30 +121,12 @@ function downloadZip() {
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Favicons</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">favicon.ico + PNG</span>
-                            <span class="badge bg-info text-dark">Snippet HTML listo</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+    <div class="tool-page">
+        <div class="container py-4">
 
             <!-- TARJETA PRINCIPAL -->
             <div class="row justify-content-center mb-4">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4 p-md-5">
                             <div class="row g-4 align-items-start">
@@ -176,16 +152,14 @@ function downloadZip() {
                                     >
                                         <label
                                             class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                            <div class="mb-2 display-6 text-primary">
-                                                ⭐
-                                            </div>
+                                            <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
                                             <p class="fw-semibold mb-1">
                                                 Selecciona una imagen o suéltala aquí
                                             </p>
                                             <p class="small text-muted mb-0">
                                                 Generaremos favicon.ico y varios tamaños PNG.
                                             </p>
-                                            <input type="file" class="d-none" accept="image/*" @change="onFileChange" />
+                                            <input type="file" class="visually-hidden" accept="image/*" @change="onFileChange" />
                                         </label>
                                     </div>
 
@@ -266,7 +240,7 @@ function downloadZip() {
                                             <code>&lt;head&gt;</code> de tu sitio web, preferiblemente
                                             antes de <code>&lt;/head&gt;</code>.
                                         </p>
-                                        <textarea class="form-control form-control-sm font-monospace" rows="8" readonly
+                                        <textarea aria-label="Código HTML de los favicons" class="form-control form-control-sm font-monospace" rows="8" readonly
                                             v-model="htmlSnippet"
                                             placeholder="Genera tus favicons para ver el código HTML aquí..."></textarea>
                                     </div>
@@ -302,14 +276,14 @@ function downloadZip() {
 
 .upload-area:hover {
     background-color: #eef2f7;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     transform: translateY(-1px);
     cursor: pointer;
 }
 
 .upload-area.is-dragging {
     background-color: #e0ebff;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
 }
 
 .preview-box {

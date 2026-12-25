@@ -1,0 +1,161 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+/* optional: si la fuente no llega a tiempo se queda la del sistema y nada se mueve */
+@font-face {
+    font-family: Figtree;
+    src: url('../fonts/figtree.woff2') format('woff2');
+    font-weight: 300 900;
+    font-display: optional;
+}
+
+:root {
+    --tb-deep: #062a33;
+    --tb-teal: #0b4f5c;
+    --tb-teal-bright: #0a6b75;
+    --tb-mint: #a7ece2;
+    --tb-amber: #fbbf24;
+    --tb-line: #d5e0e2;
+    --tb-ground: #f3f7f7;
+    --bs-font-sans-serif: Figtree, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --bs-body-font-family: var(--bs-font-sans-serif);
+    --bs-body-color: #14282d;
+    --bs-secondary-color: #4d6268;
+    --bs-primary: #0a6b75;
+    --bs-primary-rgb: 10, 107, 117;
+    --bs-link-color: #0a6b75;
+    --bs-link-color-rgb: 10, 107, 117;
+    --bs-link-hover-color: #062a33;
+    --bs-link-hover-color-rgb: 6, 42, 51;
+    --bs-border-color: var(--tb-line);
+}
+
+/* Botones y controles */
+.btn {
+    --bs-btn-border-radius: 0.6rem;
+    --bs-btn-font-weight: 600;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--bs-primary);
+    --bs-btn-border-color: var(--bs-primary);
+    --bs-btn-hover-bg: var(--tb-deep);
+    --bs-btn-hover-border-color: var(--tb-deep);
+    --bs-btn-active-bg: var(--tb-deep);
+    --bs-btn-active-border-color: var(--tb-deep);
+    --bs-btn-disabled-bg: #6f9ba1;
+    --bs-btn-disabled-border-color: #6f9ba1;
+    --bs-btn-disabled-opacity: 1;
+}
+
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-success {
+    --bs-btn-color: var(--bs-primary);
+    --bs-btn-border-color: #9dbabf;
+    --bs-btn-hover-bg: var(--bs-primary);
+    --bs-btn-hover-border-color: var(--bs-primary);
+    --bs-btn-active-bg: var(--bs-primary);
+    --bs-btn-active-border-color: var(--bs-primary);
+    --bs-btn-disabled-color: #6c7f84;
+    --bs-btn-disabled-border-color: var(--tb-line);
+}
+
+.form-control,
+.form-select {
+    border-color: #b4c6ca;
+    border-radius: 0.6rem;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.2);
+}
+
+.form-check-input:checked {
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+.form-range::-webkit-slider-thumb {
+    background-color: var(--bs-primary);
+}
+
+.form-range::-moz-range-thumb {
+    background-color: var(--bs-primary);
+}
+
+.nav-pills {
+    --bs-nav-pills-link-active-bg: var(--bs-primary);
+}
+
+.btn-group > .btn.active,
+.list-group-item.active {
+    --bs-list-group-active-bg: var(--bs-primary);
+    --bs-list-group-active-border-color: var(--bs-primary);
+}
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible {
+    outline: 3px solid var(--tb-amber);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+@media (min-width: 992px) {
+    .preview-card {
+        position: sticky;
+        top: 1rem;
+    }
+}
+
+/* Área de trabajo de cada herramienta */
+.tool-page {
+    background: var(--tb-ground);
+}
+
+.tool-page .card {
+    --bs-card-border-radius: 0.9rem;
+    --bs-card-inner-border-radius: 0.85rem;
+}
+
+.tool-page .card.shadow-sm {
+    border: 1px solid var(--tb-line) !important;
+    box-shadow: none !important;
+}
+
+.tool-page label:has(input[type='file']) {
+    cursor: pointer;
+}
+
+.tool-page label:has(input[type='file']:focus-visible) {
+    outline: 3px solid var(--tb-amber);
+    outline-offset: 2px;
+    border-radius: 0.6rem;
+}
+
+@media (max-width: 767.98px) {
+    /* 16 px evita que iOS amplíe la página al tocar un campo */
+    .form-control,
+    .form-select {
+        font-size: 1rem;
+    }
+
+    .btn,
+    .form-control-sm,
+    .form-select-sm {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -13,6 +13,15 @@ class ToolCatalog
         'url' => 'https://codwelt.com',
     ];
 
+    /** Dónde ocurre el trabajo de cada herramienta: se muestra en la página y en llms.txt. */
+    public const PROCESSING = [
+        'browser' => 'Se procesa en tu navegador',
+        'server' => 'Se procesa en el servidor y no se guarda',
+        'url' => 'Lee una página pública',
+        'network' => 'Lee los datos de tu conexión',
+        'languagetool' => 'Revisa el texto con LanguageTool',
+    ];
+
     /** @return array<string, array<string, mixed>> Herramientas por clave. */
     public static function all(): array
     {
@@ -40,11 +49,18 @@ class ToolCatalog
 
         return [
             'name' => $tool['name'],
+            'h1' => $tool['h1'],
+            'description' => $tool['description'],
+            'icon' => $tool['icon'],
+            'processing' => self::PROCESSING[$tool['processing']],
+            'limit' => $tool['limit'],
+            'summary' => $tool['summary'],
+            'updatedAt' => $tool['updated_at'],
             'howTitle' => $tool['how_title'],
             'steps' => $tool['steps'],
             'faq' => $tool['faq'],
             'related' => collect($tool['related'])
-                ->map(fn (string $key) => ['name' => $all[$key]['name'], 'path' => $all[$key]['path']])
+                ->map(fn (string $key) => ['name' => $all[$key]['name'], 'path' => $all[$key]['path'], 'icon' => $all[$key]['icon']])
                 ->all(),
             'cta' => $tool['cta'],
         ];
@@ -108,6 +124,20 @@ class ToolCatalog
                     'url' => $tool['canonical'],
                 ])->all(),
             ],
+            self::faqJsonLd($home['faq']),
+        ];
+    }
+
+    private static function faqJsonLd(array $faq): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => collect($faq)->map(fn (array $item) => [
+                '@type' => 'Question',
+                'name' => $item['question'],
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => e($item['answer'])],
+            ])->all(),
         ];
     }
 
@@ -118,23 +148,17 @@ class ToolCatalog
                 '@context' => 'https://schema.org',
                 '@type' => 'WebApplication',
                 'name' => $tool['name'],
-                'description' => $tool['description'],
+                'description' => $tool['summary'],
                 'url' => $tool['canonical'],
                 'applicationCategory' => 'UtilitiesApplication',
                 'operatingSystem' => 'Web',
                 'inLanguage' => 'es',
+                'isAccessibleForFree' => true,
+                'dateModified' => $tool['updated_at'],
                 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'COP'],
                 'publisher' => self::ORGANIZATION,
             ],
-            [
-                '@context' => 'https://schema.org',
-                '@type' => 'FAQPage',
-                'mainEntity' => collect($tool['faq'])->map(fn (array $item) => [
-                    '@type' => 'Question',
-                    'name' => $item['question'],
-                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => e($item['answer'])],
-                ])->all(),
-            ],
+            self::faqJsonLd($tool['faq']),
             [
                 '@context' => 'https://schema.org',
                 '@type' => 'BreadcrumbList',

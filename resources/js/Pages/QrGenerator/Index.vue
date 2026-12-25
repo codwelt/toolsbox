@@ -1,17 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
-const props = defineProps({ seo: { type: Object, required: true } });
+defineProps({ seo: { type: Object, required: true } });
 
 defineOptions({ layout: AppLayout });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Crea códigos QR personalizados con colores, degradados, logo y marcos para múltiples tipos de contenido.'
-);
 
 const form = ref({
     type: 'url',
@@ -114,11 +107,21 @@ function formatDateICS(value) {
     return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
 }
 
+let drawId = 0;
+
+function showQrError(message) {
+    errorMessage.value = message;
+    // Sin esto se podría descargar el código anterior creyendo que es el nuevo.
+    canvasRef.value.width = 0;
+    downloadUrl.value = '';
+}
+
 async function generateQr() {
+    drawId++;
     errorMessage.value = '';
     const data = buildDataString();
     if (!data) {
-        errorMessage.value = 'Completa los datos del código antes de generarlo.';
+        showQrError('Completa los datos del código antes de generarlo.');
         return;
     }
 
@@ -129,7 +132,7 @@ async function generateQr() {
         drawQr(QRCode.create(data, { errorCorrectionLevel }).modules);
     } catch (error) {
         console.error(error);
-        errorMessage.value = 'El contenido es demasiado largo para un código QR. Acórtalo o usa la corrección L.';
+        showQrError('El contenido es demasiado largo para un código QR. Acórtalo o usa la corrección L.');
     }
 }
 
@@ -180,9 +183,11 @@ function drawQr(modules) {
     }
 
     if (form.value.logoUrl) {
+        const currentDraw = drawId;
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
+            if (currentDraw !== drawId) return;
             const logoSize = size * 0.2;
             const x = (totalSize - logoSize) / 2;
             const y = (totalSize - logoSize) / 2;
@@ -194,6 +199,7 @@ function drawQr(modules) {
             updateDownloadUrl();
         };
         img.onerror = () => {
+            if (currentDraw !== drawId) return;
             errorMessage.value = 'No pudimos cargar el logo: su sitio no permite usarlo. El código se generó sin logo.';
             updateDownloadUrl();
         };
@@ -252,6 +258,18 @@ const typeOptions = [
     { value: 'event', label: 'Evento' },
 ];
 
+// La vista previa se actualiza sola mientras se edita.
+let previewTimer = null;
+watch(
+    form,
+    () => {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(generateQr, 250);
+    },
+    { deep: true }
+);
+onBeforeUnmount(() => clearTimeout(previewTimer));
+
 onMounted(() => {
     generateQr();
 });
@@ -262,34 +280,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">QR personalizado</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Colores y degradados</span>
-                            <span class="badge bg-info text-dark">Logo y marco</span>
-                            <span class="badge bg-info text-dark">Múltiples tipos de datos</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-6">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Configura tu código QR</h2>
                                         <p class="text-muted small mb-0">Elige el tipo de contenido y estilo.</p>
@@ -298,96 +297,96 @@ onBeforeUnmount(() => {
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small fw-semibold">Tipo de QR</label>
-                                    <select class="form-select" v-model="form.type">
+                                    <label for="qr-generator-campo-1" class="form-label small fw-semibold">Tipo de QR</label>
+                                    <select id="qr-generator-campo-1" class="form-select" v-model="form.type">
                                         <option v-for="opt in typeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                                     </select>
                                 </div>
 
                                 <div v-if="form.type === 'url'" class="mb-3">
-                                    <label class="form-label small fw-semibold">Enlace de destino</label>
-                                    <input type="url" class="form-control" v-model="form.data.url" />
+                                    <label for="qr-generator-campo-2" class="form-label small fw-semibold">Enlace de destino</label>
+                                    <input id="qr-generator-campo-2" type="url" class="form-control" v-model="form.data.url" />
                                 </div>
 
                                 <div v-if="form.type === 'text'" class="mb-3">
-                                    <label class="form-label small fw-semibold">Texto</label>
-                                    <textarea class="form-control" rows="2" v-model="form.data.text"></textarea>
+                                    <label for="qr-generator-campo-3" class="form-label small fw-semibold">Texto</label>
+                                    <textarea id="qr-generator-campo-3" class="form-control" rows="2" v-model="form.data.text"></textarea>
                                 </div>
 
                                 <div v-if="form.type === 'email'" class="row g-3 mb-3">
                                     <div class="col-12">
-                                        <label class="form-label small fw-semibold">Correo destinatario</label>
-                                        <input type="email" class="form-control" v-model="form.data.email.to" />
+                                        <label for="qr-generator-campo-4" class="form-label small fw-semibold">Correo destinatario</label>
+                                        <input id="qr-generator-campo-4" type="email" class="form-control" v-model="form.data.email.to" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Asunto</label>
-                                        <input type="text" class="form-control" v-model="form.data.email.subject" />
+                                        <label for="qr-generator-campo-5" class="form-label small fw-semibold">Asunto</label>
+                                        <input id="qr-generator-campo-5" type="text" class="form-control" v-model="form.data.email.subject" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Mensaje</label>
-                                        <input type="text" class="form-control" v-model="form.data.email.body" />
+                                        <label for="qr-generator-campo-6" class="form-label small fw-semibold">Mensaje</label>
+                                        <input id="qr-generator-campo-6" type="text" class="form-control" v-model="form.data.email.body" />
                                     </div>
                                 </div>
 
                                 <div v-if="form.type === 'location'" class="row g-3 mb-3">
                                     <div class="col-12">
-                                        <label class="form-label small fw-semibold">Dirección o lugar</label>
-                                        <input type="text" class="form-control" v-model="form.data.location.query" />
+                                        <label for="qr-generator-campo-7" class="form-label small fw-semibold">Dirección o lugar</label>
+                                        <input id="qr-generator-campo-7" type="text" class="form-control" v-model="form.data.location.query" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Latitud (opcional)</label>
-                                        <input type="text" class="form-control" v-model="form.data.location.lat" />
+                                        <label for="qr-generator-campo-8" class="form-label small fw-semibold">Latitud (opcional)</label>
+                                        <input id="qr-generator-campo-8" type="text" class="form-control" v-model="form.data.location.lat" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Longitud (opcional)</label>
-                                        <input type="text" class="form-control" v-model="form.data.location.lng" />
+                                        <label for="qr-generator-campo-9" class="form-label small fw-semibold">Longitud (opcional)</label>
+                                        <input id="qr-generator-campo-9" type="text" class="form-control" v-model="form.data.location.lng" />
                                     </div>
                                 </div>
 
                                 <div v-if="form.type === 'phone'" class="mb-3">
-                                    <label class="form-label small fw-semibold">Teléfono</label>
-                                    <input type="text" class="form-control" v-model="form.data.phone" />
+                                    <label for="qr-generator-campo-10" class="form-label small fw-semibold">Teléfono</label>
+                                    <input id="qr-generator-campo-10" type="text" class="form-control" v-model="form.data.phone" />
                                 </div>
 
                                 <div v-if="form.type === 'sms'" class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Número</label>
-                                        <input type="text" class="form-control" v-model="form.data.sms.number" />
+                                        <label for="qr-generator-campo-11" class="form-label small fw-semibold">Número</label>
+                                        <input id="qr-generator-campo-11" type="text" class="form-control" v-model="form.data.sms.number" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Mensaje</label>
-                                        <input type="text" class="form-control" v-model="form.data.sms.message" />
+                                        <label for="qr-generator-campo-12" class="form-label small fw-semibold">Mensaje</label>
+                                        <input id="qr-generator-campo-12" type="text" class="form-control" v-model="form.data.sms.message" />
                                     </div>
                                 </div>
 
                                 <div v-if="form.type === 'whatsapp'" class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Número</label>
-                                        <input type="text" class="form-control" v-model="form.data.whatsapp.number" />
+                                        <label for="qr-generator-campo-13" class="form-label small fw-semibold">Número</label>
+                                        <input id="qr-generator-campo-13" type="text" class="form-control" v-model="form.data.whatsapp.number" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Mensaje</label>
-                                        <input type="text" class="form-control" v-model="form.data.whatsapp.message" />
+                                        <label for="qr-generator-campo-14" class="form-label small fw-semibold">Mensaje</label>
+                                        <input id="qr-generator-campo-14" type="text" class="form-control" v-model="form.data.whatsapp.message" />
                                     </div>
                                 </div>
 
                                 <div v-if="form.type === 'zoom'" class="mb-3">
-                                    <label class="form-label small fw-semibold">Enlace de Zoom</label>
-                                    <input type="url" class="form-control" v-model="form.data.zoom.url" />
+                                    <label for="qr-generator-campo-15" class="form-label small fw-semibold">Enlace de Zoom</label>
+                                    <input id="qr-generator-campo-15" type="url" class="form-control" v-model="form.data.zoom.url" />
                                 </div>
 
                                 <div v-if="form.type === 'wifi'" class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">SSID</label>
-                                        <input type="text" class="form-control" v-model="form.data.wifi.ssid" />
+                                        <label for="qr-generator-campo-16" class="form-label small fw-semibold">SSID</label>
+                                        <input id="qr-generator-campo-16" type="text" class="form-control" v-model="form.data.wifi.ssid" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Password</label>
-                                        <input type="text" class="form-control" v-model="form.data.wifi.password" data-share-skip />
+                                        <label for="qr-generator-campo-17" class="form-label small fw-semibold">Password</label>
+                                        <input id="qr-generator-campo-17" type="text" class="form-control" v-model="form.data.wifi.password" data-share-skip />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Seguridad</label>
-                                        <select class="form-select" v-model="form.data.wifi.security">
+                                        <label for="qr-generator-campo-18" class="form-label small fw-semibold">Seguridad</label>
+                                        <select id="qr-generator-campo-18" class="form-select" v-model="form.data.wifi.security">
                                             <option value="WPA">WPA/WPA2</option>
                                             <option value="WEP">WEP</option>
                                             <option value="nopass">Sin contraseña</option>
@@ -403,98 +402,98 @@ onBeforeUnmount(() => {
 
                                 <div v-if="form.type === 'vcard'" class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Nombre</label>
-                                        <input type="text" class="form-control" v-model="form.data.vcard.firstName" />
+                                        <label for="qr-generator-campo-19" class="form-label small fw-semibold">Nombre</label>
+                                        <input id="qr-generator-campo-19" type="text" class="form-control" v-model="form.data.vcard.firstName" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Apellido</label>
-                                        <input type="text" class="form-control" v-model="form.data.vcard.lastName" />
+                                        <label for="qr-generator-campo-20" class="form-label small fw-semibold">Apellido</label>
+                                        <input id="qr-generator-campo-20" type="text" class="form-control" v-model="form.data.vcard.lastName" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Teléfono</label>
-                                        <input type="text" class="form-control" v-model="form.data.vcard.phone" />
+                                        <label for="qr-generator-campo-21" class="form-label small fw-semibold">Teléfono</label>
+                                        <input id="qr-generator-campo-21" type="text" class="form-control" v-model="form.data.vcard.phone" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Correo</label>
-                                        <input type="email" class="form-control" v-model="form.data.vcard.email" />
+                                        <label for="qr-generator-campo-22" class="form-label small fw-semibold">Correo</label>
+                                        <input id="qr-generator-campo-22" type="email" class="form-control" v-model="form.data.vcard.email" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Empresa</label>
-                                        <input type="text" class="form-control" v-model="form.data.vcard.org" />
+                                        <label for="qr-generator-campo-23" class="form-label small fw-semibold">Empresa</label>
+                                        <input id="qr-generator-campo-23" type="text" class="form-control" v-model="form.data.vcard.org" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Cargo</label>
-                                        <input type="text" class="form-control" v-model="form.data.vcard.title" />
+                                        <label for="qr-generator-campo-24" class="form-label small fw-semibold">Cargo</label>
+                                        <input id="qr-generator-campo-24" type="text" class="form-control" v-model="form.data.vcard.title" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Sitio web</label>
-                                        <input type="url" class="form-control" v-model="form.data.vcard.url" />
+                                        <label for="qr-generator-campo-25" class="form-label small fw-semibold">Sitio web</label>
+                                        <input id="qr-generator-campo-25" type="url" class="form-control" v-model="form.data.vcard.url" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Dirección</label>
-                                        <input type="text" class="form-control" v-model="form.data.vcard.address" />
+                                        <label for="qr-generator-campo-26" class="form-label small fw-semibold">Dirección</label>
+                                        <input id="qr-generator-campo-26" type="text" class="form-control" v-model="form.data.vcard.address" />
                                     </div>
                                     <div class="col-12">
-                                        <label class="form-label small fw-semibold">Nota</label>
-                                        <textarea class="form-control" rows="2" v-model="form.data.vcard.note"></textarea>
+                                        <label for="qr-generator-campo-27" class="form-label small fw-semibold">Nota</label>
+                                        <textarea id="qr-generator-campo-27" class="form-control" rows="2" v-model="form.data.vcard.note"></textarea>
                                     </div>
                                 </div>
 
                                 <div v-if="form.type === 'event'" class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Título</label>
-                                        <input type="text" class="form-control" v-model="form.data.event.title" />
+                                        <label for="qr-generator-campo-28" class="form-label small fw-semibold">Título</label>
+                                        <input id="qr-generator-campo-28" type="text" class="form-control" v-model="form.data.event.title" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Lugar</label>
-                                        <input type="text" class="form-control" v-model="form.data.event.location" />
+                                        <label for="qr-generator-campo-29" class="form-label small fw-semibold">Lugar</label>
+                                        <input id="qr-generator-campo-29" type="text" class="form-control" v-model="form.data.event.location" />
                                     </div>
                                     <div class="col-12">
-                                        <label class="form-label small fw-semibold">Descripción</label>
-                                        <textarea class="form-control" rows="2" v-model="form.data.event.description"></textarea>
+                                        <label for="qr-generator-campo-30" class="form-label small fw-semibold">Descripción</label>
+                                        <textarea id="qr-generator-campo-30" class="form-control" rows="2" v-model="form.data.event.description"></textarea>
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Inicio</label>
-                                        <input type="datetime-local" class="form-control" v-model="form.data.event.start" />
+                                        <label for="qr-generator-campo-31" class="form-label small fw-semibold">Inicio</label>
+                                        <input id="qr-generator-campo-31" type="datetime-local" class="form-control" v-model="form.data.event.start" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Fin</label>
-                                        <input type="datetime-local" class="form-control" v-model="form.data.event.end" />
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label class="form-label small fw-semibold">Tamaño (px)</label>
-                                        <input type="number" class="form-control" v-model.number="form.size" min="180" max="1024" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label small fw-semibold">Margen (módulos)</label>
-                                        <input type="number" class="form-control" v-model.number="form.margin" min="0" max="12" />
+                                        <label for="qr-generator-campo-32" class="form-label small fw-semibold">Fin</label>
+                                        <input id="qr-generator-campo-32" type="datetime-local" class="form-control" v-model="form.data.event.end" />
                                     </div>
                                 </div>
 
                                 <div class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Precisión</label>
-                                        <select class="form-select" v-model="form.errorCorrection">
+                                        <label for="qr-generator-campo-33" class="form-label small fw-semibold">Tamaño (px)</label>
+                                        <input id="qr-generator-campo-33" type="number" class="form-control" v-model.number="form.size" min="180" max="1024" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="qr-generator-campo-34" class="form-label small fw-semibold">Margen (módulos)</label>
+                                        <input id="qr-generator-campo-34" type="number" class="form-control" v-model.number="form.margin" min="0" max="12" />
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-6">
+                                        <label for="qr-generator-campo-35" class="form-label small fw-semibold">Precisión</label>
+                                        <select id="qr-generator-campo-35" class="form-select" v-model="form.errorCorrection">
                                             <option v-for="opt in errorCorrectionOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                                         </select>
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Color de fondo</label>
-                                        <input type="color" class="form-control form-control-color" v-model="form.backgroundColor" />
+                                        <label for="qr-generator-campo-36" class="form-label small fw-semibold">Color de fondo</label>
+                                        <input id="qr-generator-campo-36" type="color" class="form-control form-control-color" v-model="form.backgroundColor" />
                                     </div>
                                 </div>
 
                                 <div class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Color principal</label>
-                                        <input type="color" class="form-control form-control-color" v-model="form.darkColor" />
+                                        <label for="qr-generator-campo-37" class="form-label small fw-semibold">Color principal</label>
+                                        <input id="qr-generator-campo-37" type="color" class="form-control form-control-color" v-model="form.darkColor" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Color claro</label>
-                                        <input type="color" class="form-control form-control-color" v-model="form.lightColor" />
+                                        <label for="qr-generator-campo-38" class="form-label small fw-semibold">Color claro</label>
+                                        <input id="qr-generator-campo-38" type="color" class="form-control form-control-color" v-model="form.lightColor" />
                                     </div>
                                 </div>
 
@@ -505,16 +504,16 @@ onBeforeUnmount(() => {
                                     </div>
                                     <div v-if="form.useGradient" class="row g-3 mt-2">
                                         <div class="col-6">
-                                            <label class="form-label small fw-semibold">Color inicio</label>
-                                            <input type="color" class="form-control form-control-color" v-model="form.gradientStart" />
+                                            <label for="qr-generator-campo-39" class="form-label small fw-semibold">Color inicio</label>
+                                            <input id="qr-generator-campo-39" type="color" class="form-control form-control-color" v-model="form.gradientStart" />
                                         </div>
                                         <div class="col-6">
-                                            <label class="form-label small fw-semibold">Color fin</label>
-                                            <input type="color" class="form-control form-control-color" v-model="form.gradientEnd" />
+                                            <label for="qr-generator-campo-40" class="form-label small fw-semibold">Color fin</label>
+                                            <input id="qr-generator-campo-40" type="color" class="form-control form-control-color" v-model="form.gradientEnd" />
                                         </div>
                                         <div class="col-12">
-                                            <label class="form-label small fw-semibold">Tipo</label>
-                                            <select class="form-select" v-model="form.gradientType">
+                                            <label for="qr-generator-campo-41" class="form-label small fw-semibold">Tipo</label>
+                                            <select id="qr-generator-campo-41" class="form-select" v-model="form.gradientType">
                                                 <option value="linear">Lineal</option>
                                                 <option value="radial">Radial</option>
                                             </select>
@@ -523,8 +522,8 @@ onBeforeUnmount(() => {
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small fw-semibold">Logo dentro del QR (URL)</label>
-                                    <input type="url" class="form-control" v-model="form.logoUrl" placeholder="https://..." />
+                                    <label for="qr-generator-campo-42" class="form-label small fw-semibold">Logo dentro del QR (URL)</label>
+                                    <input id="qr-generator-campo-42" type="url" class="form-control" v-model="form.logoUrl" placeholder="https://..." />
                                 </div>
 
                                 <div class="row g-3 mb-3">
@@ -535,12 +534,12 @@ onBeforeUnmount(() => {
                                         </div>
                                     </div>
                                     <div class="col-6" v-if="form.frame">
-                                        <label class="form-label small fw-semibold">Color marco</label>
-                                        <input type="color" class="form-control form-control-color" v-model="form.frameColor" />
+                                        <label for="qr-generator-campo-43" class="form-label small fw-semibold">Color marco</label>
+                                        <input id="qr-generator-campo-43" type="color" class="form-control form-control-color" v-model="form.frameColor" />
                                     </div>
                                     <div class="col-12" v-if="form.frame">
-                                        <label class="form-label small fw-semibold">Grosor marco (px)</label>
-                                        <input type="number" class="form-control" v-model.number="form.framePadding" min="6" max="60" />
+                                        <label for="qr-generator-campo-44" class="form-label small fw-semibold">Grosor marco (px)</label>
+                                        <input id="qr-generator-campo-44" type="number" class="form-control" v-model.number="form.framePadding" min="6" max="60" />
                                     </div>
                                 </div>
 
@@ -551,9 +550,9 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
+                        <div class="card shadow-sm border-0 preview-card">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Vista previa</h2>
                                         <p class="text-muted small mb-0">Personaliza y descarga tu QR.</p>

@@ -5,15 +5,7 @@ import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
 
-const props = defineProps({ seo: { type: Object, required: true } });
-
-const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Detector de páginas web hechas con IA');
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Analiza una URL y detecta señales de que la página fue creada o redactada con inteligencia artificial.'
-);
+defineProps({ seo: { type: Object, required: true } });
 
 const urlInput = ref('');
 const loading = ref(false);
@@ -70,28 +62,9 @@ async function analyzeUrl() {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-9">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Auditoría rápida</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 || pageTitle }}</h1>
-                        <p class="lead text-white-50 mb-4">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Metaetiquetas</span>
-                            <span class="badge bg-info text-dark">Constructores IA</span>
-                            <span class="badge bg-info text-dark">Patrones de texto</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+        <div class="container py-4">
             <div class="row g-4">
                 <div class="col-lg-7">
                     <div class="card shadow-sm border-0">
@@ -105,9 +78,9 @@ async function analyzeUrl() {
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label small text-muted">Pega la URL pública del sitio</label>
+                                <label for="ai-website-detector-campo-1" class="form-label small text-muted">Pega la URL pública del sitio</label>
                                 <div class="input-group">
-                                    <input
+                                    <input id="ai-website-detector-campo-1"
                                         v-model="urlInput"
                                         type="url"
                                         class="form-control form-control-lg"
@@ -167,7 +140,7 @@ async function analyzeUrl() {
                                     <span class="fw-bold">{{ analysis.aiScore }}%</span>
                                 </div>
                                 <div class="progress" style="height: 12px">
-                                    <div class="progress-bar" :class="scoreVariant" role="progressbar" :style="{ width: `${analysis.aiScore}%` }" />
+                                    <div class="progress-bar" :class="scoreVariant" role="progressbar" aria-label="Probabilidad de web hecha con IA" :style="{ width: `${analysis.aiScore}%` }" />
                                 </div>
                                 <p class="small text-muted mt-2 mb-0">{{ verdictText }}</p>
                             </div>

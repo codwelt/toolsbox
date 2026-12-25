@@ -6,19 +6,12 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Cuenta palabras, caracteres, oraciones y párrafos al instante. Calcula tiempo de lectura promedio y analiza tu texto para SEO.'
-);
 
 const textInput = ref(`La tecnología cambia rápido. Conocer cuántas palabras, caracteres y oraciones tienes ayuda a planificar artículos y posts.
 
@@ -96,34 +89,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Texto limpio</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Palabras y caracteres</span>
-                            <span class="badge bg-info text-dark">Tiempo de lectura</span>
-                            <span class="badge bg-info text-dark">Todo en el navegador</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-7">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Texto de entrada</h2>
                                         <p class="text-muted small mb-0">Pega tu texto o escríbelo directamente.</p>
@@ -136,7 +110,7 @@ onBeforeUnmount(() => {
                                     </div>
                                 </div>
 
-                                <textarea
+                                <textarea aria-label="Texto que quieres contar"
                                     v-model="textInput"
                                     spellcheck="false"
                                     rows="14"
@@ -155,7 +129,7 @@ onBeforeUnmount(() => {
                     <div class="col-lg-5">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Resultados</h2>
                                         <p class="text-muted small mb-0">Conteo en tiempo real.</p>

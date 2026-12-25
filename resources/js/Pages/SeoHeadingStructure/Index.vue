@@ -5,15 +5,7 @@ import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
 
-const props = defineProps({ seo: { type: Object, required: true } });
-
-const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Analizador de estructura de títulos SEO');
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Analiza los encabezados H1-H6 de una URL, valida la jerarquía y recibe consejos claros para mejorar tu estructura de títulos.'
-);
+defineProps({ seo: { type: Object, required: true } });
 
 const urlInput = ref('');
 const loading = ref(false);
@@ -96,28 +88,9 @@ async function copyHeadings() {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-9">
-                        <p class="text-uppercase small mb-2 text-warning fw-semibold">Estructura de títulos SEO</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 || pageTitle }}</h1>
-                        <p class="lead text-white-50 mb-4">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-warning text-dark">H1-H6</span>
-                            <span class="badge bg-warning text-dark">Jerarquía y saltos</span>
-                            <span class="badge bg-warning text-dark">Consejos claros</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+        <div class="container py-4">
             <div class="row g-4">
                 <div class="col-lg-7">
                     <div class="card shadow-sm border-0">
@@ -131,9 +104,9 @@ async function copyHeadings() {
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label small text-muted">Pega la URL pública del sitio</label>
+                                <label for="seo-heading-structure-campo-1" class="form-label small text-muted">Pega la URL pública del sitio</label>
                                 <div class="input-group">
-                                    <input v-model="urlInput" type="url" class="form-control form-control-lg"
+                                    <input id="seo-heading-structure-campo-1" v-model="urlInput" type="url" class="form-control form-control-lg"
                                         placeholder="https://tusitio.com" :disabled="loading" />
                                     <button class="btn btn-primary btn-lg" type="button" :disabled="loading"
                                         data-share-auto-run="true" @click="analyzeUrl">
@@ -180,7 +153,6 @@ async function copyHeadings() {
                                 <h3 class="h6 fw-bold mb-0">Contenido</h3>
                                 <button class="btn btn-outline-secondary btn-sm" type="button"
                                     :disabled="!result.outline?.length" @click="copyHeadings">
-                                    <span class="me-1">📋</span>
                                     {{ copyStatus === 'Copiado' ? 'Copiado' : 'Copiar headings' }}
                                 </button>
                             </div>

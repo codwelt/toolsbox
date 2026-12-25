@@ -6,19 +6,12 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Consulta países con código ISO, indicativo telefónico, bandera y moneda en un solo lugar.'
-);
 
 const search = ref('');
 const copyFeedback = ref('');
@@ -89,43 +82,24 @@ async function copyDialCode(country) {
     }
 }
 
-
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Datos de países</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Indicativos</span>
-                            <span class="badge bg-info text-dark">ISO y monedas</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+    <div class="tool-page">
+        <div class="container py-4">
 
             <!-- CONTENIDO PRINCIPAL -->
             <div class="row justify-content-center">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0 mb-4">
                         <div class="card-body p-4 p-md-5">
                             <!-- Buscador -->
                             <div class="row mb-3">
                                 <div class="col-12 col-md-8">
-                                    <label class="form-label mb-1 small text-muted">
+                                    <label for="country-library-campo-1" class="form-label mb-1 small text-muted">
                                         Buscar país, indicativo, código corto o moneda
                                     </label>
-                                    <input v-model="search" type="text" class="form-control form-control-sm"
+                                    <input id="country-library-campo-1" v-model="search" type="text" class="form-control form-control-sm"
                                         placeholder="Ej: Colombia, +57, co, euro, dólar..." />
                                 </div>
                             </div>

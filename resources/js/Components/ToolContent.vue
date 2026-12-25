@@ -1,46 +1,173 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import ToolIcon from './ToolIcon.vue';
 
 defineProps({
     content: { type: Object, required: true },
 });
+
+const formatDate = (date) =>
+    new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 </script>
 
 <template>
-    <section class="bg-white border-top py-5">
+    <section class="tool-content">
         <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-lg-10">
-                    <nav aria-label="Ruta de navegación">
-                        <ol class="breadcrumb small">
-                            <li class="breadcrumb-item"><Link href="/">ToolsBox</Link></li>
-                            <li class="breadcrumb-item active" aria-current="page">{{ content.name }}</li>
-                        </ol>
-                    </nav>
+            <div class="tool-content-grid">
+                <div class="tool-content-body">
+                    <h2>Qué hace esta herramienta</h2>
+                    <p class="tool-content-summary">{{ content.summary }}</p>
 
-                    <h2 class="h4 fw-bold mb-3">{{ content.howTitle }}</h2>
-                    <ol class="mb-5">
-                        <li v-for="step in content.steps" :key="step" class="mb-2">{{ step }}</li>
+                    <h2>{{ content.howTitle }}</h2>
+                    <ol class="tool-content-steps">
+                        <li v-for="step in content.steps" :key="step">{{ step }}</li>
                     </ol>
 
-                    <h2 class="h4 fw-bold mb-3">Preguntas frecuentes</h2>
-                    <div v-for="item in content.faq" :key="item.question" class="mb-4">
-                        <h3 class="h6 fw-bold mb-2">{{ item.question }}</h3>
-                        <p class="mb-0">{{ item.answer }}</p>
+                    <h2>Preguntas frecuentes</h2>
+                    <div v-for="item in content.faq" :key="item.question" class="tool-content-question">
+                        <h3>{{ item.question }}</h3>
+                        <p>{{ item.answer }}</p>
                     </div>
+                </div>
 
-                    <h2 class="h4 fw-bold mt-5 mb-3">Herramientas relacionadas</h2>
-                    <ul class="mb-0">
-                        <li v-for="tool in content.related" :key="tool.path" class="mb-2">
-                            <Link :href="tool.path">{{ tool.name }}</Link>
+                <aside>
+                    <h2>Datos rápidos</h2>
+                    <dl class="tool-content-facts">
+                        <div><dt>Precio</dt><dd>Gratis</dd></div>
+                        <div><dt>Registro</dt><dd>No se necesita</dd></div>
+                        <div><dt>Privacidad</dt><dd>{{ content.processing }}</dd></div>
+                        <div v-if="content.limit"><dt>Límite</dt><dd>{{ content.limit }}</dd></div>
+                        <div>
+                            <dt>Actualizado</dt>
+                            <dd><time :datetime="content.updatedAt">{{ formatDate(content.updatedAt) }}</time></dd>
+                        </div>
+                    </dl>
+
+                    <h2>Herramientas relacionadas</h2>
+                    <ul class="tool-content-related">
+                        <li v-for="tool in content.related" :key="tool.path">
+                            <Link :href="tool.path"><ToolIcon :name="tool.icon" />{{ tool.name }}</Link>
                         </li>
                     </ul>
 
-                    <p v-if="content.cta" class="mt-4 mb-0">
+                    <p v-if="content.cta" class="tool-content-cta">
                         {{ content.cta.text }} <a :href="content.cta.url">{{ content.cta.label }}</a>.
                     </p>
-                </div>
+                </aside>
             </div>
         </div>
     </section>
 </template>
+
+<style scoped>
+.tool-content {
+    background: #fff;
+    border-top: 1px solid var(--tb-line);
+    padding: clamp(2rem, 5vw, 4rem) 0;
+}
+
+.tool-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 2.5rem clamp(2rem, 6vw, 5rem);
+    align-items: start;
+}
+
+.tool-content-body {
+    max-width: 68ch;
+}
+
+h2 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.9rem;
+}
+
+h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0 0 0.35rem;
+}
+
+.tool-content-summary {
+    font-size: 1.125rem;
+    margin-bottom: 2.5rem;
+}
+
+.tool-content-steps {
+    padding-left: 1.3rem;
+    margin-bottom: 2.5rem;
+}
+
+.tool-content-steps li {
+    padding-left: 0.4rem;
+    margin-bottom: 0.6rem;
+}
+
+.tool-content-steps li::marker {
+    font-weight: 800;
+    color: var(--bs-primary);
+}
+
+.tool-content-question {
+    border-top: 1px solid var(--tb-line);
+    padding: 1.1rem 0;
+}
+
+.tool-content-question p {
+    margin: 0;
+}
+
+.tool-content-facts {
+    margin-bottom: 2.25rem;
+}
+
+.tool-content-facts div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--tb-line);
+}
+
+.tool-content-facts dt {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+.tool-content-facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.tool-content-related {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.tool-content-related a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tool-content-related a:hover {
+    text-decoration: underline;
+}
+
+.tool-content-cta {
+    margin: 1.75rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--tb-line);
+}
+
+@media (max-width: 991.98px) {
+    .tool-content-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>

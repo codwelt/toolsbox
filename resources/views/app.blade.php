@@ -52,9 +52,8 @@
         </script>
         <!-- End Google Tag Manager -->
     @endif
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+    <link rel="preload" href="{{ Vite::asset('resources/fonts/figtree.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <meta name="theme-color" content="#0b4f5c">
 
     <!-- Scripts -->
     @if (Route::has('login'))
@@ -64,7 +63,7 @@
     @inertiaHead
 </head>
 
-<body class="font-sans antialiased">
+<body>
     {{-- Google Tag Manager (noscript) --}}
     @if (app()->environment('production') && config('services.gtm.id'))
         <!-- Google Tag Manager (noscript) -->

@@ -1,25 +1,19 @@
 <script setup>
 import { computed, nextTick, ref, onBeforeUnmount, watch } from 'vue';
 import { exportCanvas, loadImage } from '@/lib/images';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Reduce el peso de tus imágenes JPG, PNG o WebP con control de calidad y tamaño, listo para web.'
-);
 
 // -------------------- ESTADO --------------------
 const files = ref([]); // objetos con { id, file, name, size, type, previewUrl }
@@ -359,27 +353,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Compresor de imágenes</p>
-                        <h1 class="display-5 fw-bold mb-3">
-                            {{ seoData.h1 }}
-                        </h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Controla calidad</span>
-                            <span class="badge bg-info text-dark">Ajusta dimensiones</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+    <div class="tool-page">
+        <div class="container py-4">
 
             <!-- TARJETA PRINCIPAL DE HERRAMIENTA -->
             <div class="row justify-content-center mb-4">
@@ -392,16 +367,14 @@ onBeforeUnmount(() => {
                                     @dragleave="handleDragLeave" @drop.prevent="handleDrop">
                                     <label
                                         class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                        <div class="mb-2 display-6 text-primary">
-                                            📷
-                                        </div>
+                                        <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
                                         <p class="fw-semibold mb-1">
                                             Selecciona imágenes o suéltalas aquí
                                         </p>
                                         <p class="small text-muted mb-0">
                                             Formatos admitidos: JPG, PNG, WebP
                                         </p>
-                                        <input type="file" class="d-none" multiple accept="image/*"
+                                        <input type="file" class="visually-hidden" multiple accept="image/*"
                                             @change="handleFileChange" />
                                     </label>
                                 </div>
@@ -415,10 +388,10 @@ onBeforeUnmount(() => {
                             <div class="row g-3 justify-content-center mb-3">
                                 <div class="col-md-4">
                                     <div class="text-start text-md-center">
-                                        <label class="form-label fw-semibold small text-uppercase text-muted">
+                                        <label for="compressor-campo-1" class="form-label fw-semibold small text-uppercase text-muted">
                                             Calidad
                                         </label>
-                                        <input type="range" min="0.2" max="1" step="0.05" v-model.number="quality"
+                                        <input id="compressor-campo-1" type="range" min="0.2" max="1" step="0.05" v-model.number="quality"
                                             class="form-range" />
                                         <div class="small text-muted">
                                             {{ Math.round(quality * 100) }}% de calidad aproximada
@@ -428,20 +401,20 @@ onBeforeUnmount(() => {
 
                                 <div class="col-md-4">
                                     <div class="text-start text-md-center">
-                                        <label class="form-label fw-semibold small text-uppercase text-muted">
+                                        <label for="compressor-campo-2" class="form-label fw-semibold small text-uppercase text-muted">
                                             Ancho máximo (px)
                                         </label>
-                                        <input type="number" v-model.number="maxWidth"
+                                        <input id="compressor-campo-2" type="number" v-model.number="maxWidth"
                                             class="form-control form-control-sm text-center" min="1" />
                                     </div>
                                 </div>
 
                                 <div class="col-md-4">
                                     <div class="text-start text-md-center">
-                                        <label class="form-label fw-semibold small text-uppercase text-muted">
+                                        <label for="compressor-campo-3" class="form-label fw-semibold small text-uppercase text-muted">
                                             Alto máximo (px)
                                         </label>
-                                        <input type="number" v-model.number="maxHeight"
+                                        <input id="compressor-campo-3" type="number" v-model.number="maxHeight"
                                             class="form-control form-control-sm text-center" min="1" />
                                     </div>
                                 </div>
@@ -451,10 +424,10 @@ onBeforeUnmount(() => {
                             <div class="row g-3 justify-content-center mb-3">
                                 <div class="col-md-6">
                                     <div class="text-start text-md-center">
-                                        <label class="form-label fw-semibold small text-uppercase text-muted">
+                                        <label for="compressor-campo-4" class="form-label fw-semibold small text-uppercase text-muted">
                                             Objetivo de uso
                                         </label>
-                                        <select v-model="selectedPreset" @change="onPresetChange"
+                                        <select id="compressor-campo-4" v-model="selectedPreset" @change="onPresetChange"
                                             class="form-select form-select-sm">
                                             <option value="custom">Configuración personalizada</option>
                                             <option v-for="preset in presets" :key="preset.id" :value="preset.id">
@@ -501,7 +474,7 @@ onBeforeUnmount(() => {
                             <!-- BARRA DE PROGRESO -->
                             <div v-if="isProcessing" class="mt-3">
                                 <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar" role="progressbar" :style="{ width: progress + '%' }"
+                                    <div class="progress-bar" role="progressbar" aria-label="Progreso de la compresión" :style="{ width: progress + '%' }"
                                         :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100"></div>
                                 </div>
                                 <p class="small text-muted mt-2 mb-0 text-center">
@@ -518,7 +491,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <!-- COLUMNA DERECHA: LISTAS -->
-                <div class="col-md card border-0 shadow-sm mt-3 mt-md-0">
+                <div v-if="files.length || compressed.length" class="col-md card border-0 shadow-sm mt-3 mt-md-0">
                     <!-- LISTA DE IMÁGENES SELECCIONADAS -->
                     <div v-if="files.length" class="row mb-4">
                         <div class="col-md-12 mx-auto">
@@ -600,18 +573,19 @@ onBeforeUnmount(() => {
             </div>
             <!-- Recomendaciones rápidas -->
             <div class="row gy-4 mb-4">
-                <div class="col-lg-8 mx-auto">
+                <div class="col-12">
                     <section aria-labelledby="recomendaciones">
-                        <h2 id="recomendaciones" class="h4 fw-bold mb-3">Recomendaciones rápidas de tamaño y peso:</h2>
-                        <p class="text-muted small mb-2">✅ <strong>Web / Landing:</strong> 1600–1920 px de ancho, &lt; 300 KB para imágenes principales.</p>
-                        <p class="text-muted small mb-2">✅ <strong>Blog / Contenido:</strong> ~1200 px de ancho, 100–200 KB por imagen.</p>
-                        <p class="text-muted small mb-2">✅ <strong>Aplicaciones:</strong> entre 800 y 1200 px de ancho, priorizando nitidez sin superar 300 KB.</p>
-                        <p class="text-muted small mb-2">✅ <strong>Redes sociales:</strong> 1080x1080 (feed) o 1080x1920 (stories/reels), hasta 400 KB por pieza.</p>
+                        <h2 id="recomendaciones" class="h4 fw-bold mb-3">Recomendaciones rápidas de tamaño y peso</h2>
+                        <p class="text-muted small mb-2"><strong>Web / Landing:</strong> 1600–1920 px de ancho, &lt; 300 KB para imágenes principales.</p>
+                        <p class="text-muted small mb-2"><strong>Blog / Contenido:</strong> ~1200 px de ancho, 100–200 KB por imagen.</p>
+                        <p class="text-muted small mb-2"><strong>Aplicaciones:</strong> entre 800 y 1200 px de ancho, priorizando nitidez sin superar 300 KB.</p>
+                        <p class="text-muted small mb-2"><strong>Redes sociales:</strong> 1080x1080 (feed) o 1080x1920 (stories/reels), hasta 400 KB por pieza.</p>
                     </section>
                 </div>
 
             </div>
         </div>
+    </div>
 </template>
 
 <style scoped>
@@ -627,13 +601,13 @@ onBeforeUnmount(() => {
 
 .upload-area:hover {
     background-color: #eef2f7;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     transform: translateY(-1px);
     cursor: pointer;
 }
 
 .upload-area.is-dragging {
     background-color: #e7f1ff;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
 }
 </style>

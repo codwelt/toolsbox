@@ -6,14 +6,12 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
 
 const htmlInput = ref(`<section>
     <h1>Hola mundo</h1>
@@ -107,33 +105,15 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Texto limpio</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            Convierte HTML en texto plano sin etiquetas ni estilos. Todo ocurre en tu navegador, sin subir archivos.
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Elimina etiquetas</span>
-                            <span class="badge bg-info text-dark">Respeta saltos de línea</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-6">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">HTML de entrada</h2>
                                         <p class="text-muted small mb-0">Pega tu código o escríbelo directamente.</p>
@@ -148,7 +128,7 @@ onMounted(() => {
                                     </div>
                                 </div>
 
-                                <textarea
+                                <textarea aria-label="HTML de entrada"
                                     v-model="htmlInput"
                                     spellcheck="false"
                                     rows="14"
@@ -191,7 +171,7 @@ onMounted(() => {
                     <div class="col-lg-6">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Texto plano</h2>
                                         <p class="text-muted small mb-0">Copia o reutiliza el resultado sin etiquetas.</p>
@@ -205,7 +185,7 @@ onMounted(() => {
                                         >
                                             {{ copied ? 'Copiado' : 'Copiar' }}
                                         </button>
-                                        <span class="badge bg-dark text-white">
+                                        <span class="badge bg-light text-body border">
                                             {{ stats.lines }} líneas · {{ stats.characters }} caracteres
                                         </span>
                                     </div>

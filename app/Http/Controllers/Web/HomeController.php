@@ -11,6 +11,9 @@ class HomeController extends Controller
     {
         return Inertia::render('Home/Index', [
             'heading' => config('tools.home.h1'),
+            'about' => config('tools.home.about'),
+            'faq' => config('tools.home.faq'),
+            'popular' => config('tools.home.popular'),
         ]);
     }
 }

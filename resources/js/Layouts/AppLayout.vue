@@ -4,6 +4,8 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 
 import ToolContent from '@/Components/ToolContent.vue';
+import ToolHero from '@/Components/ToolHero.vue';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import { normalizeText } from '@/lib/text';
 import logoUrl from '../../images/logo.webp';
 
@@ -12,9 +14,12 @@ const page = usePage();
 // Categorías + tools compartidos desde Laravel
 const toolCategories = computed(() => page.props.toolCategories || []);
 
-const isNavCollapsed = ref(true);
-const toggleNav = () => {
-    isNavCollapsed.value = !isNavCollapsed.value;
+const menuOpen = ref(false);
+const menuButton = ref(null);
+
+const closeMenu = (returnFocus = false) => {
+    menuOpen.value = false;
+    if (returnFocus) menuButton.value?.focus();
 };
 
 const searchQuery = ref('');
@@ -27,11 +32,6 @@ const currentPath = computed(() => {
 const isToolActive = (tool) => {
     if (!tool?.path) return false;
     return currentPath.value === tool.path;
-};
-
-const isCategoryActive = (category) => {
-    if (!category?.items) return false;
-    return category.items.some((tool) => isToolActive(tool));
 };
 
 const activeTool = computed(() => {
@@ -54,7 +54,7 @@ const allTools = computed(() => {
 
 const searchResults = computed(() => {
     const term = normalizeText(searchQuery.value);
-    if (term.length < 4) return [];
+    if (term.length < 2) return [];
 
     return allTools.value
         .filter((tool) => {
@@ -65,10 +65,10 @@ const searchResults = computed(() => {
         .slice(0, 10);
 });
 
-const showSearchDropdown = computed(() => searchQuery.value.trim().length >= 4 && searchResults.value.length > 0);
+const showSearchResults = computed(() => normalizeText(searchQuery.value).length >= 2);
 
-const handleResultClick = () => {
-    isNavCollapsed.value = true;
+const clearSearch = () => {
+    searchQuery.value = '';
 };
 
 const SHARE_QUERY_KEY = 'report';
@@ -77,13 +77,6 @@ const shareMessage = ref('');
 const shareSubmitting = ref(false);
 const lastAppliedShareToken = ref('');
 let shareMessageTimeout = null;
-
-const canShareReport = computed(() => Boolean(activeTool.value));
-const shareMessageClass = computed(() => {
-    if (shareStatus.value === 'success') return 'text-success';
-    if (shareStatus.value === 'error') return 'text-danger';
-    return 'text-muted';
-});
 
 const updateShareMessage = (status, message) => {
     if (shareMessageTimeout) {
@@ -131,7 +124,9 @@ const getFieldKey = (field, index) => {
         return explicitKey;
     }
 
-    const nameOrId = field.getAttribute('name') || field.getAttribute('id') || 'field';
+    // Los id "…-campo-N" solo unen etiqueta y campo: usarlos aquí invalidaría los enlaces ya compartidos.
+    const id = field.getAttribute('id');
+    const nameOrId = field.getAttribute('name') || (id && !id.includes('-campo-') ? id : 'field');
     const type = field instanceof HTMLInputElement ? field.type || 'input' : field.tagName.toLowerCase();
     return `${type}:${nameOrId}:${index}`;
 };
@@ -296,7 +291,7 @@ const shareCurrentReport = async () => {
 
         if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(shareUrlString);
-            updateShareMessage('success', 'URL del informe copiada al portapapeles.');
+            updateShareMessage('success', 'Enlace copiado. Incluye los datos que escribiste.');
             return;
         }
 
@@ -314,6 +309,8 @@ const shareCurrentReport = async () => {
 watch(
     currentPath,
     async () => {
+        closeMenu();
+        clearSearch();
         await restoreSharedReportFromUrl();
     },
     { immediate: true }
@@ -377,170 +374,99 @@ const submitFeedback = async () => {
 </script>
 
 <template>
-    <div class="min-vh-100 d-flex flex-column bg-light">
-        <!-- Navbar Bootstrap -->
-        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
-            <div class="container">
-                <!-- Logo -->
+    <div class="min-vh-100 d-flex flex-column">
+        <a href="#contenido" class="visually-hidden-focusable skip-link">Saltar al contenido</a>
 
-                <Link href="/" class="navbar-brand d-flex align-items-center">
-
-                <div class="rounded-circle d-flex align-items-center justify-content-center me-2">
-                    <img :src="logoUrl" alt="" width="80" height="80">
-                </div>
-                <span class="fw-semibold text-dark">
-                    Toolsbox
-                </span>
+        <div class="site-header" @keydown.esc="closeMenu(true)">
+            <div class="container site-header-bar">
+                <Link href="/" class="site-brand">
+                    <img :src="logoUrl" alt="" width="52" height="52" />
+                    <span>ToolsBox</span>
                 </Link>
 
-                <!-- Toggler -->
-                <button class="navbar-toggler" type="button" @click="toggleNav" aria-controls="navbarSupportedContent"
-                    :aria-expanded="!isNavCollapsed" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+                <button
+                    ref="menuButton"
+                    type="button"
+                    class="btn site-menu-button"
+                    :aria-expanded="menuOpen"
+                    aria-controls="menu-herramientas"
+                    @click="menuOpen = !menuOpen"
+                >
+                    <ToolIcon :name="menuOpen ? 'x-lg' : 'grid'" />Herramientas
                 </button>
 
-                <!-- Menú -->
-                <div class="collapse navbar-collapse" :class="{ show: !isNavCollapsed }" id="navbarSupportedContent">
-                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center w-100">
-                        <!-- Categorías (Imágenes, Desarrollo, Finanzas, etc.) -->
-                        <li v-for="category in toolCategories" :key="category.key" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" :id="'navbarDropdown-' + category.key"
-                                role="button" data-bs-toggle="dropdown" aria-expanded="false"
-                                :class="{ active: isCategoryActive(category) }">
-                                {{ category.label }}
-                            </a>
-                            <ul class="dropdown-menu" :aria-labelledby="'navbarDropdown-' + category.key">
-                                <li v-for="tool in category.items" :key="tool.key">
-                                    <Link :href="tool.path || '#'" class="dropdown-item"
-                                        :class="{ active: isToolActive(tool) }">
-                                    {{ tool.name }}
-                                    </Link>
-                                </li>
-                            </ul>
-                        </li>
-                        <li class="nav-item search-nav-item my-3 my-lg-0">
-                            <div class="position-relative search-container">
-                                <span class="search-icon" aria-hidden="true">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                        <path
-                                            d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"
-                                        />
-                                    </svg>
-                                </span>
-                                <input
-                                    v-model="searchQuery"
-                                    type="search"
-                                    class="form-control search-input"
-                                    placeholder="Buscar herramienta (mín. 4 letras)..."
-                                />
-                                <div v-if="showSearchDropdown" class="search-results shadow-sm">
-                                    <Link
-                                        v-for="tool in searchResults"
-                                        :key="tool.key"
-                                        :href="tool.path || '#'"
-                                        class="search-result-item"
-                                        @click="handleResultClick"
-                                    >
-                                        <div class="d-flex justify-content-between align-items-start">
-                                            <span class="search-result-title">{{ tool.name }}</span>
-                                            <span class="badge bg-light text-muted ms-2">{{ tool.categoryLabel }}</span>
-                                        </div>
-                                        <div class="search-result-desc">
-                                            {{ tool.description || 'Herramienta de la caja de Toolsbox.' }}
-                                        </div>
-                                    </Link>
-                                </div>
-                                <div
-                                    v-else-if="searchQuery.trim().length >= 4"
-                                    class="search-results shadow-sm p-3 text-muted small"
+                <div v-if="currentPath !== '/'" class="site-search" @keydown.esc="clearSearch">
+                    <ToolIcon name="search" class="site-search-icon" />
+                    <input
+                        v-model="searchQuery"
+                        type="search"
+                        class="form-control"
+                        aria-label="Buscar herramienta"
+                        placeholder="Buscar herramienta"
+                        autocomplete="off"
+                    />
+                    <div v-if="showSearchResults" class="site-search-results">
+                        <Link v-for="tool in searchResults" :key="tool.key" :href="tool.path" @click="clearSearch">
+                            <ToolIcon :name="tool.icon" />
+                            <span>{{ tool.name }}</span>
+                            <small>{{ tool.categoryLabel }}</small>
+                        </Link>
+                        <p v-if="!searchResults.length">No encontramos herramientas para «{{ searchQuery }}».</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav v-show="menuOpen" id="menu-herramientas" class="site-menu" aria-label="Herramientas">
+                <div class="container site-menu-grid">
+                    <div v-for="category in toolCategories" :key="category.key">
+                        <p class="site-menu-title">{{ category.label }}</p>
+                        <ul>
+                            <li v-for="tool in category.items" :key="tool.key">
+                                <Link
+                                    :href="tool.path"
+                                    :aria-current="isToolActive(tool) ? 'page' : null"
+                                    @click="closeMenu()"
                                 >
-                                    No encontramos herramientas para “{{ searchQuery }}”.
-                                </div>
-                            </div>
-                        </li>
-                    </ul>
+                                    {{ tool.name }}
+                                </Link>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
-            </div>
-        </nav>
-        <section v-if="canShareReport" class="share-report-banner border-bottom bg-white">
-            <div class="container py-2 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2">
-                <div class="small text-muted">
-                    Comparte esta consulta con tu equipo usando un enlace directo.
-                </div>
-                <div class="d-flex flex-column align-items-lg-end">
-                    <button
-                        type="button"
-                        class="btn btn-success btn-sm share-report-btn"
-                        :disabled="shareSubmitting"
-                        @click="shareCurrentReport"
-                    >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="17"
-                            height="17"
-                            viewBox="0 0 24 24"
-                            class="me-2"
-                            aria-hidden="true"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M10 13a5 5 0 0 0 7.07 0l3.54-3.54a5 5 0 0 0-7.07-7.07L10 5" />
-                            <path d="M14 11a5 5 0 0 0-7.07 0l-3.54 3.54a5 5 0 1 0 7.07 7.07L14 19" />
-                        </svg>
-                        {{ shareSubmitting ? 'Preparando URL...' : 'Copiar URL del informe' }}
-                    </button>
-                    <span
-                        v-if="shareMessage"
-                        class="small mt-1 text-lg-end"
-                        :class="shareMessageClass"
-                    >
-                        {{ shareMessage }}
-                    </span>
-                </div>
-            </div>
-        </section>
+            </nav>
+        </div>
 
         <!-- Contenido -->
-        <main class="flex-fill">
+        <main id="contenido" class="flex-fill">
+            <ToolHero
+                v-if="page.props.toolContent"
+                :tool="page.props.toolContent"
+                :share-message="shareMessage"
+                :share-failed="shareStatus === 'error'"
+                :sharing="shareSubmitting"
+                @share="shareCurrentReport"
+            />
             <slot />
             <ToolContent v-if="page.props.toolContent" :content="page.props.toolContent" />
         </main>
-        <!-- Footer -->
-        <footer class="border-top bg-white mt-4">
-            <div class="container py-3 d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3 small text-muted">
-                <span>© {{ new Date().getFullYear() }} Codwelt SAS - Toolsbox</span>
-                <ul class="footer-nav list-unstyled d-flex flex-wrap justify-content-center mb-0">
-                    <li>
-                        <Link href="/" class="footer-link">Todas las herramientas</Link>
-                    </li>
-                    <li>
-                        <a href="https://codwelt.com/empresa-de-paginas-web-tiendas-virtuales-aplicaciones/" class="footer-link" target="_blank">
-                            ¿Quiénes somos?
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://codwelt.com/categorias/tutoriales/" class="footer-link" target="_blank">
-                            Blog
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://codwelt.com/politica-privacidad/" class="footer-link" target="_blank">
-                            Política de privacidad
-                        </a>
-                    </li>
+
+        <footer class="site-footer">
+            <div class="container site-footer-grid">
+                <div>
+                    <p class="site-footer-name">ToolsBox</p>
+                    <p>Herramientas web gratuitas de <a href="https://codwelt.com/">Codwelt</a>.</p>
+                    <button type="button" class="btn btn-sm site-footer-button" @click="openFeedbackModal">
+                        Enviar sugerencia o pedir ayuda
+                    </button>
+                </div>
+                <ul>
+                    <li><Link href="/">Todas las herramientas</Link></li>
+                    <li><a href="https://codwelt.com/empresa-de-paginas-web-tiendas-virtuales-aplicaciones/">Quiénes somos</a></li>
+                    <li><a href="https://codwelt.com/categorias/tutoriales/">Blog</a></li>
+                    <li><a href="https://codwelt.com/politica-privacidad/">Política de privacidad</a></li>
                 </ul>
-                <button
-                    type="button"
-                    class="btn btn-outline-primary btn-sm feedback-btn"
-                    @click="openFeedbackModal"
-                >
-                    Sugerencias / Soporte
-                </button>
-                <span>Desarrollado por <a href="https://codwelt.com/" target="_blank">codwelt.com</a></span>
             </div>
+            <div class="container site-footer-legal">© {{ new Date().getFullYear() }} Codwelt S.A.S.</div>
         </footer>
         <div
             v-if="feedbackModalOpen"
@@ -619,153 +545,229 @@ const submitFeedback = async () => {
 </template>
 
 <style scoped>
-.nav-item {
-    margin: 0 15px;
+.skip-link:focus {
+    position: absolute;
+    z-index: 1100;
+    padding: 0.75rem 1rem;
+    background: #fff;
 }
 
-.navbar {
+.site-header {
     position: relative;
     z-index: 1040;
-}
-
-.navbar .dropdown-menu {
-    z-index: 1050;
-}
-
-.nav-link:hover,
-.dropdown-item:hover {
-    color: #0dcaf0 !important;
-}
-
-.nav-link.active,
-.dropdown-item.active {
-    color: #0dcaf0 !important;
-    font-weight: 600;
-    background-color: #f3f3f3;
-}
-
-.footer-nav {
-    gap: 16px;
-}
-
-.footer-link {
-    color: #6c757d;
-    text-decoration: none;
-    padding: 4px 6px;
-}
-
-.footer-link:hover {
-    color: #0dcaf0;
-    text-decoration: underline;
-}
-
-.search-container {
-    min-width: 260px;
-    width: 100%;
-    padding-left: 30px;
-}
-
-.search-results {
-    position: absolute;
-    top: 110%;
-    left: 0;
-    right: 0;
     background: #fff;
-    border: 1px solid #e9ecef;
-    border-radius: 8px;
-    z-index: 1050;
-    max-height: 360px;
-    overflow: auto;
+    border-bottom: 1px solid var(--tb-line);
 }
 
-.search-result-item {
-    display: block;
-    padding: 10px 12px;
-    color: #212529;
+.site-header-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 68px;
+}
+
+.site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--tb-deep);
     text-decoration: none;
-    transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
-.search-result-item:hover {
-    background-color: #f1f8ff;
-    transform: translateX(2px);
+.site-menu-button {
+    --bs-btn-color: var(--tb-deep);
+    --bs-btn-hover-bg: #dff1f1;
+    --bs-btn-active-bg: #dff1f1;
+    --bs-btn-hover-color: var(--tb-deep);
+    --bs-btn-active-color: var(--tb-deep);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
 }
 
-.search-result-title {
-    font-weight: 600;
+.site-search {
+    position: relative;
+    flex: 0 1 22rem;
+    margin-left: auto;
 }
 
-.search-result-desc {
-    font-size: 0.9rem;
-    color: #6c757d;
-    margin-top: 4px;
+.site-search input {
+    padding-left: 2.5rem;
+    min-height: 44px;
 }
 
-.search-icon {
+.site-search-icon {
     position: absolute;
-    left: 8px;
+    left: 0.9rem;
     top: 50%;
     transform: translateY(-50%);
-    color: #6c757d;
+    color: var(--bs-secondary-color);
 }
 
-.search-input {
-    padding-left: 28px;
+.site-search-results {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    right: 0;
+    max-height: 60vh;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid var(--tb-line);
+    border-radius: 0.8rem;
+    box-shadow: 0 16px 32px rgba(6, 42, 51, 0.16);
 }
 
-.search-nav-item {
-    flex: 1 1 320px;
-    min-width: 260px;
+.site-search-results a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 48px;
+    padding: 0.4rem 1rem;
+    color: inherit;
+    text-decoration: none;
 }
 
-.feedback-btn {
-    border-radius: 999px;
-    padding: 0.35rem 1rem;
+.site-search-results a:hover,
+.site-search-results a:focus-visible {
+    background: #eaf6f6;
 }
 
-.share-report-banner {
-    position: sticky;
-    top: 0;
-    z-index: 1010;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+.site-search-results small,
+.site-search-results p {
+    color: var(--bs-secondary-color);
 }
 
-.share-report-btn {
-    border-radius: 999px;
-    font-weight: 600;
-    padding: 0.45rem 1rem;
+.site-search-results p {
+    margin: 0;
+    padding: 1rem;
+}
+
+.site-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    max-height: calc(100vh - 68px);
+    overflow: auto;
+    background: #fff;
+    border-bottom: 1px solid var(--tb-line);
+    box-shadow: 0 16px 32px rgba(6, 42, 51, 0.16);
+    padding: 1.5rem 0;
+}
+
+.site-menu-grid {
+    columns: 4 13rem;
+    column-gap: 2rem;
+}
+
+.site-menu-grid > div {
+    break-inside: avoid;
+    margin-bottom: 1.25rem;
+}
+
+.site-menu-title {
+    font-weight: 800;
+    margin: 0 0 0.25rem;
+}
+
+.site-menu ul,
+.site-footer ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.site-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-menu a:hover,
+.site-menu a[aria-current] {
+    color: var(--bs-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+}
+
+.site-menu a[aria-current] {
+    font-weight: 700;
+}
+
+.site-footer {
+    background: var(--tb-deep);
+    color: #d3e5e7;
+    padding: 2.5rem 0 1.5rem;
+}
+
+.site-footer a {
+    color: #fff;
+}
+
+.site-footer-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+.site-footer-name {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 0.25rem;
+}
+
+.site-footer li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+}
+
+.site-footer-button {
+    --bs-btn-color: #fff;
+    --bs-btn-border-color: #6fa5ae;
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-color: var(--tb-deep);
     display: inline-flex;
     align-items: center;
 }
 
-.feedback-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2000;
-    padding: 1rem;
+.site-footer-legal {
+    margin-top: 1.5rem;
+    font-size: 0.875rem;
 }
 
-.feedback-modal-card {
-    background: #fff;
-    border-radius: 12px;
-    width: min(420px, 100%);
-    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
-    overflow: hidden;
-}
+@media (max-width: 767.98px) {
+    .site-header-bar {
+        flex-wrap: wrap;
+        gap: 0.4rem 0.75rem;
+        padding-block: 0.4rem 0.6rem;
+    }
 
-.feedback-modal-header {
-    padding: 1rem 1.25rem 0.5rem;
-    border-bottom: 1px solid #e9ecef;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
+    .site-brand img {
+        width: 40px;
+        height: 40px;
+    }
 
-.feedback-modal-body {
-    padding: 0.75rem 1.25rem 1.25rem;
+    .site-menu-button {
+        margin-left: auto;
+    }
+
+    .site-search {
+        flex: 1 0 100%;
+        margin: 0;
+    }
+
+    .site-menu a {
+        min-height: 44px;
+    }
 }
 </style>

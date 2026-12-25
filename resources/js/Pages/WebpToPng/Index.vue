@@ -2,19 +2,18 @@
 import { computed, ref, onBeforeUnmount } from 'vue';
 import axios from 'axios';
 import { serverErrorMessage } from '@/lib/httpError';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 defineOptions({
     layout: AppLayout,
 });
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
 
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(() => seoData.value.description);
 const availableFormats = [
     { value: 'png', label: 'PNG', helper: 'Mantiene transparencia y alta compatibilidad.' },
     { value: 'jpg', label: 'JPG', helper: 'Ideal para fotos y menor peso.' },
@@ -200,30 +199,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Conversor de imágenes</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Varios formatos</span>
-                            <span class="badge bg-info text-dark">Procesa múltiples archivos</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+    <div class="tool-page">
+        <div class="container py-4">
 
             <!-- TARJETA PRINCIPAL -->
             <div class="row justify-content-center mb-4">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4 p-md-5">
                             <div class="row g-4">
@@ -262,9 +243,7 @@ onBeforeUnmount(() => {
                                             @dragenter.prevent @drop.prevent="onFileDrop">
                                             <label
                                                 class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                                <div class="mb-2 display-6 text-primary">
-                                                    🖼️
-                                                </div>
+                                                <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
                                                 <p class="fw-semibold mb-1">
                                                     Selecciona una imagen o suéltala aquí
                                                 </p>
@@ -272,7 +251,7 @@ onBeforeUnmount(() => {
                                                     Elige el formato de salida y generaremos copias optimizadas de todas
                                                     las imágenes seleccionadas.
                                                 </p>
-                                                <input type="file" class="d-none" accept="image/*" multiple
+                                                <input type="file" class="visually-hidden" accept="image/*" multiple
                                                     @change="onFileChange" />
                                             </label>
                                         </div>
@@ -318,19 +297,19 @@ onBeforeUnmount(() => {
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label small text-muted mb-1">
+                                            <label for="webp-to-png-campo-1" class="form-label small text-muted mb-1">
                                                 URL de la imagen
                                             </label>
-                                            <input type="url" class="form-control form-control-sm"
+                                            <input id="webp-to-png-campo-1" type="url" class="form-control form-control-sm"
                                                 placeholder="https://ejemplo.com/imagen.jpg" v-model="imageUrl" />
                                         </div>
                                     </div>
 
                                     <div class="mb-3">
-                                        <label class="form-label small text-muted mb-1">
+                                        <label for="webp-to-png-campo-2" class="form-label small text-muted mb-1">
                                             Formato de salida
                                         </label>
-                                        <select class="form-select form-select-sm" v-model="targetFormat">
+                                        <select id="webp-to-png-campo-2" class="form-select form-select-sm" v-model="targetFormat">
                                             <option v-for="option in availableFormats" :key="option.value"
                                                 :value="option.value">
                                                 {{ option.label }} — {{ option.helper }}
@@ -444,7 +423,7 @@ onBeforeUnmount(() => {
 
 .upload-area:hover {
     background-color: #eef2f7;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     transform: translateY(-1px);
     cursor: pointer;
 }

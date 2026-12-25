@@ -34,7 +34,7 @@ class ToolPagesTest extends TestCase
         $this->assertSame($tool['h1'], $text('//h1'));
 
         $main = $text('//main');
-        foreach ([...$tool['steps'], ...array_column($tool['faq'], 'question'), ...array_column($tool['faq'], 'answer')] as $copy) {
+        foreach ([$tool['summary'], ...$tool['steps'], ...array_column($tool['faq'], 'question'), ...array_column($tool['faq'], 'answer')] as $copy) {
             $this->assertStringContainsString($copy, $main);
         }
         foreach ($tool['related'] as $key) {
@@ -71,6 +71,29 @@ class ToolPagesTest extends TestCase
         foreach ($xml->url as $index => $url) {
             $this->assertContains((string) $url->loc, $expected);
             $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $url->lastmod);
+        }
+    }
+
+    public function test_home_explains_what_toolsbox_is(): void
+    {
+        $xpath = $this->xpath($this->get('/')->assertOk()->getContent());
+        $main = preg_replace('/\s+/u', ' ', $xpath->evaluate('string(//main)'));
+
+        $this->assertStringContainsString(config('tools.home.about'), $main);
+        foreach (config('tools.home.faq') as $item) {
+            $this->assertStringContainsString($item['answer'], $main);
+        }
+        foreach (ToolCatalog::all() as $tool) {
+            $this->assertGreaterThan(0, $xpath->query("//main//a[@href='{$tool['path']}']")->length);
+        }
+    }
+
+    public function test_llms_txt_lists_every_tool(): void
+    {
+        $response = $this->get('/llms.txt')->assertOk();
+
+        foreach (ToolCatalog::all() as $tool) {
+            $response->assertSee("[{$tool['name']}]({$tool['canonical']}): {$tool['summary']}", false);
         }
     }
 

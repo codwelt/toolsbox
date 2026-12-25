@@ -2,24 +2,18 @@
 import { computed, ref } from 'vue';
 import axios from 'axios';
 import { serverErrorMessage } from '@/lib/httpError';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Borra el fondo liso de una foto o logo y descarga un PNG transparente.'
-);
 
 // ----------- ESTADO -----------
 const selectedFile = ref(null);
@@ -130,30 +124,12 @@ function downloadResult() {
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Fondo transparente</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Fondos lisos</span>
-                            <span class="badge bg-info text-dark">PNG transparente</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+    <div class="tool-page">
+        <div class="container py-4">
 
             <!-- TARJETA PRINCIPAL -->
             <div class="row justify-content-center mb-4">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4 p-md-5">
                             <div class="row g-4">
@@ -175,9 +151,7 @@ function downloadResult() {
                                             @dragenter.prevent
                                             @drop="onFileDrop"
                                         >
-                                            <div class="mb-2 display-6 text-primary">
-                                                🖼️
-                                            </div>
+                                            <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
                                             <p class="fw-semibold mb-1">
                                                 Selecciona una imagen o suéltala aquí
                                             </p>
@@ -186,7 +160,7 @@ function downloadResult() {
                                             </p>
                                             <input
                                                 type="file"
-                                                class="d-none"
+                                                class="visually-hidden"
                                                 accept="image/*"
                                                 @change="onFileChange"
                                             />
@@ -239,7 +213,7 @@ function downloadResult() {
                                             class="ms-3 mt-2"
                                             v-if="sizeMode === 'preset'"
                                         >
-                                            <select
+                                            <select aria-label="Tamaño predefinido"
                                                 class="form-select form-select-sm"
                                                 v-model="preset"
                                             >
@@ -273,7 +247,7 @@ function downloadResult() {
                                             v-if="sizeMode === 'custom'"
                                         >
                                             <div class="col-6">
-                                                <input
+                                                <input aria-label="Ancho en píxeles"
                                                     type="number"
                                                     class="form-control form-control-sm"
                                                     placeholder="Ancho (px)"
@@ -281,7 +255,7 @@ function downloadResult() {
                                                 />
                                             </div>
                                             <div class="col-6">
-                                                <input
+                                                <input aria-label="Alto en píxeles"
                                                     type="number"
                                                     class="form-control form-control-sm"
                                                     placeholder="Alto (px)"
@@ -406,7 +380,7 @@ function downloadResult() {
 
 .upload-area:hover {
     background-color: #eef2f7;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     transform: translateY(-1px);
     cursor: pointer;
 }

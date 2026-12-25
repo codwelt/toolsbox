@@ -1,24 +1,18 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import axios from 'axios';
 import { serverErrorMessage } from '@/lib/httpError';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 defineOptions({
     layout: AppLayout,
 });
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Sube tu imagen y tu logo para aplicar una marca de agua ajustando opacidad, posición y tamaño en tu navegador.'
-);
 
 // -------------------- ESTADO --------------------
 const baseFile = ref(null);
@@ -153,30 +147,12 @@ function downloadResult() {
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Protege tus imágenes</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Controla opacidad</span>
-                            <span class="badge bg-info text-dark">Elige posición</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+    <div class="tool-page">
+        <div class="container py-4">
 
             <!-- TARJETA PRINCIPAL -->
             <div class="row justify-content-center mb-4">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4 p-md-5">
                             <div class="row g-4">
@@ -191,9 +167,7 @@ function downloadResult() {
                                         </p>
                                         <div class="upload-area mb-2">
                                             <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                                <div class="mb-2 display-6 text-primary">
-                                                    🖼️
-                                                </div>
+                                                <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
                                                 <p class="fw-semibold mb-1">
                                                     Selecciona la imagen base o suéltala aquí
                                                 </p>
@@ -202,7 +176,7 @@ function downloadResult() {
                                                 </p>
                                                 <input
                                                     type="file"
-                                                    class="d-none"
+                                                    class="visually-hidden"
                                                     accept="image/*"
                                                     @change="onBaseChange"
                                                 />
@@ -227,9 +201,7 @@ function downloadResult() {
                                         </p>
                                         <div class="upload-area mb-2">
                                             <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                                <div class="mb-2 display-6 text-primary">
-                                                    💧
-                                                </div>
+                                                <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
                                                 <p class="fw-semibold mb-1">
                                                     Selecciona tu logo o marca de agua
                                                 </p>
@@ -238,7 +210,7 @@ function downloadResult() {
                                                 </p>
                                                 <input
                                                     type="file"
-                                                    class="d-none"
+                                                    class="visually-hidden"
                                                     accept="image/*"
                                                     @change="onWatermarkChange"
                                                 />
@@ -261,10 +233,10 @@ function downloadResult() {
                                         </h2>
 
                                         <div class="mb-2">
-                                            <label class="form-label small text-muted mb-1">
+                                            <label for="watermark-campo-1" class="form-label small text-muted mb-1">
                                                 Posición
                                             </label>
-                                            <select
+                                            <select id="watermark-campo-1"
                                                 class="form-select form-select-sm"
                                                 v-model="position"
                                             >
@@ -277,10 +249,10 @@ function downloadResult() {
                                         </div>
 
                                         <div class="mb-2">
-                                            <label class="form-label small text-muted mb-1">
+                                            <label for="watermark-campo-2" class="form-label small text-muted mb-1">
                                                 Opacidad de la marca de agua ({{ opacity }}%)
                                             </label>
-                                            <input
+                                            <input id="watermark-campo-2"
                                                 type="range"
                                                 class="form-range"
                                                 min="10"
@@ -290,10 +262,10 @@ function downloadResult() {
                                         </div>
 
                                         <div class="mb-2">
-                                            <label class="form-label small text-muted mb-1">
+                                            <label for="watermark-campo-3" class="form-label small text-muted mb-1">
                                                 Tamaño de la marca de agua (% del ancho de la imagen)
                                             </label>
-                                            <input
+                                            <input id="watermark-campo-3"
                                                 type="number"
                                                 class="form-control form-control-sm"
                                                 v-model.number="scalePercent"
@@ -306,10 +278,10 @@ function downloadResult() {
                                         </div>
 
                                         <div class="mb-2">
-                                            <label class="form-label small text-muted mb-1">
+                                            <label for="watermark-campo-4" class="form-label small text-muted mb-1">
                                                 Formato de salida
                                             </label>
-                                            <select
+                                            <select id="watermark-campo-4"
                                                 class="form-select form-select-sm"
                                                 v-model="outputFormat"
                                             >
@@ -432,7 +404,7 @@ function downloadResult() {
 
 .upload-area:hover {
     background-color: #eef2f7;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     transform: translateY(-1px);
     cursor: pointer;
 }

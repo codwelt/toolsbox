@@ -7,19 +7,12 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Pega tu XML, detecta errores de estructura y obtén una versión formateada lista para copiar o descargar.'
-);
 
 const xmlInput = ref(`<?xml version="1.0" encoding="UTF-8"?>
 <note><to>Alice</to><from>Bob</from><body>Recuerda revisar el proyecto</body></note>`);
@@ -248,34 +241,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">XML limpio</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Detecta errores</span>
-                            <span class="badge bg-info text-dark">Formateo legible</span>
-                            <span class="badge bg-info text-dark">Copia o descarga</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-6">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">XML de entrada</h2>
                                         <p class="text-muted small mb-0">Pega tu XML o escríbelo directamente.</p>
@@ -298,7 +272,7 @@ onBeforeUnmount(() => {
                                         aria-hidden="true"
                                         v-text="lineNumbersText"
                                     ></pre>
-                                    <textarea
+                                    <textarea aria-label="XML de entrada"
                                         ref="textareaRef"
                                         v-model="xmlInput"
                                         spellcheck="false"
@@ -324,7 +298,7 @@ onBeforeUnmount(() => {
                     <div class="col-lg-6">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">XML formateado</h2>
                                         <p class="text-muted small mb-0">Copia o descarga tu código limpio.</p>
@@ -346,8 +320,8 @@ onBeforeUnmount(() => {
                                         >
                                             Descargar
                                         </button>
-                                        <span class="badge bg-dark text-white">
-                                            {{ stats.formattedLength }} chars
+                                        <span class="badge bg-light text-body border">
+                                            {{ stats.formattedLength }} caracteres
                                         </span>
                                     </div>
                                 </div>

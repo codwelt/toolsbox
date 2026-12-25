@@ -1,22 +1,18 @@
 <script setup>
 import { computed, ref } from 'vue';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 
 defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () => seoData.value.description || 'Convierte una imagen a Base64 sin subirla a ningún servidor.'
-);
 
 const base64String = ref('');
 const fileName = ref('');
@@ -112,28 +108,9 @@ async function copyBase64() {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Base64</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Procesamiento local</span>
-                            <span class="badge bg-info text-dark">Múltiples formatos</span>
-                            <span class="badge bg-info text-dark">Listo para copiar</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="container py-5">
+        <div class="container py-4">
             <div class="row g-4 align-items-center">
                 <div class="col-lg-5">
                     <div class="card border-0 shadow-sm">
@@ -151,11 +128,11 @@ async function copyBase64() {
                                 @drop.prevent="handleDrop"
                             >
                                 <div>
-                                    <span class="display-6 text-primary">📷</span>
+                                    <span class="display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></span>
                                     <p class="fw-semibold mb-1">Selecciona o arrastra una imagen</p>
                                     <p class="small text-muted mb-0">JPG, PNG, WebP, GIF</p>
                                 </div>
-                                <input type="file" class="d-none" accept="image/*" @change="handleFileChange" />
+                                <input type="file" class="visually-hidden" accept="image/*" @change="handleFileChange" />
                             </label>
                             <div v-if="fileName" class="bg-light p-3 rounded-3 border">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -183,7 +160,7 @@ async function copyBase64() {
                                     Copiar
                                 </button>
                             </div>
-                            <textarea
+                            <textarea aria-label="Resultado en Base64"
                                 class="form-control flex-grow-1 font-monospace border-0 bg-light p-3"
                                 rows="10"
                                 :value="base64String"
@@ -233,7 +210,7 @@ async function copyBase64() {
 }
 
 .drag-active {
-    border-color: #0d6efd !important;
+    border-color: var(--bs-primary) !important;
     background-color: #e3f2ff;
 }
 </style>

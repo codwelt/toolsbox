@@ -6,7 +6,7 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
@@ -282,27 +282,11 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="bg-light min-vh-100">
-        <div class="container py-5">
-            <!-- HERO -->
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto text-center">
-                    <h1 class="display-5 fw-bold mb-3">
-                        {{ seo.h1 }}
-                    </h1>
-                    <p class="lead text-muted mb-2">
-                        {{ seo.description }}
-                    </p>
-                    <p class="text-secondary">
-                        Genera enlaces de WhatsApp personalizados con mensaje predefinido,
-                        formatos de texto y emojis, listos para usar en tu página web.
-                    </p>
-                </div>
-            </div>
-
+    <div class="tool-page">
+        <div class="container py-4">
             <!-- TARJETA PRINCIPAL -->
             <div class="row justify-content-center mb-4">
-                <div class="col-lg-10">
+                <div class="col-12">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4 p-md-5">
                             <div class="row g-4">
@@ -353,10 +337,10 @@ onMounted(() => {
                                             </ul>
                                         </div>
 
-                                        <label class="form-label small fw-semibold">
+                                        <label for="whatsapp-link-generator-campo-1" class="form-label small fw-semibold">
                                             Número de WhatsApp (solo números)
                                         </label>
-                                        <input
+                                        <input id="whatsapp-link-generator-campo-1"
                                             type="text"
                                             class="form-control form-control-sm"
                                             v-model="phoneNumber"
@@ -373,10 +357,10 @@ onMounted(() => {
 
                                     <!-- Tipo de mensaje -->
                                     <div class="mb-3">
-                                        <label class="form-label small fw-semibold">
+                                        <label for="whatsapp-link-generator-campo-2" class="form-label small fw-semibold">
                                             Tipo de mensaje rápido
                                         </label>
-                                        <select
+                                        <select id="whatsapp-link-generator-campo-2"
                                             class="form-select form-select-sm"
                                             v-model="messageType"
                                         >
@@ -497,7 +481,7 @@ onMounted(() => {
                                                 class="emoji-picker card shadow-sm p-2"
                                             >
                                                 <div class="mb-2">
-                                                    <input
+                                                    <input aria-label="Buscar emoji"
                                                         type="text"
                                                         class="form-control form-control-sm"
                                                         v-model="emojiSearch"
@@ -521,7 +505,7 @@ onMounted(() => {
 
                                     <!-- Textarea -->
                                     <div class="mb-2">
-                                        <textarea
+                                        <textarea aria-label="Mensaje de WhatsApp"
                                             ref="messageArea"
                                             class="form-control"
                                             rows="5"
@@ -574,11 +558,11 @@ onMounted(() => {
                                         </h3>
 
                                         <div class="mb-2">
-                                            <label class="form-label small fw-semibold">
+                                            <label for="whatsapp-link-generator-campo-3" class="form-label small fw-semibold">
                                                 Formato corto (wa.me)
                                             </label>
                                             <div class="input-group input-group-sm">
-                                                <input
+                                                <input id="whatsapp-link-generator-campo-3"
                                                     type="text"
                                                     class="form-control"
                                                     :value="waMeLink"
@@ -596,11 +580,11 @@ onMounted(() => {
                                         </div>
 
                                         <div class="mb-2">
-                                            <label class="form-label small fw-semibold">
+                                            <label for="whatsapp-link-generator-campo-4" class="form-label small fw-semibold">
                                                 Formato clásico (api.whatsapp.com)
                                             </label>
                                             <div class="input-group input-group-sm">
-                                                <input
+                                                <input id="whatsapp-link-generator-campo-4"
                                                     type="text"
                                                     class="form-control"
                                                     :value="apiWaLink"
@@ -722,7 +706,7 @@ onMounted(() => {
 
 .upload-area:hover {
     background-color: #eef2f7;
-    border-color: #0d6efd;
+    border-color: var(--bs-primary);
     transform: translateY(-1px);
     cursor: pointer;
 }

@@ -4,14 +4,7 @@ import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
 
-const props = defineProps({ seo: { type: Object, required: true } });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Analiza tu texto, estima similitud con escritura de IA y recibe sugerencias para mejorar la redacción.'
-);
+defineProps({ seo: { type: Object, required: true } });
 
 const textInput = ref(`La escritura clara transmite ideas de forma concisa y directa. Usar párrafos equilibrados y vocabulario variado ayuda a mantener la atención y a evitar repeticiones. Este analizador ofrece métricas y sugerencias para mejorar tu estilo.`);
 const analysis = ref({
@@ -149,34 +142,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Redacción e IA</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Estimación IA</span>
-                            <span class="badge bg-info text-dark">Métricas clave</span>
-                            <span class="badge bg-info text-dark">Sugerencias</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-7">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Texto de entrada</h2>
                                         <p class="text-muted small mb-0">Pega tu texto para analizar estilo y similitud IA.</p>
@@ -187,7 +161,7 @@ onBeforeUnmount(() => {
                                     </div>
                                 </div>
 
-                                <textarea
+                                <textarea aria-label="Texto que quieres analizar"
                                     v-model="textInput"
                                     spellcheck="false"
                                     rows="12"
@@ -206,7 +180,7 @@ onBeforeUnmount(() => {
                     <div class="col-lg-5">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Resultados</h2>
                                         <p class="text-muted small mb-0">Estimación y métricas.</p>
@@ -234,8 +208,8 @@ onBeforeUnmount(() => {
                                     <div class="progress" style="height: 18px;">
                                         <div
                                             class="progress-bar"
-                                            role="progressbar"
-                                            :style="{ width: analysis.aiScore + '%', backgroundColor: aiColor }"
+                                            role="progressbar" aria-label="Probabilidad de estilo IA"
+                                            :style="{ width: analysis.aiScore + '%', backgroundColor: aiColor, color: analysis.aiScore >= 25 && analysis.aiScore < 75 ? '#000' : '#fff' }"
                                             :aria-valuenow="analysis.aiScore"
                                             aria-valuemin="0"
                                             aria-valuemax="100"

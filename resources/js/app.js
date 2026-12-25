@@ -1,8 +1,6 @@
 import './bootstrap';
-import '../css/app.css';
 
-// Bootstrap: los estilos completos y solo el JavaScript que se usa (menús desplegables).
-import 'bootstrap/dist/css/bootstrap.min.css';
+// Del JavaScript de Bootstrap solo se usan los menús desplegables. Los estilos van en css/app.css.
 import 'bootstrap/js/dist/dropdown';
 
 import { createApp, h } from 'vue';

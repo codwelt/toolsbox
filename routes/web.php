@@ -30,6 +30,7 @@ use App\Http\Controllers\Web\FaviconsController;
 use App\Http\Controllers\Web\SitemapController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\WordCounterController;
+use App\Http\Controllers\Web\LlmsTxtController;
 use App\Http\Controllers\Web\LoremGeneratorController;
 use App\Http\Controllers\Web\QrGeneratorController;
 use App\Http\Controllers\Web\BarcodeGeneratorController;
@@ -61,6 +62,7 @@ Route::get('/formatear-javascript-online', [JavascriptFormatterController::class
 Route::get('/convertir-json-a-array', [JsonToArrayController::class, 'index'])->name('tools.json-to-array');
 Route::get('/generador-favicons-online', [FaviconsController::class, 'index'])->name('tools.favicons');
 Route::post('/api/tools/favicons', [FaviconsApiController::class, 'generate'])->name('api.tools.favicons');
+Route::get('/llms.txt', [LlmsTxtController::class, 'index'])->name('llms');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/comprimir-imagenes-online-gratis', [ImageCompressorController::class, 'index'])->name('tools.image-compressor');

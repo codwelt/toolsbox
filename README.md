@@ -196,6 +196,7 @@ flowchart LR
 
 - 🔒 **Privacidad primero:** siempre que sea posible, el procesamiento se hace **en el navegador** y no se suben archivos al servidor.
 - 🔎 **SEO de serie:** título, descripción, canonical, datos estructurados, pasos, preguntas frecuentes y enlaces relacionados salen de `config/tools.php` a través de [`ToolCatalog`](app/Support/ToolCatalog.php).
+- 🤖 **Legible para asistentes de IA:** cada página incluye un resumen y datos rápidos, y [`/llms.txt`](app/Http/Controllers/Web/LlmsTxtController.php) resume todo el catálogo.
 - 📄 **HTML sin esperar a JavaScript:** `npm run build` guarda el HTML de cada página en `resources/prerender` y el servidor lo entrega directamente. No hace falta Node en producción, pero **hay que volver a ejecutar el build y subir `public/build` y `resources/prerender`** al cambiar textos o vistas.
 
 ## 🤝 ¿Cómo contribuir?
@@ -258,6 +259,10 @@ Dentro de la categoría que corresponda:
     'title' => 'Convertir SVG a PNG gratis en línea | ToolsBox',   // máx. 60 caracteres
     'description' => 'Convierte tus archivos SVG a PNG en segundos. Gratis, sin registro y desde tu navegador.', // máx. 155
     'h1' => 'Convertir SVG a PNG',
+    'icon' => 'filetype-svg',                           // bootstrap-icons; añádelo también en ToolIcon.vue
+    'processing' => 'browser',                          // browser, server, url, network o languagetool
+    'limit' => null,                                    // p. ej. 'Archivos de hasta 5 MB'
+    'summary' => 'El convertidor transforma archivos SVG en imágenes PNG…', // respuesta corta y autónoma
     'keywords' => ['svg a png', 'convertir svg', 'svg to png'],
     'how_title' => 'Cómo convertir SVG a PNG',
     'steps' => ['Sube tu archivo SVG.', 'Elige el tamaño de salida.', 'Descarga el PNG.'],
@@ -311,7 +316,7 @@ Route::get('/convertir-svg-a-png-online', [SvgToPngController::class, 'index'])-
 <details open>
 <summary><b>4️⃣ Crea la vista</b></summary>
 
-`resources/js/Pages/SvgToPng/Index.vue`, usando `AppLayout` y la prop `seo`. Incluye solo la herramienta: los pasos, las preguntas y los enlaces los agrega `AppLayout` debajo. Toma como referencia cualquier página existente, por ejemplo [`WordCounter/Index.vue`](resources/js/Pages/WordCounter/Index.vue).
+`resources/js/Pages/SvgToPng/Index.vue`, usando `AppLayout` y la prop `seo`. Incluye solo la herramienta: el título, los pasos, las preguntas y los enlaces los agrega `AppLayout`. Toma como referencia cualquier página existente, por ejemplo [`WordCounter/Index.vue`](resources/js/Pages/WordCounter/Index.vue).
 
 </details>
 

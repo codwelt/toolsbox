@@ -1,17 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
 
-const props = defineProps({ seo: { type: Object, required: true } });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Genera códigos de barras Code 39 con colores personalizados, fondo y tamaño ajustable. Descarga en PNG sin salir del navegador.'
-);
+defineProps({ seo: { type: Object, required: true } });
 
 const form = ref({
     text: 'ABC-12345',
@@ -164,6 +157,18 @@ function copyPng() {
     });
 }
 
+// La vista previa se actualiza sola mientras se edita.
+let previewTimer = null;
+watch(
+    form,
+    () => {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(drawBarcode, 250);
+    },
+    { deep: true }
+);
+onBeforeUnmount(() => clearTimeout(previewTimer));
+
 onMounted(() => {
     drawBarcode();
 });
@@ -174,34 +179,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Barras personalizadas</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Code 39</span>
-                            <span class="badge bg-info text-dark">Color y fondo</span>
-                            <span class="badge bg-info text-dark">Descarga en PNG</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-6">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Configura tu código de barras</h2>
                                         <p class="text-muted small mb-0">Texto, colores y dimensiones.</p>
@@ -210,37 +196,37 @@ onBeforeUnmount(() => {
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small fw-semibold">Texto (Code 39)</label>
-                                    <input type="text" class="form-control" v-model="form.text" @input="form.text = sanitizeText(form.text); drawBarcode()" />
+                                    <label for="barcode-generator-campo-1" class="form-label small fw-semibold">Texto (Code 39)</label>
+                                    <input id="barcode-generator-campo-1" type="text" class="form-control" v-model="form.text" @input="form.text = sanitizeText(form.text); drawBarcode()" />
                                     <small class="text-muted">Se permiten letras, números y - . $ / + % espacio.</small>
                                 </div>
 
                                 <div class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Color de barras</label>
-                                        <input type="color" class="form-control form-control-color" v-model="form.barColor" @input="drawBarcode" />
+                                        <label for="barcode-generator-campo-2" class="form-label small fw-semibold">Color de barras</label>
+                                        <input id="barcode-generator-campo-2" type="color" class="form-control form-control-color" v-model="form.barColor" @input="drawBarcode" />
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Color de fondo</label>
-                                        <input type="color" class="form-control form-control-color" v-model="form.bgColor" @input="drawBarcode" />
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label class="form-label small fw-semibold">Alto (px)</label>
-                                        <input type="number" class="form-control" v-model.number="form.height" min="60" max="240" @input="drawBarcode" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label small fw-semibold">Grosor (px)</label>
-                                        <input type="number" class="form-control" v-model.number="form.moduleWidth" min="1" max="8" @input="drawBarcode" />
+                                        <label for="barcode-generator-campo-3" class="form-label small fw-semibold">Color de fondo</label>
+                                        <input id="barcode-generator-campo-3" type="color" class="form-control form-control-color" v-model="form.bgColor" @input="drawBarcode" />
                                     </div>
                                 </div>
 
                                 <div class="row g-3 mb-3">
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold">Margen (px)</label>
-                                        <input type="number" class="form-control" v-model.number="form.margin" min="4" max="48" @input="drawBarcode" />
+                                        <label for="barcode-generator-campo-4" class="form-label small fw-semibold">Alto (px)</label>
+                                        <input id="barcode-generator-campo-4" type="number" class="form-control" v-model.number="form.height" min="60" max="240" @input="drawBarcode" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="barcode-generator-campo-5" class="form-label small fw-semibold">Grosor (px)</label>
+                                        <input id="barcode-generator-campo-5" type="number" class="form-control" v-model.number="form.moduleWidth" min="1" max="8" @input="drawBarcode" />
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-6">
+                                        <label for="barcode-generator-campo-6" class="form-label small fw-semibold">Margen (px)</label>
+                                        <input id="barcode-generator-campo-6" type="number" class="form-control" v-model.number="form.margin" min="4" max="48" @input="drawBarcode" />
                                     </div>
                                     <div class="col-6 d-flex align-items-center">
                                         <div class="form-check mt-3">
@@ -256,9 +242,9 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
+                        <div class="card shadow-sm border-0 preview-card">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Vista previa</h2>
                                         <p class="text-muted small mb-0">Copia o descarga tu barcode.</p>

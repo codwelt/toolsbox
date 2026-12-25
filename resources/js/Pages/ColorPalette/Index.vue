@@ -6,19 +6,12 @@ defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
+defineProps({
     seo: {
         type: Object,
         required: true,
     },
 });
-
-const seoData = computed(() => props.seo || {});
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Ingresa un hexadecimal y obtén sus equivalencias RGB, RGBA, HSL, HSV, CMYK y tonos relacionados para tu paleta de diseño.'
-);
 
 const colorInput = ref('#2563eb');
 const sanitizedHex = computed(() => sanitizeHex(colorInput.value));
@@ -334,38 +327,26 @@ function clamp(value, min, max) {
 }
 
 function getContrastColor({ r, g, b }) {
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-    return brightness > 160 ? '#0f172a' : '#f8fafc';
+    // Luminancia relativa (WCAG): se elige el texto con más contraste sobre el color.
+    const channel = (value) => {
+        const c = value / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    return luminance > 0.179 ? '#000000' : '#ffffff';
 }
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Colores</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
-                        <p class="lead text-white-50 mb-3">{{ pageDescription }}</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">HEX → RGB · HSL</span>
-                            <span class="badge bg-info text-dark">CMYK · HSV · RGBA</span>
-                            <span class="badge bg-info text-dark">Paleta tonal</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-5">
+        <section class="py-4">
             <div class="container">
                 <div class="row g-4">
                     <div class="col-lg-5">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Color base</h2>
                                         <p class="text-muted small mb-0">Escribe un hexadecimal completo (ej: #ef4444).</p>
@@ -377,7 +358,7 @@ function getContrastColor({ r, g, b }) {
 
                                 <div class="input-group input-group-lg">
                                     <span class="input-group-text fw-semibold">HEX</span>
-                                    <input
+                                    <input aria-label="Color en formato HEX"
                                         v-model="colorInput"
                                         type="text"
                                         placeholder="#1A2B3C"
@@ -406,7 +387,7 @@ function getContrastColor({ r, g, b }) {
                     <div class="col-lg-7">
                         <div class="card shadow-sm border-0 h-100">
                             <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
                                     <div>
                                         <h2 class="h5 fw-semibold mb-1">Conversiones disponibles</h2>
                                         <p class="text-muted small mb-0">Copialas directamente para usar en CSS, diseño o impresión.</p>

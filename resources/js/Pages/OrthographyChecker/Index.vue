@@ -5,15 +5,7 @@ import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
 
-const props = defineProps({ seo: { type: Object, required: true } });
-
-const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Corrector ortográfico online');
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Corrige faltas de ortografía de páginas y textos en segundos con un motor que sugiere alternativas y explica el fallo.'
-);
+defineProps({ seo: { type: Object, required: true } });
 
 const initialText = `La analisis ortográfico detecta errores y los muestra con sugerencias claras. Pega tu texto o una URL y descubre cómo mejorar tu redacción.`;
 const textInput = ref(initialText);
@@ -132,28 +124,9 @@ function analyzeUrl() {
 </script>
 
 <template>
-    <div class="bg-light">
+    <div class="tool-page">
 
-        <section class="py-5 bg-dark text-white">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Texto preciso</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 || pageTitle }}</h1>
-                        <p class="lead text-white-50 mb-3">
-                            {{ pageDescription }}
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">Ortografía en español</span>
-                            <span class="badge bg-info text-dark">Detecta palabras y frases repetidas</span>
-                            <span class="badge bg-info text-dark">Correcciones claras</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="container py-5">
+        <section class="container py-4">
             <div class="row g-4">
                 <div class="col-lg-7">
                     <div class="card shadow-sm border-0 h-100">
@@ -167,8 +140,8 @@ function analyzeUrl() {
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label small text-muted">Texto para revisar</label>
-                                <textarea
+                                <label for="orthography-checker-campo-1" class="form-label small text-muted">Texto para revisar</label>
+                                <textarea id="orthography-checker-campo-1"
                                     v-model="textInput"
                                     rows="6"
                                     class="form-control form-control-lg rounded-3"
@@ -177,9 +150,9 @@ function analyzeUrl() {
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label small text-muted">O pega una URL pública</label>
+                                <label for="orthography-checker-campo-2" class="form-label small text-muted">O pega una URL pública</label>
                                 <div class="input-group">
-                                    <input
+                                    <input id="orthography-checker-campo-2"
                                         v-model="urlInput"
                                         type="url"
                                         class="form-control"

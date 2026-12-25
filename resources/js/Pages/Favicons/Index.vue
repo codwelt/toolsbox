@@ -3,6 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { copyText, createZip, downloadBlob, downloadText } from '@/lib/files';
 import { createCanvas, exportCanvas, loadImage } from '@/lib/images';
 import DropZone from '@/Components/DropZone.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import { sampleLogo } from '@/lib/samples';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -200,143 +203,100 @@ function refresh() {
 watch([source, imageVersion, text, textColor, font, shape, useBackground, background, padding], refresh);
 onMounted(() => nextTick(refresh));
 onBeforeUnmount(() => clearTimeout(timer));
+
+const used = ref(false);
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 d-grid gap-3">
-                            <div class="btn-group w-100" role="group" aria-label="Origen del favicon">
-                                <button type="button" class="btn btn-sm" :class="source === 'image' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="source === 'image'" @click="source = 'image'">Desde una imagen</button>
-                                <button type="button" class="btn btn-sm" :class="source === 'text' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="source === 'text'" @click="source = 'text'">Letras o emoji</button>
-                            </div>
-
-                            <DropZone v-if="source === 'image'" paste :title="fileName || 'Selecciona una imagen o suéltala aquí'" hint="PNG, SVG o JPG. Mejor cuadrada, de 512 × 512 px o más." @files="openFile" />
-                            <template v-else>
-                                <div>
-                                    <label for="favicon-text" class="form-label small fw-semibold">Una o dos letras, o un emoji</label>
-                                    <input id="favicon-text" v-model="text" type="text" class="form-control" maxlength="12" />
-                                </div>
-                                <div class="row g-2 align-items-end">
-                                    <div class="col">
-                                        <label for="favicon-font" class="form-label small fw-semibold">Letra</label>
-                                        <select id="favicon-font" v-model="font" class="form-select">
-                                            <option v-for="name in ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Impact']" :key="name">{{ name }}</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-auto">
-                                        <label for="favicon-text-color" class="form-label small fw-semibold">Color</label>
-                                        <input id="favicon-text-color" v-model="textColor" type="color" class="form-control form-control-color" />
-                                    </div>
-                                </div>
-                            </template>
-
-                            <div>
-                                <label for="favicon-shape" class="form-label small fw-semibold">Forma</label>
-                                <select id="favicon-shape" v-model="shape" class="form-select">
-                                    <option value="square">Cuadrada</option>
-                                    <option value="rounded">Esquinas redondeadas</option>
-                                    <option value="circle">Círculo</option>
-                                </select>
-                            </div>
-                            <div class="d-flex align-items-center gap-3">
-                                <div v-if="source === 'image'" class="form-check">
-                                    <input id="favicon-use-bg" v-model="useBackground" class="form-check-input" type="checkbox" />
-                                    <label class="form-check-label" for="favicon-use-bg">Color de fondo</label>
-                                </div>
-                                <label v-else for="favicon-bg" class="small fw-semibold">Color de fondo</label>
-                                <input id="favicon-bg" v-model="background" type="color" class="form-control form-control-color" aria-label="Color de fondo" :disabled="source === 'image' && !useBackground" />
-                            </div>
-                            <div>
-                                <label for="favicon-padding" class="form-label small fw-semibold">Margen interior: {{ padding }} %</label>
-                                <input id="favicon-padding" v-model.number="padding" type="range" class="form-range" min="0" max="30" />
-                            </div>
-                            <div class="row g-2 align-items-end">
-                                <div class="col">
-                                    <label for="favicon-name" class="form-label small fw-semibold">Nombre del sitio</label>
-                                    <input id="favicon-name" v-model="siteName" type="text" class="form-control" />
-                                </div>
-                                <div class="col-auto">
-                                    <label for="favicon-theme" class="form-label small fw-semibold">Color del tema</label>
-                                    <input id="favicon-theme" v-model="themeColor" type="color" class="form-control form-control-color" />
-                                </div>
-                            </div>
-
-                            <button type="button" class="btn btn-primary" :disabled="!isReady || isProcessing" @click="downloadZip">{{ isProcessing ? 'Creando...' : 'Descargar favicons (ZIP)' }}</button>
-                            <div v-if="error" class="alert alert-warning small mb-0" role="alert">{{ error }}</div>
-                        </div>
-                    </div>
+    <ToolGrid :steps="[['Elige la imagen o las letras', isReady], ['Ponle nombre a tu sitio', used], ['Descarga e instala', used]]" :ready="used" @example="async () => ((source = 'image'), openFile([await sampleLogo()]))">
+        <Panel :step="1" title="¿Qué va en el icono?" hint="Tu logo, una o dos letras, o un emoji.">
+            <div class="btn-group w-100 mb-3" role="group" aria-label="Origen del favicon">
+                <button type="button" class="btn btn-sm" :class="source === 'image' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="source === 'image'" @click="source = 'image'">Mi logo</button>
+                <button type="button" class="btn btn-sm" :class="source === 'text' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="source === 'text'" @click="source = 'text'">Letras o emoji</button>
+            </div>
+            <DropZone v-if="source === 'image'" paste :compact="!!fileName" :title="fileName || 'Selecciona una imagen o suéltala aquí'" hint="PNG, SVG o JPG. Mejor cuadrada, de 512 × 512 px o más." @files="openFile" />
+            <div v-else class="row g-2 align-items-end">
+                <div class="col-12">
+                    <label for="favicon-text" class="form-label fw-semibold">Una o dos letras, o un emoji</label>
+                    <input id="favicon-text" v-model="text" type="text" class="form-control form-control-lg" maxlength="12" />
                 </div>
-
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 d-grid gap-4">
-                            <div>
-                                <h2 class="h5 mb-3">Así se verá</h2>
-                                <div class="d-grid gap-3">
-                                    <div class="browser-tab"><img v-if="previews[16]" :src="previews[16]" alt="" width="16" height="16" /><span v-else class="tab-empty"></span><span class="text-truncate">{{ siteName || 'Mi sitio' }}</span></div>
-                                    <div class="browser-tab browser-tab-dark"><img v-if="previews[16]" :src="previews[16]" alt="" width="16" height="16" /><span v-else class="tab-empty"></span><span class="text-truncate">{{ siteName || 'Mi sitio' }}</span></div>
-                                    <div class="d-flex flex-wrap gap-4 align-items-end small text-muted">
-                                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[32]" :src="previews[32]" alt="Icono de 32 píxeles" width="32" height="32" /></span><figcaption>32 px</figcaption></figure>
-                                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[180]" :src="previews[180]" alt="Icono en iPhone" width="60" height="60" class="ios-icon" /></span><figcaption>iPhone</figcaption></figure>
-                                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[192]" :src="previews[192]" alt="Icono en Android" width="60" height="60" /></span><figcaption>Android</figcaption></figure>
-                                    </div>
-                                </div>
-                            </div>
-                            <div>
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <h2 class="h6 fw-bold mb-0">Código para tu &lt;head&gt;</h2>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" @click="copyHtml">{{ copied ? 'Copiado' : 'Copiar' }}</button>
-                                </div>
-                                <pre class="tool-output small" tabindex="0">{{ html }}</pre>
-                                <p class="small text-muted mt-2 mb-0">Sube los archivos del ZIP a la raíz del sitio y pega este código. El ZIP también trae <code>site.webmanifest</code>.</p>
-                                <button type="button" class="btn btn-link btn-sm px-0" @click="downloadText(manifest, 'site.webmanifest', 'application/manifest+json')">Descargar solo el manifiesto</button>
-                            </div>
-                        </div>
-                    </div>
+                <div class="col">
+                    <label for="favicon-font" class="form-label fw-semibold">Letra</label>
+                    <select id="favicon-font" v-model="font" class="form-select">
+                        <option v-for="name in ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Impact']" :key="name">{{ name }}</option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <label for="favicon-text-color" class="form-label fw-semibold">Color</label>
+                    <input id="favicon-text-color" v-model="textColor" type="color" class="form-control form-control-color" />
                 </div>
             </div>
-        </div>
-    </div>
+            <div class="row g-3 mt-0">
+                <div class="col-sm-6">
+                    <label for="favicon-shape" class="form-label fw-semibold">Forma</label>
+                    <select id="favicon-shape" v-model="shape" class="form-select">
+                        <option value="square">Cuadrada</option>
+                        <option value="rounded">Esquinas redondeadas</option>
+                        <option value="circle">Círculo</option>
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <label for="favicon-padding" class="form-label fw-semibold">Margen interior: {{ padding }} %</label>
+                    <input id="favicon-padding" v-model.number="padding" type="range" class="form-range" min="0" max="30" />
+                </div>
+                <div class="col-12 d-flex align-items-center gap-3">
+                    <div v-if="source === 'image'" class="form-check">
+                        <input id="favicon-use-bg" v-model="useBackground" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label" for="favicon-use-bg">Color de fondo</label>
+                    </div>
+                    <label v-else for="favicon-bg" class="fw-semibold">Color de fondo</label>
+                    <input id="favicon-bg" v-model="background" type="color" class="form-control form-control-color" aria-label="Color de fondo" :disabled="source === 'image' && !useBackground" />
+                </div>
+            </div>
+            <div v-if="error" class="alert alert-warning small mt-3 mb-0" role="alert">{{ error }}</div>
+        </Panel>
+        <Panel :step="2" title="Ponle nombre a tu sitio" hint="Se ve al guardarlo en la pantalla de inicio de un teléfono.">
+            <div class="row g-2 align-items-end">
+                <div class="col">
+                    <label for="favicon-name" class="form-label fw-semibold">Nombre del sitio</label>
+                    <input id="favicon-name" v-model="siteName" type="text" class="form-control" />
+                </div>
+                <div class="col-auto">
+                    <label for="favicon-theme" class="form-label fw-semibold">Color del tema</label>
+                    <input id="favicon-theme" v-model="themeColor" type="color" class="form-control form-control-color" />
+                </div>
+            </div>
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Mira cómo queda y descarga">
+                <div class="d-grid gap-2">
+                    <div class="browser-tab"><img v-if="previews[16]" :src="previews[16]" alt="" width="16" height="16" /><span v-else class="tab-empty"></span><span class="text-truncate">{{ siteName || 'Mi sitio' }}</span></div>
+                    <div class="browser-tab browser-tab-dark"><img v-if="previews[16]" :src="previews[16]" alt="" width="16" height="16" /><span v-else class="tab-empty"></span><span class="text-truncate">{{ siteName || 'Mi sitio' }}</span></div>
+                    <div class="d-flex flex-wrap gap-4 align-items-end small text-muted mt-2">
+                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[32]" :src="previews[32]" alt="Icono de 32 píxeles" width="32" height="32" /><span v-else class="icon-empty small-icon"></span></span><figcaption>32 px</figcaption></figure>
+                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[180]" :src="previews[180]" alt="Icono en iPhone" width="60" height="60" class="ios-icon" /><span v-else class="icon-empty"></span></span><figcaption>iPhone</figcaption></figure>
+                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[192]" :src="previews[192]" alt="Icono en Android" width="60" height="60" /><span v-else class="icon-empty"></span></span><figcaption>Android</figcaption></figure>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary btn-main mt-3" :disabled="!isReady || isProcessing" @click="downloadZip().then(() => (used = true))">{{ isProcessing ? 'Creando...' : 'Descargar favicons (ZIP)' }}</button>
+                <p v-if="!isReady" class="small text-muted mt-2 mb-0">{{ source === 'image' ? 'Primero elige tu logo.' : 'Primero escribe una letra o un emoji.' }}</p>
+            </Panel>
+            <Panel title="Cómo instalarlo">
+                <template #actions><button type="button" class="btn btn-sm btn-outline-primary" @click="copyHtml">{{ copied ? 'Copiado' : 'Copiar código' }}</button></template>
+                <ol class="ps-3 mb-3"><li>Descomprime el ZIP y sube los archivos a la carpeta principal de tu sitio.</li><li>Pega este código dentro de la etiqueta <code>&lt;head&gt;</code>.</li></ol>
+                <pre class="tool-output small" style="max-height: 11rem" tabindex="0" aria-label="Código para el head">{{ html }}</pre>
+                <button type="button" class="btn btn-link btn-sm px-0" @click="downloadText(manifest, 'site.webmanifest', 'application/manifest+json')">Descargar solo el manifiesto</button>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>
-.browser-tab {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    max-width: 260px;
-    padding: 0.6rem 0.9rem;
-    font-size: 0.85rem;
-    background: #fff;
-    border: 1px solid var(--tb-line);
-    border-radius: 0.7rem 0.7rem 0 0;
-}
-
-.browser-tab-dark {
-    color: #fff;
-    background: #2b2f33;
-}
-
-.tab-empty {
-    width: 16px;
-    height: 16px;
-    background: #b4c6ca;
-    border-radius: 3px;
-}
-
-.icon-box {
-    display: grid;
-    place-items: center;
-    min-width: 60px;
-    min-height: 60px;
-}
-
-.ios-icon {
-    border-radius: 13px;
-    border: 1px solid var(--tb-line);
-}
+.browser-tab { display: flex; align-items: center; gap: 0.6rem; max-width: 260px; padding: 0.6rem 0.9rem; font-size: 0.85rem; background: #fff; border: 1px solid var(--tb-line); border-radius: 0.7rem 0.7rem 0 0; }
+.browser-tab-dark { color: #fff; background: #2b2f33; }
+.tab-empty { width: 16px; height: 16px; background: #b4c6ca; border-radius: 3px; }
+.icon-box { display: grid; place-items: center; min-width: 60px; min-height: 60px; }
+.icon-empty { width: 60px; height: 60px; background: #fff; border: 2px dashed #9dbabf; border-radius: 13px; }
+.small-icon { width: 32px; height: 32px; border-radius: 7px; }
+.ios-icon { border-radius: 13px; border: 1px solid var(--tb-line); }
 </style>

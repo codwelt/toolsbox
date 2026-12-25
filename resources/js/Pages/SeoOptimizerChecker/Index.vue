@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { copyText, downloadText } from '@/lib/files';
 import Segmented from '@/Components/Segmented.vue';
 import UrlAnalyzer from '@/Components/UrlAnalyzer.vue';
+import Panel from '@/Components/Panel.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -72,98 +73,67 @@ async function copy() {
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <UrlAnalyzer v-model="result" endpoint="/api/tools/seo-analyzer" action="Analizar SEO" allow-html :extra="{ keyword }">
-                <label for="seo-keyword" class="form-label fw-semibold mt-3">Palabra clave (opcional)</label>
-                <input id="seo-keyword" v-model="keyword" type="text" maxlength="100" class="form-control" placeholder="Ej.: diseño de páginas web" />
-            </UrlAnalyzer>
-
-            <div v-if="result" class="row g-4 mt-0">
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <div class="d-flex flex-wrap align-items-center gap-3">
-                                <div class="score" :class="`text-bg-${tone}`"><span class="fs-3 fw-bold">{{ result.score }}</span></div>
-                                <div class="flex-grow-1" style="min-width: 12rem"><h2 class="h5 fw-bold mb-1 text-break">{{ result.domain || 'HTML pegado' }}</h2><p class="small text-muted mb-0">{{ count('fail') }} por corregir · {{ count('warn') }} por mejorar · {{ count('ok') }} correctos</p></div>
-                                <div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-primary" @click="copy">Copiar informe</button><button type="button" class="btn btn-sm btn-outline-primary" @click="downloadText(report, `seo-${result.domain || 'pagina'}.md`, 'text/markdown')">Descargar</button></div>
-                            </div>
-                            <p class="small text-success mb-0" role="status">{{ feedback }}</p>
-                            <div class="metric-grid mt-3"><div v-for="[label, value] in metrics" :key="label" class="metric"><div class="metric-value">{{ value }}</div><div class="metric-label">{{ label }}</div></div></div>
-                            <p class="small text-muted mb-0 mt-3">El puntaje resume estas revisiones; no es una nota de Google ni predice posiciones.</p>
-                        </div>
-                    </div>
-
-                    <div v-if="pending.length" class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Empieza por aquí</h2>
-                            <ol class="mb-0 ps-3"><li v-for="check in pending.slice(0, 5)" :key="check.label" class="mb-2"><strong>{{ check.label }}.</strong> {{ check.advice }}</li></ol>
-                        </div>
-                    </div>
-
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 class="h6 fw-bold mb-0">Todas las revisiones</h2><div><Segmented v-model="filter" label="Mostrar" :options="[['all', 'Todas'], ['pending', 'Pendientes']]" /></div></div>
-                            <section v-for="[group, list] in groups" :key="group" class="mb-3">
-                                <h3 class="small fw-bold text-uppercase text-muted mb-1">{{ group }}</h3>
-                                <div v-for="check in list" :key="check.label" class="d-flex justify-content-between gap-3 border-top py-2">
-                                    <div style="min-width: 0"><div class="fw-semibold small">{{ check.label }}</div><div class="small text-muted text-break">{{ check.detail }}</div><div v-if="check.advice" class="small">{{ check.advice }}</div></div>
-                                    <span class="badge align-self-start" :class="states[check.status][1]">{{ states[check.status][0] }}</span>
-                                </div>
-                            </section>
-                            <p v-if="!groups.length" class="small text-muted mb-0">No hay nada pendiente.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Cómo se ve al compartirla</h2>
-                            <Segmented v-model="preview" label="Vista previa" :options="[['google', 'Google'], ['social', 'Redes y WhatsApp']]" />
-                            <div v-if="preview === 'google'" class="google mt-3">
-                                <div class="small text-truncate">{{ address.trail }}</div>
-                                <div class="google-title">{{ cut(result.title || 'Sin título', 60) }}</div>
-                                <div class="small google-text">{{ result.description ? cut(result.description, 155) : 'Sin meta descripción: Google elegirá un fragmento del texto.' }}</div>
-                            </div>
-                            <div v-else class="social mt-3">
-                                <img v-if="social.image && brokenImage !== social.image" :src="social.image" alt="Imagen que se mostrará al compartir" referrerpolicy="no-referrer" @error="brokenImage = social.image" />
-                                <div v-else class="social-empty small">{{ social.image ? 'No se pudo cargar la imagen de og:image' : 'Sin imagen para compartir (og:image)' }}</div>
-                                <div class="p-3"><div class="small text-muted">{{ address.host }}</div><div class="fw-bold text-break">{{ cut(social.title, 90) }}</div><div class="small text-muted">{{ cut(social.description || '', 140) }}</div></div>
-                            </div>
-                            <p class="small text-muted mb-0 mt-2">Es una aproximación: cada servicio puede cortar o cambiar el texto.</p>
-                        </div>
-                    </div>
-
-                    <div v-if="result.robots_txt" class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">¿Quién puede leer esta página?</h2>
-                            <div v-for="bot in [{ agent: 'Googlebot', label: 'Buscador de Google', allowed: result.robots_txt.allows_google }, ...result.robots_txt.ai_bots]" :key="bot.agent" class="d-flex justify-content-between small border-top py-1"><span>{{ bot.label }} <span class="text-muted">({{ bot.agent }})</span></span><strong :class="bot.allowed ? 'text-success' : 'text-danger'">{{ bot.allowed ? 'Sí' : 'No' }}</strong></div>
-                            <p class="small text-muted mb-0 mt-2">Según el robots.txt del sitio. Un cortafuegos puede bloquearlos aparte.</p>
-                        </div>
-                    </div>
-
-                    <div v-if="result.headings.length" class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Encabezados</h2>
-                            <div class="scroll small" tabindex="0" role="region" aria-label="Encabezados de la página"><div v-for="(heading, index) in result.headings" :key="index" class="text-break mb-1" :style="{ paddingLeft: `${(heading.level - 1) * 0.9}rem` }"><strong class="text-muted">H{{ heading.level }}</strong> {{ heading.text || '(vacío)' }}</div></div>
-                        </div>
-                    </div>
-                    <div v-if="result.images.samples.length" class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Imágenes sin texto alternativo</h2>
-                            <ul class="small mb-0 ps-3"><li v-for="(image, index) in result.images.samples" :key="index" class="text-break">{{ image }}</li></ul>
-                            <p v-if="result.images.without_alt > result.images.samples.length" class="small text-muted mb-0 mt-2">Y {{ result.images.without_alt - result.images.samples.length }} más.</p>
-                        </div>
-                    </div>
+    <UrlAnalyzer v-model="result" endpoint="/api/tools/seo-analyzer" action="Analizar SEO" allow-html :extra="{ keyword }" result-title="Tu puntaje" icon="graph-up" :promises="['Un puntaje de 0 a 100', 'Qué corregir primero, explicado con palabras sencillas', 'Cómo se ve tu página en Google y al compartirla', 'Si Google y las IA pueden leerla']">
+        <label for="seo-keyword" class="form-label fw-semibold mt-3">Palabra clave (opcional)</label>
+        <input id="seo-keyword" v-model="keyword" type="text" maxlength="100" class="form-control" placeholder="Ej.: diseño de páginas web" />
+        <template #summary>
+            <div class="d-flex align-items-center gap-3">
+                <div class="score" :class="`text-bg-${tone}`"><strong>{{ result.score }}</strong><span>de 100</span></div>
+                <div style="min-width: 0">
+                    <p class="fs-5 fw-bold mb-1">{{ result.score >= 85 ? 'Va muy bien' : result.score >= 60 ? 'Va bien, puede mejorar' : 'Necesita arreglos' }}</p>
+                    <p class="text-muted text-break mb-1">{{ result.domain || 'HTML pegado' }}</p>
+                    <p class="mb-0">{{ count('fail') }} por corregir · {{ count('warn') }} por mejorar · {{ count('ok') }} correctos</p>
                 </div>
             </div>
-        </div>
-    </div>
+            <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-outline-primary flex-fill" @click="copy">Copiar informe</button><button type="button" class="btn btn-outline-primary flex-fill" @click="downloadText(report, `seo-${result.domain || 'pagina'}.md`, 'text/markdown')">Descargar</button></div>
+            <p class="small text-success mb-0" role="status">{{ feedback }}</p>
+            <p class="small text-muted mb-0 mt-2">El puntaje resume estas revisiones; no es una nota de Google ni predice posiciones.</p>
+        </template>
+        <template #details>
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <Panel v-if="pending.length" title="Empieza por aquí" hint="Lo que más ayuda, en orden."><ol class="mb-0 ps-3"><li v-for="check in pending.slice(0, 5)" :key="check.label" class="mb-2"><strong>{{ check.label }}.</strong> {{ check.advice }}</li></ol></Panel>
+                    <Panel title="Todas las revisiones">
+                        <template #actions><Segmented v-model="filter" label="Mostrar" :options="[['all', 'Todas'], ['pending', 'Pendientes']]" /></template>
+                        <section v-for="[group, list] in groups" :key="group" class="mb-3">
+                                                        <h3 class="small fw-bold text-uppercase text-muted mb-1">{{ group }}</h3>
+                                                        <div v-for="check in list" :key="check.label" class="d-flex justify-content-between gap-3 border-top py-2">
+                                                            <div style="min-width: 0"><div class="fw-semibold small">{{ check.label }}</div><div class="small text-muted text-break">{{ check.detail }}</div><div v-if="check.advice" class="small">{{ check.advice }}</div></div>
+                                                            <span class="badge align-self-start" :class="states[check.status][1]">{{ states[check.status][0] }}</span>
+                                                        </div>
+                                                    </section>
+                                                    <p v-if="!groups.length" class="small text-muted mb-0">No hay nada pendiente.</p>
+                    </Panel>
+                </div>
+                <div class="col-lg-5">
+                    <Panel title="Cómo se ve al compartirla"><Segmented v-model="preview" label="Vista previa" :options="[['google', 'Google'], ['social', 'Redes y WhatsApp']]" />
+                    <div v-if="preview === 'google'" class="google mt-3">
+                        <div class="small text-truncate">{{ address.trail }}</div>
+                        <div class="google-title">{{ cut(result.title || 'Sin título', 60) }}</div>
+                        <div class="small google-text">{{ result.description ? cut(result.description, 155) : 'Sin meta descripción: Google elegirá un fragmento del texto.' }}</div>
+                    </div>
+                    <div v-else class="social mt-3">
+                        <img v-if="social.image && brokenImage !== social.image" :src="social.image" alt="Imagen que se mostrará al compartir" referrerpolicy="no-referrer" @error="brokenImage = social.image" />
+                        <div v-else class="social-empty small">{{ social.image ? 'No se pudo cargar la imagen de og:image' : 'Sin imagen para compartir (og:image)' }}</div>
+                        <div class="p-3"><div class="small text-muted">{{ address.host }}</div><div class="fw-bold text-break">{{ cut(social.title, 90) }}</div><div class="small text-muted">{{ cut(social.description || '', 140) }}</div></div>
+                    </div>
+                    <p class="small text-muted mb-0 mt-2">Es una aproximación: cada servicio puede cortar o cambiar el texto.</p></Panel>
+                    <Panel title="La página en cifras"><div class="metric-grid"><div v-for="[label, value] in metrics" :key="label" class="metric"><div class="metric-value">{{ value }}</div><div class="metric-label">{{ label }}</div></div></div></Panel>
+                    <Panel v-if="result.robots_txt" title="¿Quién puede leer esta página?"><div v-for="bot in [{ agent: 'Googlebot', label: 'Buscador de Google', allowed: result.robots_txt.allows_google }, ...result.robots_txt.ai_bots]" :key="bot.agent" class="d-flex justify-content-between small border-top py-1"><span>{{ bot.label }} <span class="text-muted">({{ bot.agent }})</span></span><strong :class="bot.allowed ? 'text-success' : 'text-danger'">{{ bot.allowed ? 'Sí' : 'No' }}</strong></div>
+                    <p class="small text-muted mb-0 mt-2">Según el robots.txt del sitio. Un cortafuegos puede bloquearlos aparte.</p></Panel>
+                    <Panel v-if="result.headings.length" title="Encabezados"><div class="scroll small" tabindex="0" role="region" aria-label="Encabezados de la página"><div v-for="(heading, index) in result.headings" :key="index" class="text-break mb-1" :style="{ paddingLeft: `${(heading.level - 1) * 0.9}rem` }"><strong class="text-muted">H{{ heading.level }}</strong> {{ heading.text || '(vacío)' }}</div></div></Panel>
+                    <Panel v-if="result.images.samples.length" title="Imágenes sin texto alternativo"><ul class="small mb-0 ps-3"><li v-for="(image, index) in result.images.samples" :key="index" class="text-break">{{ image }}</li></ul>
+                    <p v-if="result.images.without_alt > result.images.samples.length" class="small text-muted mb-0 mt-2">Y {{ result.images.without_alt - result.images.samples.length }} más.</p></Panel>
+                </div>
+            </div>
+        </template>
+    </UrlAnalyzer>
 </template>
 
 <style scoped>
-.score { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; }
+.score { display: grid; flex: none; place-content: center; width: 6.5rem; height: 6.5rem; text-align: center; border-radius: 50%; }
+.score strong { font-size: 2.4rem; line-height: 1; }
+.score span { font-size: 0.8rem; }
 .google { padding: 1rem; border: 1px solid var(--tb-line); border-radius: 0.6rem; font-family: Arial, sans-serif; }
 .google-title { color: #1a0dab; font-size: 1.2rem; line-height: 1.3; margin: 0.2rem 0; overflow-wrap: anywhere; }
 .google-text { color: #4d5156; }

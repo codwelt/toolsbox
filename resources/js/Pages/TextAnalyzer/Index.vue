@@ -3,6 +3,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { copyText, downloadText } from '@/lib/files';
 import { formatDuration, readability, textStats, topPhrases } from '@/lib/textStats';
 import { aiSigns, styleReport } from '@/lib/textStyle';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import ResultHero from '@/Components/ResultHero.vue';
+import EmptyState from '@/Components/EmptyState.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -74,82 +78,51 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <label for="analyzer-text" class="form-label fw-bold">Tu texto</label>
-                            <textarea id="analyzer-text" v-model="text" class="form-control" rows="12" placeholder="Escribe o pega tu texto aquí..."></textarea>
-                            <div class="d-flex flex-wrap gap-2 mt-3">
-                                <button type="button" class="btn btn-primary btn-sm" :disabled="!text" @click="copyText(summary).then((ok) => notify(ok ? 'Informe copiado' : 'No se pudo copiar'))">Copiar informe</button>
-                                <button type="button" class="btn btn-outline-primary btn-sm" :disabled="!text" @click="downloadText(summary, 'informe-texto.txt')">Descargar informe</button>
-                                <button type="button" class="btn btn-outline-primary btn-sm" @click="fileInput.click()">Abrir archivo</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!text" @click="text = ''">Vaciar</button>
-                                <input ref="fileInput" type="file" class="d-none" accept=".txt,.md,text/*" aria-label="Abrir archivo de texto" data-share-skip @change="openFile" />
-                                <span class="small text-success align-self-center" role="status">{{ feedback }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div v-if="report.sentences.length" class="card shadow-sm border-0 mt-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-1">Oraciones largas en el texto</h2>
-                            <p class="small text-muted mb-3"><span class="long">26 a 35 palabras</span> <span class="very-long">más de 35 palabras</span></p>
-                            <div class="tool-output" tabindex="0" role="region" aria-label="Texto con las oraciones largas marcadas"><template v-for="(item, index) in report.sentences" :key="index"><component :is="item.level === 'ok' ? 'span' : 'mark'" :class="item.level" :title="`${item.words} palabras`">{{ item.sentence }}</component>{{ ' ' }}</template></div>
-                        </div>
-                    </div>
+    <ToolGrid sample :steps="[['Pega tu texto', !!stats.words], ['Mira qué mejorar', !!stats.words]]" :ready="!!stats.words">
+        <Panel :step="1" title="Pega tu texto" hint="Lo revisamos mientras escribes, sin enviarlo a ningún lado.">
+            <template #actions>
+                <button type="button" class="btn btn-outline-primary btn-sm" @click="fileInput.click()">Abrir archivo</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!text" @click="text = ''">Vaciar</button>
+            </template>
+            <label for="analyzer-text" class="visually-hidden">Tu texto</label>
+            <textarea id="analyzer-text" v-model="text" class="form-control" rows="11" placeholder="Escribe o pega tu texto aquí..."></textarea>
+            <input ref="fileInput" type="file" class="d-none" accept=".txt,.md,text/*" aria-label="Abrir archivo de texto" data-share-skip @change="openFile" />
+        </Panel>
+        <Panel title="Mejoras sugeridas" hint="Empieza por la primera."><ul v-if="report.issues.length" class="list-unstyled small mb-0">
+                <li v-for="issue in report.issues" :key="issue.title" class="issue mb-2" :class="`issue-${issue.tone}`"><strong class="d-block text-break">{{ issue.title }}</strong><span class="text-muted">{{ issue.advice }}</span></li>
+            </ul>
+            <p v-else class="small text-muted mb-0">{{ stats.words ? 'No encontramos nada que corregir en el estilo.' : 'Aquí aparecerán las sugerencias.' }}</p>
+            <template v-if="keywords.length">
+                <h3 class="h6 fw-bold mt-3 mb-2">Palabras y frases clave</h3>
+                <div class="d-flex flex-wrap gap-1"><span v-for="item in keywords" :key="item.phrase" class="badge bg-light text-dark border">{{ item.phrase }} · {{ item.count }}</span></div>
+            </template></Panel>
+        <Panel v-if="report.sentences.length" title="Oraciones largas en el texto" hint="Divide las marcadas en dos o tres más cortas."><p class="small text-muted mb-3"><span class="long">26 a 35 palabras</span> <span class="very-long">más de 35 palabras</span></p>
+            <div class="tool-output" tabindex="0" role="region" aria-label="Texto con las oraciones largas marcadas"><template v-for="(item, index) in report.sentences" :key="index"><component :is="item.level === 'ok' ? 'span' : 'mark'" :class="item.level" :title="`${item.words} palabras`">{{ item.sentence }}</component>{{ ' ' }}</template></div></Panel>
+        <template #result>
+            <Panel :step="2" result title="¿Es fácil de leer?">
+                <template v-if="reading">
+                    <ResultHero label="Facilidad de lectura" :value="`${number(reading.score)} de 100`" :note="`${reading.label}. Nivel comparable: ${reading.audience}`" />
+                    <div class="progress my-3" style="height: 10px" aria-hidden="true"><div class="progress-bar" :class="`bg-${reading.tone}`" :style="{ width: `${reading.score}%` }"></div></div>
+                </template>
+                <EmptyState v-else icon="graph-up" title="Aquí verás la nota de tu texto" text="Escribe al menos una oración." />
+                <div class="metric-grid">
+                    <div v-for="[label, value] in metrics" :key="label" class="metric"><div class="metric-value">{{ value }}</div><div class="metric-label">{{ label }}</div></div>
                 </div>
-
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Facilidad de lectura</h2>
-                            <template v-if="reading">
-                                <div class="d-flex align-items-baseline gap-2">
-                                    <span class="display-6 fw-bold">{{ number(reading.score) }}</span><span class="text-muted">de 100</span>
-                                    <span class="badge ms-auto" :class="`text-bg-${reading.tone}`">{{ reading.label }}</span>
-                                </div>
-                                <div class="progress my-2" style="height: 8px" aria-hidden="true"><div class="progress-bar" :class="`bg-${reading.tone}`" :style="{ width: `${reading.score}%` }"></div></div>
-                                <p class="small text-muted mb-0">Nivel comparable: {{ reading.audience }}. Escala INFLESZ, pensada para español. Índice Fernández Huerta: {{ number(reading.fernandezHuerta, 1) }}.</p>
-                            </template>
-                            <p v-else class="small text-muted mb-0">Escribe al menos una oración.</p>
-                            <div class="metric-grid mt-3">
-                                <div v-for="[label, value] in metrics" :key="label" class="metric"><div class="metric-value">{{ value }}</div><div class="metric-label">{{ label }}</div></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Mejoras sugeridas</h2>
-                            <ul v-if="report.issues.length" class="list-unstyled small mb-0">
-                                <li v-for="issue in report.issues" :key="issue.title" class="issue mb-2" :class="`issue-${issue.tone}`"><strong class="d-block text-break">{{ issue.title }}</strong><span class="text-muted">{{ issue.advice }}</span></li>
-                            </ul>
-                            <p v-else class="small text-muted mb-0">{{ stats.words ? 'No encontramos nada que corregir en el estilo.' : 'Aquí aparecerán las sugerencias.' }}</p>
-                            <template v-if="keywords.length">
-                                <h3 class="h6 fw-bold mt-3 mb-2">Palabras y frases clave</h3>
-                                <div class="d-flex flex-wrap gap-1"><span v-for="item in keywords" :key="item.phrase" class="badge bg-light text-dark border">{{ item.phrase }} · {{ item.count }}</span></div>
-                            </template>
-                        </div>
-                    </div>
-
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h2 class="h6 fw-bold mb-0">¿Parece escrito con IA?</h2>
-                                <span v-if="signs.enough || signs.level === 'high'" class="badge" :class="`text-bg-${levels[signs.level][1]}`">{{ levels[signs.level][0] }}</span>
-                            </div>
-                            <ul v-if="signs.strong.length || (signs.enough && signs.weak.length)" class="small mb-2 ps-3"><li v-for="sign in [...signs.strong, ...signs.weak]" :key="sign">{{ sign }}</li></ul>
-                            <p v-else-if="!signs.enough" class="small mb-2">Hacen falta al menos 80 palabras para buscar indicios.</p>
-                            <p class="small text-muted mb-0">Son indicios, no una prueba: una persona puede escribir así y una IA puede evitarlo. No lo uses para acusar a nadie.</p>
-                        </div>
-                    </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="btn btn-primary flex-fill" :disabled="!text" @click="copyText(summary).then((ok) => notify(ok ? 'Informe copiado' : 'No se pudo copiar'))">Copiar informe</button>
+                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!text" @click="downloadText(summary, 'informe-texto.txt')">Descargar informe</button>
                 </div>
-            </div>
-        </div>
-    </div>
+                <p class="small text-success mb-0 mt-1" role="status">{{ feedback }}</p>
+                <p v-if="reading" class="small text-muted mb-0 mt-2">Escala INFLESZ, pensada para español. Índice Fernández Huerta: {{ number(reading.fernandezHuerta, 1) }}.</p>
+            </Panel>
+            <Panel title="¿Parece escrito con IA?">
+                <template #actions><span v-if="signs.enough || signs.level === 'high'" class="badge fs-6" :class="`text-bg-${levels[signs.level][1]}`">{{ levels[signs.level][0] }}</span></template>
+                <ul v-if="signs.strong.length || (signs.enough && signs.weak.length)" class="small mb-2 ps-3"><li v-for="sign in [...signs.strong, ...signs.weak]" :key="sign">{{ sign }}</li></ul>
+                                            <p v-else-if="!signs.enough" class="small mb-2">Hacen falta al menos 80 palabras para buscar indicios.</p>
+                                            <p class="small text-muted mb-0">Son indicios, no una prueba: una persona puede escribir así y una IA puede evitarlo. No lo uses para acusar a nadie.</p>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>
@@ -157,7 +130,7 @@ mark { padding: 0 0.1em; border-radius: 0.2em; }
 .long { background: #fff0c2; color: inherit; }
 .very-long { background: #ffd5d2; color: inherit; }
 p > .long, p > .very-long { padding: 0.1em 0.5em; border-radius: 0.3em; }
-.issue { padding: 0.5rem 0.75rem; border-left: 3px solid #0dcaf0; background: #f8fafa; border-radius: 0 0.4rem 0.4rem 0; }
-.issue-warning { border-color: #ffc107; }
-.issue-danger { border-color: #dc3545; }
+.issue { padding: 0.65rem 0.85rem; background: #e6f4f8; border-radius: 0.6rem; }
+.issue-warning { background: #fff3cf; }
+.issue-danger { background: #ffe1de; }
 </style>

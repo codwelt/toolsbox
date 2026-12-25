@@ -10,6 +10,8 @@ import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import ResultHero from '@/Components/ResultHero.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { isDate, latest, semesterStart, settlement, yearList, yearValues } from '@/lib/labor';
 import { formatMoney, formatNumber } from '@/lib/money';
@@ -70,10 +72,10 @@ const document = computed(() => result.value && {
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid sample wizard :steps="[['Fechas del contrato', isDate(state.start) && isDate(state.end)], ['Salario', !!state.salary], ['Lo que ya se pagó', !!(state.vacationTaken || state.bonusFrom || state.otherIncome || state.otherDeductions)], ['Mira el total', !!result]]" :ready="!!result">
         <SharedState :state="state" :omit="['worker', 'workerDocument', 'position']" />
         <div data-share-skip>
-            <Panel title="Contrato">
+            <Panel :step="1" title="¿Cuándo empezó y cuándo terminó?" hint="Las fechas del contrato y el motivo del retiro." :summary="`${longDate(state.start)} al ${longDate(state.end)}`">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Fecha de ingreso" class="col-6"><input :id="id" v-model="state.start" type="date" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="Fecha de retiro" class="col-6"><input :id="id" v-model="state.end" type="date" class="form-control" /></Field>
@@ -82,17 +84,21 @@ const document = computed(() => result.value && {
                     <Field v-if="needsTerm" v-slot="{ id }" :label="state.contract === 'fixed' ? 'Fecha en que vencía el contrato' : 'Fecha estimada de fin de la obra'" class="col-12"><input :id="id" v-model="state.termEnd" type="date" class="form-control" :min="state.end" /></Field>
                 </div>
             </Panel>
-            <Panel title="Salario">
+            <Panel :step="2" title="¿Cuánto ganaba?" hint="El último salario mensual, sin descuentos." :summary="money(state.salary || 0)">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Último salario mensual" class="col-sm-6"><NumberInput :id="id" v-model="state.salary" currency="COP" /></Field>
                     <Field v-slot="{ id }" label="Días de salario sin pagar" class="col-sm-6"><NumberInput :id="id" v-model="state.salaryDays" :max="30" /></Field>
-                    <div class="col-12"><Segmented v-model="state.kind" label="Tipo de salario" :options="[['ordinary', 'Ordinario'], ['integral', 'Integral']]" /></div>
-                    <Field v-slot="{ id }" label="Promedio mensual de comisiones" class="col-sm-6"><NumberInput :id="id" v-model="state.commissions" currency="COP" /></Field>
-                    <Field v-slot="{ id }" label="Promedio mensual de extras y dominicales" help="No entran en las vacaciones." class="col-sm-6"><NumberInput :id="id" v-model="state.overtime" currency="COP" /></Field>
                     <div class="col-12"><div class="form-check"><input id="transport" v-model="state.transport" type="checkbox" class="form-check-input" /><label for="transport" class="form-check-label">Recibía auxilio de transporte (hasta 2 salarios mínimos)</label></div></div>
                 </div>
+                <MoreOptions label="Comisiones, extras o salario integral" hint="Solo si el trabajador las recibía">
+                    <div class="row g-3">
+                        <div class="col-12"><Segmented v-model="state.kind" label="Tipo de salario" :options="[['ordinary', 'Ordinario'], ['integral', 'Integral']]" /></div>
+                        <Field v-slot="{ id }" label="Promedio mensual de comisiones" class="col-sm-6"><NumberInput :id="id" v-model="state.commissions" currency="COP" /></Field>
+                        <Field v-slot="{ id }" label="Promedio mensual de extras y dominicales" help="No entran en las vacaciones." class="col-sm-6"><NumberInput :id="id" v-model="state.overtime" currency="COP" /></Field>
+                    </div>
+                </MoreOptions>
             </Panel>
-            <Panel title="Lo que ya se pagó">
+            <Panel :step="3" optional title="¿Qué se pagó antes?" hint="Vacaciones tomadas, primas o descuentos. Si no hubo, déjalo vacío.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Días de vacaciones tomados" help="En días hábiles, durante todo el contrato." class="col-sm-6"><NumberInput :id="id" v-model="state.vacationTaken" :max="2000" /></Field>
                     <Field v-slot="{ id }" label="Prima pendiente desde" :help="state.bonusFrom ? '' : `Si queda vacío: ${longDate(from.bonus)}.`" class="col-sm-6"><input :id="id" v-model="state.bonusFrom" type="date" class="form-control" /></Field>
@@ -102,10 +108,11 @@ const document = computed(() => result.value && {
             </Panel>
         </div>
         <template #result>
-            <Panel title="Liquidación">
+            <Panel :step="4" result title="Tu liquidación">
                 <template #actions><CopyButton :text="text" /></template>
                 <p v-if="problem" class="text-danger mb-0" role="alert">{{ problem }}</p>
                 <template v-else>
+                    <ResultHero class="mb-3" label="Total a pagar" :value="money(result.total)" note="Así se calcula:" />
                     <dl class="result-list" aria-live="polite">
                         <div v-for="[label, detail, amount] in rows" :key="label"><dt>{{ label }}<span class="d-block small text-muted">{{ detail }}</span></dt><dd>{{ money(amount) }}</dd></div>
                         <div v-for="[label, amount] in deducted" :key="label"><dt>{{ label }}</dt><dd>{{ money(-amount) }}</dd></div>
@@ -118,6 +125,8 @@ const document = computed(() => result.value && {
             </Panel>
         </template>
         <template v-if="document" #below>
+            <h2 class="h4 fw-bold mb-1">¿Necesitas el documento para firmar?</h2>
+            <p class="text-muted">Completa los nombres y descárgalo en PDF o Word.</p>
             <div class="row g-4">
                 <div class="col-lg-6">
                     <BusinessProfile v-model="profile" title="Empleador" id-label="NIT o documento" />

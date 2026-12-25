@@ -4,9 +4,10 @@ import CopyButton from '@/Components/CopyButton.vue';
 import Field from '@/Components/Field.vue';
 import NumberInput from '@/Components/NumberInput.vue';
 import Panel from '@/Components/Panel.vue';
-import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import ChoiceCards from '@/Components/ChoiceCards.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { randomInt, shuffle } from '@/lib/random';
 
@@ -97,23 +98,24 @@ const text = computed(() => {
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid layout="half" sample :steps="[['Escribe los participantes', entries.length > 0], ['Elige el sorteo', !!result], ['Mira quién ganó', !!result]]" :ready="!!result">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Participantes">
-                <template #actions><strong role="status">{{ entries.length }}</strong></template>
+            <Panel :step="1" title="¿Quiénes participan?" hint="Pega la lista desde Excel, Instagram o WhatsApp.">
+                <template #actions><strong role="status">{{ entries.length }} {{ entries.length === 1 ? 'participante' : 'participantes' }}</strong></template>
                 <Field v-slot="{ id }" label="Un nombre por línea o separados por comas"><textarea :id="id" v-model="state.names" rows="9" class="form-control"></textarea></Field>
                 <p v-if="all.length !== entries.length" class="small text-muted mt-2 mb-0">Se quitaron {{ all.length - entries.length }} repetidos.</p>
                 <div class="d-flex flex-wrap gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-secondary" @click="state.names = shuffle(all).join('\n')">Mezclar</button><button type="button" class="btn btn-sm btn-outline-secondary" @click="state.names = ''">Borrar lista</button></div>
                 <div class="form-check mt-3"><input id="raffle-unique" v-model="state.unique" type="checkbox" class="form-check-input" /><label for="raffle-unique" class="form-check-label">Contar una sola vez los nombres repetidos</label></div>
-                <details class="mt-3"><summary>Sortear números</summary><div class="row g-2 mt-1 align-items-end"><Field v-slot="{ id }" label="Desde" class="col-4"><NumberInput :id="id" v-model="state.from" :max="9999999" /></Field><Field v-slot="{ id }" label="Hasta" class="col-4"><NumberInput :id="id" v-model="state.to" :max="9999999" /></Field><div class="col-4"><button type="button" class="btn btn-outline-primary w-100" @click="fillNumbers">Usar</button></div></div></details>
+                <MoreOptions label="Sortear números o poner nombre" hint="Rifas, boletas y turnos"><div class="row g-2 mt-1 align-items-end"><Field v-slot="{ id }" label="Desde" class="col-4"><NumberInput :id="id" v-model="state.from" :max="9999999" /></Field><Field v-slot="{ id }" label="Hasta" class="col-4"><NumberInput :id="id" v-model="state.to" :max="9999999" /></Field><div class="col-4"><button type="button" class="btn btn-outline-primary w-100" @click="fillNumbers">Usar</button></div></div>
+                    <Field v-slot="{ id }" label="Nombre del sorteo (opcional)" class="mt-3"><input :id="id" v-model="state.title" type="text" class="form-control" maxlength="80" /></Field>
+                </MoreOptions>
             </Panel>
         </div>
         <template #result>
-            <Panel title="Sorteo">
+            <Panel :step="2" result title="Haz el sorteo">
                 <div data-share-skip>
-                    <Segmented v-model="state.mode" label="Tipo de sorteo" :options="[['wheel', 'Ruleta'], ['list', 'Varios ganadores'], ['teams', 'Equipos']]" />
-                    <Field v-slot="{ id }" label="Nombre del sorteo (opcional)" class="mt-3"><input :id="id" v-model="state.title" type="text" class="form-control" maxlength="80" /></Field>
+                    <ChoiceCards v-model="state.mode" label="Tipo de sorteo" min="7rem" :options="[['wheel', 'Ruleta', 'Un ganador'], ['list', 'Varios ganadores', 'Con suplentes'], ['teams', 'Equipos', 'Grupos al azar']]" />
                 </div>
                 <div v-if="state.mode === 'wheel'" class="text-center mt-3">
                     <div v-if="slices.length" class="wheel" role="img" :aria-label="`Ruleta con ${entries.length} participantes`">
@@ -121,20 +123,20 @@ const text = computed(() => {
                         <svg viewBox="-102 -102 204 204" :style="{ transform: `rotate(${rotation}deg)` }" :class="{ spinning }"><g v-for="(slice, index) in slices" :key="index"><path :d="slice.path" :fill="slice.fill" stroke="#fff" stroke-width="0.6" /><text x="94" y="0" text-anchor="end" dominant-baseline="central" :font-size="labelSize" :fill="slice.ink" :transform="`rotate(${slice.middle - 90})`">{{ slice.label }}</text></g><circle r="11" fill="#fff" stroke="#14282d" stroke-width="1.5" /></svg>
                     </div>
                     <p v-else-if="entries.length > WHEEL_LIMIT" class="small text-muted">Con más de {{ WHEEL_LIMIT }} participantes no se dibuja la ruleta, pero el sorteo funciona igual.</p>
-                    <button type="button" class="btn btn-primary btn-lg mt-3" :disabled="spinning || !entries.length" @click="spin">{{ spinning ? 'Girando…' : 'Girar' }}</button>
+                    <button type="button" class="btn btn-primary btn-main mt-3" :disabled="spinning || !entries.length" @click="spin">{{ spinning ? 'Girando…' : 'Girar' }}</button>
                 </div>
                 <div v-else class="row g-3 mt-0 align-items-end" data-share-skip>
                     <template v-if="state.mode === 'list'">
                         <Field v-slot="{ id }" label="Ganadores" class="col-6"><NumberInput :id="id" v-model="state.winners" :max="1000" /></Field>
                         <Field v-slot="{ id }" label="Suplentes" class="col-6"><NumberInput :id="id" v-model="state.reserves" :max="1000" /></Field>
-                        <div class="col-12"><button type="button" class="btn btn-primary w-100" :disabled="!entries.length" @click="draw">Elegir ganadores</button></div>
+                        <div class="col-12"><button type="button" class="btn btn-primary btn-main" :disabled="!entries.length" @click="draw">Elegir ganadores</button></div>
                     </template>
                     <template v-else>
                         <Field v-slot="{ id }" label="Número de equipos" class="col-6"><NumberInput :id="id" v-model="state.teams" :max="1000" /></Field>
                         <div class="col-6"><button type="button" class="btn btn-primary w-100" :disabled="entries.length < 2" @click="makeTeams">Crear equipos</button></div>
                     </template>
                 </div>
-                <div class="outcome mt-3" aria-live="assertive">
+                <div :id="result ? 'paso-3' : null" class="outcome mt-3" aria-live="assertive">
                     <template v-if="result">
                         <template v-if="result.kind === 'winners'">
                             <p class="small text-muted mb-1">{{ result.winners.length > 1 ? 'Ganadores' : 'Ganador' }}</p>
@@ -158,7 +160,8 @@ const text = computed(() => {
 .wheel text { font-weight: 700; }
 .arrow { position: absolute; z-index: 1; top: 0; left: 50%; border: 0.8rem solid transparent; border-top: 1.5rem solid #14282d; border-bottom: 0; transform: translateX(-50%); }
 .winners { margin: 0; font-size: 1.15rem; font-weight: 700; }
-.winners.single { padding: 0; list-style: none; font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
+.outcome:not(:empty) { scroll-margin-top: 1rem; }
+.winners.single { padding: 1rem; color: #fff; text-align: center; background: var(--tb-deep); border-radius: 0.8rem; list-style: none; font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
 .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; }
 .teams > div { padding: 0.7rem; border: 1px solid var(--tb-line); border-radius: 0.6rem; }
 </style>

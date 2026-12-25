@@ -2,6 +2,8 @@
 import axios from 'axios';
 import { computed, onMounted, ref } from 'vue';
 import { copyText, downloadText } from '@/lib/files';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -118,21 +120,20 @@ onMounted(load);
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body p-3 p-md-4 text-center">
-                    <p class="text-muted mb-1">Tu dirección IP pública es</p>
+    <ToolGrid layout="half">
+        <template #top>
+            <Panel result class="mb-4" title="Tu dirección IP pública" hint="Es la que ven los sitios que visitas. Ya está lista: solo cópiala.">
+                <div class="text-center">
                     <p class="ip fw-bold mb-2" aria-live="polite">{{ info?.ip || (error ? '—' : 'Consultando…') }}</p>
                     <div class="badges d-flex flex-wrap justify-content-center gap-2 mb-3">
-                        <template v-if="info">
-                            <span class="badge text-bg-primary">{{ info.is_ipv6 ? 'IPv6' : 'IPv4' }}</span>
-                            <span class="badge" :class="kind === 'Pública' ? 'text-bg-success' : 'text-bg-warning'">{{ kind }}</span>
-                            <span v-if="countryName" class="badge bg-light text-dark border">{{ countryName }}</span>
-                        </template>
-                    </div>
-                    <div class="d-flex flex-wrap justify-content-center gap-2">
-                        <button type="button" class="btn btn-primary" :disabled="!info" @click="copy(info.ip, 'IP copiada')">Copiar IP</button>
+                                            <template v-if="info">
+                                                <span class="badge text-bg-primary">{{ info.is_ipv6 ? 'IPv6' : 'IPv4' }}</span>
+                                                <span class="badge" :class="kind === 'Pública' ? 'text-bg-success' : 'text-bg-warning'">{{ kind }}</span>
+                                                <span v-if="countryName" class="badge bg-light text-dark border">{{ countryName }}</span>
+                                            </template>
+                                        </div>
+                    <button type="button" class="btn btn-primary btn-main mx-auto" style="max-width: 22rem" :disabled="!info" @click="copy(info.ip, 'IP copiada')">Copiar IP</button>
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
                         <button type="button" class="btn btn-outline-primary" :disabled="!info" @click="copy(report, 'Informe copiado')">Copiar informe para soporte</button>
                         <button type="button" class="btn btn-outline-primary" :disabled="!info" @click="downloadText(report, 'mi-conexion.txt')">Descargar</button>
                         <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">Actualizar</button>
@@ -140,35 +141,18 @@ onMounted(load);
                     <p class="small text-success mb-0 mt-2" role="status">{{ feedback }}</p>
                     <div v-if="error" class="alert alert-danger small mb-0 mt-2" role="alert">{{ error }}</div>
                 </div>
-            </div>
-
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Detalles de la IP</h2>
-                            <dl class="rows small mb-0" style="min-height: 11.5rem">
-                                <div v-for="[label, value] in formats" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
-                                <div><dt>País aproximado</dt><dd>{{ countryName || 'No disponible' }}</dd></div>
-                            </dl>
-                            <p class="small text-muted mt-3 mb-0">Se muestra la dirección con la que tu navegador se conectó. Si tu red tiene IPv4 e IPv6, el navegador elige una; la otra no aparece aquí. El país se deduce de la IP y con una VPN será el del servidor de la VPN.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Tu navegador y dispositivo</h2>
-                            <dl class="rows small mb-0 device">
-                                <div v-for="[label, value] in device || []" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
-                                <div><dt>User-Agent</dt><dd>{{ info?.user_agent || '…' }}</dd></div>
-                            </dl>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+            </Panel>
+        </template>
+        <Panel title="Detalles de la IP" hint="Por si te los pide soporte técnico."><dl class="rows small mb-0" style="min-height: 11.5rem">
+                <div v-for="[label, value] in formats" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                <div><dt>País aproximado</dt><dd>{{ countryName || 'No disponible' }}</dd></div>
+            </dl>
+            <p class="small text-muted mt-3 mb-0">Se muestra la dirección con la que tu navegador se conectó. Si tu red tiene IPv4 e IPv6, el navegador elige una; la otra no aparece aquí. El país se deduce de la IP y con una VPN será el del servidor de la VPN.</p></Panel>
+        <template #result><Panel title="Tu navegador y dispositivo"><dl class="rows small mb-0 device">
+                <div v-for="[label, value] in device || []" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                <div><dt>User-Agent</dt><dd>{{ info?.user_agent || '…' }}</dd></div>
+            </dl></Panel></template>
+    </ToolGrid>
 </template>
 
 <style scoped>

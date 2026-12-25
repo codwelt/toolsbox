@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import { createZip, downloadBlob, formatBytes } from '@/lib/files';
 
 const props = defineProps({
@@ -10,7 +11,7 @@ const props = defineProps({
 
 const isZipping = ref(false);
 const totals = computed(() => {
-    const before = props.results.reduce((sum, item) => sum + item.originalSize, 0);
+    const before = props.results.reduce((sum, item) => sum + (item.originalSize || 0), 0);
     const after = props.results.reduce((sum, item) => sum + item.blob.size, 0);
     return { before, after, percent: before ? Math.round((1 - after / before) * 100) : 0 };
 });
@@ -32,15 +33,16 @@ async function downloadAll() {
 
 <template>
     <div v-if="results.length" aria-live="polite">
-        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-            <h3 class="h6 fw-bold mb-0">Resultado</h3>
-            <button v-if="results.length > 1" type="button" class="btn btn-sm btn-primary" :disabled="isZipping" @click="downloadAll">
-                {{ isZipping ? 'Creando ZIP...' : 'Descargar todas (ZIP)' }}
-            </button>
+        <div v-if="savings && totals.percent > 0" class="result-hero">
+            <p class="result-hero-label">Ahora {{ results.length > 1 ? 'pesan' : 'pesa' }}</p>
+            <p class="result-hero-value">{{ totals.percent }} % menos</p>
+            <p class="result-hero-note">Pasaste de {{ formatBytes(totals.before) }} a <strong>{{ formatBytes(totals.after) }}</strong>.</p>
         </div>
-        <p v-if="savings && totals.percent > 0" class="mb-2">
-            Pasaste de {{ formatBytes(totals.before) }} a <strong>{{ formatBytes(totals.after) }}</strong>: {{ totals.percent }} % menos.
-        </p>
+        <p v-else class="ready"><ToolIcon name="check2-circle" />{{ results.length === 1 ? 'Tu imagen está lista' : `Tus ${results.length} imágenes están listas` }}</p>
+        <button v-if="results.length > 1" type="button" class="btn btn-primary btn-main mb-2" :disabled="isZipping" @click="downloadAll">
+            <ToolIcon name="download" />{{ isZipping ? 'Creando ZIP...' : 'Descargar todas (ZIP)' }}
+        </button>
+        <button v-else type="button" class="btn btn-primary btn-main mb-2" @click="downloadBlob(results[0].blob, results[0].name)"><ToolIcon name="download" />Descargar imagen</button>
         <ul class="file-list list-unstyled mb-0">
             <li v-for="item in results" :key="item.id">
                 <a :href="item.preview" target="_blank" rel="noopener" :aria-label="`Ver ${item.name}`"><img :src="item.preview" alt="" width="44" height="44" /></a>
@@ -51,8 +53,12 @@ async function downloadAll() {
                         <template v-if="item.note"> · {{ item.note }}</template>
                     </span>
                 </span>
-                <button type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Descargar ${item.name}`" @click="downloadBlob(item.blob, item.name)">Descargar</button>
+                <button v-if="results.length > 1" type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Descargar ${item.name}`" @click="downloadBlob(item.blob, item.name)">Descargar</button>
             </li>
         </ul>
     </div>
 </template>
+
+<style scoped>
+.ready { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; font-size: 1.15rem; font-weight: 800; color: #0b4a35; }
+</style>

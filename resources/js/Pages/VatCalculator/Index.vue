@@ -7,6 +7,7 @@ import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import ResultHero from '@/Components/ResultHero.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { formatMoney, formatPercent, getCurrency, roundTo } from '@/lib/money';
 
@@ -58,20 +59,20 @@ const text = computed(() => rows.value.map(([label, value]) => `${label}: ${mone
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid sample :steps="[['Escribe el valor', !!state.amount], ['Retenciones', hasWithholding], ['Mira el total', !!state.amount]]" :ready="!!state.amount">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Calcula el impuesto">
+            <Panel :step="1" :title="state.mode === 'add' ? `¿A qué valor le sumas el ${country.tax}?` : `¿De qué valor quitas el ${country.tax}?`">
                 <Segmented v-model="state.mode" label="Operación" :options="[['add', `Agregar ${country.tax}`], ['remove', `Quitar ${country.tax}`]]" />
                 <div class="row g-3 mt-0">
+                    <Field v-slot="{ id }" :label="state.mode === 'add' ? `Valor sin ${country.tax}` : `Valor con ${country.tax} incluido`" class="col-12"><NumberInput :id="id" v-model="state.amount" :currency="country.currency" class="form-control-lg" /></Field>
                     <Field v-slot="{ id }" label="País" class="col-sm-6"><select :id="id" :value="state.country" class="form-select" @change="selectCountry"><option v-for="item in countries" :key="item.code" :value="item.code">{{ item.name }}</option></select></Field>
                     <Field v-slot="{ id }" :label="`Tarifa de ${country.tax}`" class="col-sm-6"><NumberInput :id="id" v-model="state.rate" percent :max="100" /></Field>
                     <div class="col-12 d-flex flex-wrap gap-2"><button v-for="rate in country.rates" :key="rate" type="button" class="btn btn-sm btn-outline-secondary" :aria-pressed="state.rate === rate" @click="state.rate = rate">{{ formatPercent(rate) }}</button></div>
-                    <Field v-slot="{ id }" :label="state.mode === 'add' ? `Valor sin ${country.tax}` : `Valor con ${country.tax} incluido`" class="col-12"><NumberInput :id="id" v-model="state.amount" :currency="country.currency" class="form-control-lg" /></Field>
                 </div>
                 <p class="small text-muted mt-3 mb-0">Las tarifas son las habituales de cada país; algunos productos tienen otra o están exentos. Puedes escribir la que corresponda.</p>
             </Panel>
-            <Panel title="Retenciones (opcional)">
+            <Panel :step="2" optional title="¿Te hacen retenciones?" hint="Si no sabes, déjalo vacío.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Retención en la fuente o renta" help="Sobre el valor sin impuesto." class="col-sm-6"><NumberInput :id="id" v-model="state.income" percent :max="100" /></Field>
                     <Field v-slot="{ id }" :label="`Retención de ${country.tax}`" help="Sobre el impuesto." class="col-sm-6"><NumberInput :id="id" v-model="state.vat" percent :max="100" /></Field>
@@ -80,9 +81,10 @@ const text = computed(() => rows.value.map(([label, value]) => `${label}: ${mone
             </Panel>
         </div>
         <template #result>
-            <Panel title="Resultado">
+            <Panel :step="3" result title="El resultado">
                 <template #actions><CopyButton :text="text" /></template>
-                <dl class="result-list" aria-live="polite"><div v-for="[label, value, strong] in rows" :key="label" :class="{ strong }"><dt>{{ label }}</dt><dd>{{ money(value) }}</dd></div></dl>
+                <ResultHero class="mb-3" :label="hasWithholding ? 'Neto a recibir' : state.mode === 'add' ? `Total con ${country.tax}` : `Valor sin ${country.tax}`" :value="money(hasWithholding ? result.net : state.mode === 'add' ? result.total : result.base)" :note="`${country.tax}: ${money(result.tax)}`" />
+                <dl class="result-list"><div v-for="[label, value, strong] in rows" :key="label" :class="{ strong }"><dt>{{ label }}</dt><dd>{{ money(value) }}</dd></div></dl>
             </Panel>
         </template>
     </ToolGrid>

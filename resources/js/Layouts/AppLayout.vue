@@ -44,6 +44,8 @@ const activeTool = computed(() => {
     return null;
 });
 
+const activeCategory = computed(() => toolCategories.value.find((category) => (category.items || []).some(isToolActive))?.key || '');
+
 const allTools = computed(() => {
     return toolCategories.value.flatMap((category) =>
         (category.items || []).map((tool) => ({
@@ -136,9 +138,12 @@ const getFieldKey = (field, index) => {
     return `${type}:${field.getAttribute('name') || 'field'}:${index}`;
 };
 
-const getFieldKeys = (field, index) => {
+const getFieldKeys = (field, index, values) => {
     const key = getFieldKey(field, index);
-    return key.split(':').length === 2 ? [key, `${key}:${index}`] : [key];
+    // data-share-legacy: comienzo de la clave que tenía el campo en los enlaces antiguos.
+    const legacy = field.getAttribute('data-share-legacy');
+    const previous = legacy ? Object.keys(values).filter((name) => name.startsWith(legacy)).slice(0, 1) : [];
+    return [key, ...(key.split(':').length === 2 ? [`${key}:${index}`] : []), ...previous];
 };
 
 const encodeSharePayload = (payload) => {
@@ -245,7 +250,7 @@ const applySharedReportState = async (encodedPayload) => {
         await nextTick();
         const before = applied.size;
         getShareableFields().forEach((field, index) => {
-            const key = getFieldKeys(field, index).find((candidate) => candidate in parsed.values);
+            const key = getFieldKeys(field, index, parsed.values).find((candidate) => candidate in parsed.values);
             if (key && !applied.has(key)) {
                 applied.add(key);
                 applyFieldValue(field, parsed.values[key]);
@@ -465,6 +470,7 @@ const submitFeedback = async () => {
             <ToolHero
                 v-if="page.props.toolContent"
                 :tool="page.props.toolContent"
+                :category="activeCategory"
                 :share-message="shareMessage"
                 :share-failed="shareStatus === 'error'"
                 :sharing="shareSubmitting"

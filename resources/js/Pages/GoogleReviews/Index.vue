@@ -7,6 +7,8 @@ import Panel from '@/Components/Panel.vue';
 import QrBlock from '@/Components/QrBlock.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import EmptyState from '@/Components/EmptyState.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { downloadBlob } from '@/lib/files';
 import { reviewLink } from '@/lib/marketing';
@@ -49,36 +51,41 @@ async function download(kind) {
         error.value = 'No se pudo crear el archivo. Inténtalo de nuevo.';
     }
 }
+
+const used = ref(false);
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid :steps="[['Pega tu enlace', !!link], ['Personaliza el cartel', !!state.business.trim()], ['Descarga y comparte', used]]" :ready="used" example-label="Ver un ejemplo" @example="() => Object.assign(state, { source: 'https://g.page/r/ejemplo123/review', business: 'Café La Montaña' })">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Tu negocio en Google">
+            <Panel :step="1" title="Tu negocio en Google" hint="Pega el enlace y nosotros hacemos el resto.">
                 <Field v-slot="{ id }" label="Enlace de reseñas, dirección de Google Maps o Place ID"><textarea :id="id" v-model="state.source" rows="3" class="form-control" placeholder="https://g.page/r/…/review" autocapitalize="none" spellcheck="false"></textarea></Field>
                 <p v-if="review.error" class="small text-danger mt-2 mb-0" role="alert">{{ review.error }}</p>
-                <details class="small mt-3"><summary>¿Dónde encuentro mi enlace?</summary>
+                <details class="mt-3"><summary>¿Dónde encuentro mi enlace?</summary>
                     <ol class="mt-2 mb-0"><li>Con la cuenta que administra el negocio, busca su nombre en Google y elige «Pedir reseñas». Copia el enlace que aparece.</li><li>Si no lo administras, abre la ficha en Google Maps desde un computador y copia la dirección completa del navegador.</li></ol>
                 </details>
             </Panel>
-            <Panel title="Cartel para tu local">
+            <Panel :step="2" optional title="Cartel para tu local" hint="Imprímelo y ponlo en la caja o en las mesas.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Nombre del negocio" class="col-sm-6"><input :id="id" v-model="state.business" type="text" class="form-control" maxlength="60" /></Field>
                     <Field v-slot="{ id }" label="Tamaño" class="col-sm-6"><select :id="id" v-model="state.size" class="form-select"><option v-for="(item, key) in paperSizes" :key="key" :value="key">{{ item.label }}</option></select></Field>
-                    <Field v-slot="{ id }" label="Título" class="col-12"><input :id="id" v-model="state.headline" type="text" class="form-control" maxlength="60" /></Field>
-                    <Field v-slot="{ id }" label="Instrucción" class="col-12"><input :id="id" v-model="state.text" type="text" class="form-control" maxlength="90" /></Field>
-                    <Field v-slot="{ id }" label="Color" class="col-6"><input :id="id" v-model="state.accent" type="color" class="form-control form-control-color w-100" /></Field>
-                    <div class="col-6 d-flex align-items-end"><div class="form-check"><input id="review-stars" v-model="state.stars" type="checkbox" class="form-check-input" /><label for="review-stars" class="form-check-label">Mostrar estrellas</label></div></div>
                     <LogoField v-model="logo" class="col-12" />
                 </div>
+                <MoreOptions label="Textos y color del cartel" hint="Ya vienen listos para usar">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Título" class="col-12"><input :id="id" v-model="state.headline" type="text" class="form-control" maxlength="60" /></Field>
+                        <Field v-slot="{ id }" label="Instrucción" class="col-12"><input :id="id" v-model="state.text" type="text" class="form-control" maxlength="90" /></Field>
+                        <Field v-slot="{ id }" label="Color" class="col-6"><input :id="id" v-model="state.accent" type="color" class="form-control form-control-color w-100" /></Field>
+                        <div class="col-6 d-flex align-items-end"><div class="form-check"><input id="review-stars" v-model="state.stars" type="checkbox" class="form-check-input" /><label for="review-stars" class="form-check-label">Mostrar estrellas</label></div></div>
+                    </div>
+                </MoreOptions>
             </Panel>
         </div>
         <template #result>
-            <Panel title="Enlace y QR">
-                <template #actions><CopyButton :text="link" label="Copiar enlace" /></template>
-                <template v-if="link"><p class="tool-output small mb-2">{{ link }}</p><a :href="link" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary mb-3">Probar enlace</a><QrBlock :content="link" file-name="qr-resenas-google" label="Código QR para dejar una reseña" /></template>
-                <p v-else class="text-muted mb-0">Pega el dato de tu negocio para crear el enlace, el QR y el cartel.</p>
+            <Panel :step="3" result title="Descarga y comparte">
+                <template v-if="link"><p class="tool-output small mb-2">{{ link }}</p><CopyButton main :text="link" label="Copiar enlace" @copied="used = true" /><a :href="link" target="_blank" rel="noopener" class="btn btn-outline-primary w-100 mt-2 mb-3">Probar enlace</a><QrBlock :content="link" file-name="qr-resenas-google" label="Código QR para dejar una reseña" /></template>
+                <EmptyState v-else icon="qr-code" title="Aquí tendrás tu enlace y tu QR" text="Pega el dato de tu negocio para crear el enlace, el QR y el cartel." />
             </Panel>
             <Panel v-if="link" title="Mensaje para pedir la reseña">
                 <template #actions><CopyButton :text="message" /></template>
@@ -89,7 +96,7 @@ async function download(kind) {
             </Panel>
             <Panel v-if="poster" title="Vista previa del cartel">
                 <div class="poster" role="img" aria-label="Cartel con código QR para dejar una reseña" v-html="poster"></div>
-                <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-primary" @click="download('pdf')">Descargar PDF</button><button type="button" class="btn btn-outline-primary" @click="download('png')">Descargar PNG</button></div>
+                <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-primary flex-fill" @click="download('pdf').then(() => (used = true))">Descargar PDF</button><button type="button" class="btn btn-outline-primary flex-fill" @click="download('png').then(() => (used = true))">Descargar PNG</button></div>
                 <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
             </Panel>
         </template>

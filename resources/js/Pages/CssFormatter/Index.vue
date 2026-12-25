@@ -30,7 +30,5 @@ async function process(text, { mode: current, indent }) {
 </script>
 
 <template>
-    <div class="tool-page">
-        <CodeWorkbench v-model="input" v-model:mode="mode" input-title="CSS de entrada" output-title="Resultado" placeholder="Pega tu CSS, SCSS o LESS aquí..." accept=".css,.scss,.less,.txt,text/css" file-name="css-formateado" language="css" mime="text/css" :modes="[['format', 'Formatear'], ['minify', 'Minificar']]" :process="process" history-key="cssFormatterHistory" />
-    </div>
+    <CodeWorkbench v-model="input" kind="CSS" v-model:mode="mode" input-title="CSS de entrada" output-title="Resultado" placeholder="Pega tu CSS, SCSS o LESS aquí..." accept=".css,.scss,.less,.txt,text/css" file-name="css-formateado" language="css" mime="text/css" :modes="[['format', 'Formatear'], ['minify', 'Minificar']]" :process="process" history-key="cssFormatterHistory" />
 </template>

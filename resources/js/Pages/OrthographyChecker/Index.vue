@@ -4,6 +4,9 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { copyText, downloadText } from '@/lib/files';
 import { serverErrorMessage } from '@/lib/httpError';
 import Segmented from '@/Components/Segmented.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import EmptyState from '@/Components/EmptyState.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -155,104 +158,94 @@ onMounted(() => {
         // Diccionario vacío.
     }
 });
+
+const used = ref(false);
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <div class="row g-3 align-items-end mb-3">
-                                <div class="col-sm-6"><Segmented v-model="source" label="Origen del texto" :options="[['text', 'Texto'], ['url', 'Página web']]" /></div>
-                                <div class="col-sm-6">
-                                    <label for="spell-language" class="form-label small mb-1">Idioma</label>
-                                    <select id="spell-language" v-model="language" class="form-select form-select-sm"><option v-for="[value, label] in languages" :key="value" :value="value">{{ label }}</option></select>
-                                </div>
-                            </div>
-
-                            <div v-if="source === 'url'" class="mb-3">
-                                <label for="spell-url" class="form-label fw-semibold">Dirección de la página</label>
-                                <input id="spell-url" v-model="url" type="url" class="form-control" placeholder="https://tusitio.com/pagina" @keydown.enter="analyze" />
-                            </div>
-                            <div v-show="source === 'text' || checkedText !== null">
-                                <label for="spell-text" class="form-label fw-semibold">Texto</label>
-                                <textarea id="spell-text" v-model="text" class="form-control" rows="10" :lang="language === 'auto' ? undefined : language" spellcheck="false" placeholder="Escribe o pega tu texto aquí..."></textarea>
-                                <div class="d-flex justify-content-between small mt-1">
-                                    <span class="text-muted">Se revisan los primeros {{ MAX.toLocaleString('es') }} caracteres.</span>
-                                    <span :class="text.length > MAX ? 'text-danger fw-semibold' : 'text-muted'">{{ text.length.toLocaleString('es') }}</span>
-                                </div>
-                            </div>
-                            <div class="form-check my-3">
-                                <input id="spell-picky" v-model="picky" class="form-check-input" type="checkbox" />
-                                <label for="spell-picky" class="form-check-label small">Incluir también sugerencias de estilo</label>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2">
-                                <button type="button" class="btn btn-primary" :disabled="loading" data-share-auto-run="true" @click="analyze">
-                                    <span v-if="loading" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ loading ? 'Revisando…' : 'Revisar' }}
-                                </button>
-                                <button type="button" class="btn btn-outline-primary" :disabled="!text" @click="copyText(text).then((ok) => notify(ok ? 'Texto copiado' : 'No se pudo copiar'))">Copiar texto</button>
-                                <button type="button" class="btn btn-outline-primary" :disabled="!text" @click="downloadText(text, 'texto-corregido.txt')">Descargar</button>
-                                <button type="button" class="btn btn-outline-secondary" :disabled="!history.length" @click="undo">Deshacer</button>
-                            </div>
-                            <p class="small text-success mb-0 mt-2" role="status">{{ feedback }}</p>
-                            <div v-if="error" class="alert alert-danger small mb-0 mt-2" role="alert">{{ error }}</div>
-                            <p class="small text-muted mb-0 mt-2">El texto se envía al servicio público de LanguageTool para revisarlo. No pegues contraseñas ni datos confidenciales.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Revisión</h2>
-                            <p v-if="checkedText === null" class="small text-muted mb-0">Pulsa «Revisar» para ver los errores marcados en el texto.</p>
-                            <p v-else-if="stale" class="small mb-0">Cambiaste el texto. Pulsa «Revisar» para actualizar los avisos.</p>
-                            <template v-else>
-                                <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-                                    <span class="badge" :class="visible.length ? 'text-bg-warning' : 'text-bg-success'">{{ visible.length ? `${visible.length} ${visible.length === 1 ? 'aviso' : 'avisos'}` : 'Sin errores' }}</span>
-                                    <span v-for="[label, total] in groups" :key="label" class="badge bg-light text-dark border">{{ label }}: {{ total }}</span>
-                                    <span v-if="language === 'auto'" class="small text-muted">Idioma: {{ info.language }}</span>
-                                </div>
-                                <button v-if="fixable.length" type="button" class="btn btn-sm btn-outline-primary mb-3" @click="applyAll">Corregir {{ fixable.length }} {{ fixable.length === 1 ? 'falta' : 'faltas' }} de ortografía</button>
-                                <div class="tool-output marked mb-3" tabindex="0" role="region" aria-label="Texto revisado"><template v-for="(segment, index) in segments" :key="index"><button v-if="segment.match" type="button" class="mark-button" :class="[tone(segment.match), { active: selected === segment.match.key }]" :aria-label="`${segment.text.trim() || 'Espacio'}: ver sugerencias`" @click="show(segment.match)">{{ segment.text }}</button><template v-else>{{ segment.text }}</template></template></div>
-                                <p v-if="info.truncated" class="alert alert-warning small">El texto supera {{ MAX.toLocaleString('es') }} caracteres: solo se revisó el principio. Divide el resto para revisarlo.</p>
-                                <ul class="list-unstyled mb-0 match-list">
-                                    <li v-for="match in visible" :id="`match-${match.key}`" :key="match.key" class="match" :class="[tone(match), { active: selected === match.key }]">
-                                        <div class="small"><strong>{{ match.word.trim() || '(espacio)' }}</strong> <span class="text-muted">· {{ match.issue_type_label }}</span></div>
-                                        <div class="small text-muted mb-2">{{ match.message }}</div>
-                                        <div class="d-flex flex-wrap gap-1">
-                                            <button v-for="replacement in match.replacements.slice(0, 5)" :key="replacement" type="button" class="btn btn-sm btn-success py-0" @click="apply(match, replacement)">{{ replacement.trim() || '(quitar)' }}</button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary py-0" @click="ignore(match)">Ignorar</button>
-                                            <button v-if="match.issue_type === 'misspelling'" type="button" class="btn btn-sm btn-outline-secondary py-0" @click="learn(match)">Añadir al diccionario</button>
+    <ToolGrid layout="half" sample :steps="[['Pega tu texto', checkedText !== null], ['Corrige con un toque', checkedText !== null && !visible.length], ['Copia el texto', used]]" :ready="checkedText !== null">
+        <Panel :step="1" title="Pega tu texto" hint="O escribe la dirección de una página pública.">
+            <Segmented v-model="source" label="Origen del texto" :options="[['text', 'Texto'], ['url', 'Página web']]" />
+            <div v-if="source === 'url'" class="mt-3">
+                                            <label for="spell-url" class="form-label fw-semibold">Dirección de la página</label>
+                                            <input id="spell-url" v-model="url" type="url" class="form-control" placeholder="https://tusitio.com/pagina" @keydown.enter="analyze" />
                                         </div>
-                                    </li>
-                                </ul>
-                            </template>
-                            <details v-if="dictionary.length" class="small mt-3">
-                                <summary>Mi diccionario ({{ dictionary.length }})</summary>
-                                <div class="d-flex flex-wrap gap-1 mt-2"><button v-for="word in dictionary" :key="word" type="button" class="btn btn-sm btn-light border py-0" :aria-label="`Quitar ${word} del diccionario`" @click="forget(word)">{{ word }} ×</button></div>
-                            </details>
-                        </div>
-                    </div>
+            <div class="mt-3" v-show="source === 'text' || checkedText !== null">
+                                            <label for="spell-text" class="form-label fw-semibold">Texto</label>
+                                            <textarea id="spell-text" v-model="text" class="form-control" rows="10" :lang="language === 'auto' ? undefined : language" spellcheck="false" placeholder="Escribe o pega tu texto aquí..."></textarea>
+                                            <div class="d-flex justify-content-between small mt-1">
+                                                <span class="text-muted">Se revisan los primeros {{ MAX.toLocaleString('es') }} caracteres.</span>
+                                                <span :class="text.length > MAX ? 'text-danger fw-semibold' : 'text-muted'">{{ text.length.toLocaleString('es') }}</span>
+                                            </div>
+                                        </div>
+            <div class="row g-3 align-items-end mt-0">
+                <div class="col-sm-6">
+                    <label for="spell-language" class="form-label fw-semibold">Idioma</label>
+                    <select id="spell-language" v-model="language" class="form-select"><option v-for="[value, label] in languages" :key="value" :value="value">{{ label }}</option></select>
                 </div>
+                <div class="col-sm-6"><div class="form-check mb-2">
+                    <input id="spell-picky" v-model="picky" class="form-check-input" type="checkbox" />
+                    <label for="spell-picky" class="form-check-label">Incluir también sugerencias de estilo</label>
+                </div></div>
             </div>
-        </div>
-    </div>
+            <button type="button" class="btn btn-primary btn-main mt-3" :disabled="loading" data-share-auto-run="true" @click="analyze">
+                <span v-if="loading" class="spinner-border spinner-border-sm" aria-hidden="true"></span>{{ loading ? 'Revisando…' : 'Revisar' }}
+            </button>
+            <div v-if="error" class="alert alert-danger small mb-0 mt-3" role="alert">{{ error }}</div>
+            <p class="small text-muted mb-0 mt-3">El texto se envía al servicio público de LanguageTool para revisarlo. No pegues contraseñas ni datos confidenciales.</p>
+        </Panel>
+        <template #result>
+            <Panel :step="2" result title="Corrige con un toque">
+                <EmptyState v-if="checkedText === null" icon="spellcheck" title="Aquí verás los errores marcados" text="Pulsa «Revisar» y elige la corrección que prefieras." />
+                <p v-else-if="stale" class="mb-0">Cambiaste el texto. Pulsa «Revisar» para actualizar los avisos.</p>
+                <template v-else>
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                                                        <span class="badge" :class="visible.length ? 'text-bg-warning' : 'text-bg-success'">{{ visible.length ? `${visible.length} ${visible.length === 1 ? 'aviso' : 'avisos'}` : 'Sin errores' }}</span>
+                                                        <span v-for="[label, total] in groups" :key="label" class="badge bg-light text-dark border">{{ label }}: {{ total }}</span>
+                                                        <span v-if="language === 'auto'" class="small text-muted">Idioma: {{ info.language }}</span>
+                                                    </div>
+                                                    <button v-if="fixable.length" type="button" class="btn btn-primary btn-main mb-3" @click="applyAll">Corregir {{ fixable.length }} {{ fixable.length === 1 ? 'falta' : 'faltas' }} de ortografía</button>
+                                                    <div class="tool-output marked mb-3" tabindex="0" role="region" aria-label="Texto revisado"><template v-for="(segment, index) in segments" :key="index"><button v-if="segment.match" type="button" class="mark-button" :class="[tone(segment.match), { active: selected === segment.match.key }]" :aria-label="`${segment.text.trim() || 'Espacio'}: ver sugerencias`" @click="show(segment.match)">{{ segment.text }}</button><template v-else>{{ segment.text }}</template></template></div>
+                                                    <p v-if="info.truncated" class="alert alert-warning small">El texto supera {{ MAX.toLocaleString('es') }} caracteres: solo se revisó el principio. Divide el resto para revisarlo.</p>
+                                                    <ul class="list-unstyled mb-0 match-list">
+                                                        <li v-for="match in visible" :id="`match-${match.key}`" :key="match.key" class="match" :class="[tone(match), { active: selected === match.key }]">
+                                                            <div class="small"><strong>{{ match.word.trim() || '(espacio)' }}</strong> <span class="text-muted">· {{ match.issue_type_label }}</span></div>
+                                                            <div class="small text-muted mb-2">{{ match.message }}</div>
+                                                            <div class="d-flex flex-wrap gap-1">
+                                                                <button v-for="replacement in match.replacements.slice(0, 5)" :key="replacement" type="button" class="btn btn-sm btn-success" @click="apply(match, replacement)">{{ replacement.trim() || '(quitar)' }}</button>
+                                                                <button type="button" class="btn btn-sm btn-outline-secondary" @click="ignore(match)">Ignorar</button>
+                                                                <button v-if="match.issue_type === 'misspelling'" type="button" class="btn btn-sm btn-outline-secondary" @click="learn(match)">Añadir al diccionario</button>
+                                                            </div>
+                                                        </li>
+                                                    </ul>
+                </template>
+                <details v-if="dictionary.length" class="small mt-3">
+                                                <summary>Mi diccionario ({{ dictionary.length }})</summary>
+                                                <div class="d-flex flex-wrap gap-1 mt-2"><button v-for="word in dictionary" :key="word" type="button" class="btn btn-sm btn-light border py-0" :aria-label="`Quitar ${word} del diccionario`" @click="forget(word)">{{ word }} ×</button></div>
+                                            </details>
+            </Panel>
+            <Panel :step="3" title="Copia el texto corregido">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary flex-fill" :disabled="!text" @click="copyText(text).then((ok) => notify(ok ? 'Texto copiado' : 'No se pudo copiar')), (used = true)">Copiar texto</button>
+                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!text" @click="downloadText(text, 'texto-corregido.txt'), (used = true)">Descargar</button>
+                    <button type="button" class="btn btn-outline-secondary flex-fill" :disabled="!history.length" @click="undo">Deshacer</button>
+                </div>
+                <p class="small text-success mb-0 mt-2" role="status">{{ feedback }}</p>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>
 .marked { max-height: 16rem; }
 .mark-button { display: inline; padding: 0; border: 0; border-bottom: 2px solid; background: none; color: inherit; font: inherit; text-align: inherit; white-space: pre-wrap; }
 .mark-button.active { background: #fff3cd; }
-.spelling { border-color: #dc3545; }
-.grammar { border-color: #b36b00; }
-.style { border-color: #0d6efd; }
+.mark-button.spelling { border-color: #dc3545; }
+.mark-button.grammar { border-color: #b36b00; }
+.mark-button.style { border-color: #0d6efd; }
 .match-list { max-height: 26rem; overflow: auto; }
-.match { padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; border-left: 3px solid; background: #f8fafa; border-radius: 0 0.4rem 0.4rem 0; }
-.match.spelling { border-color: #dc3545; }
-.match.grammar { border-color: #b36b00; }
-.match.style { border-color: #0d6efd; }
-.match.active { background: #fff3cd; }
+.match { padding: 0.75rem 0.9rem; margin-bottom: 0.5rem; background: #e8f0fd; border-radius: 0.6rem; }
+.match.spelling { background: #ffe9e7; }
+.match.grammar { background: #fff3cf; }
+.match.active { outline: 2px solid var(--bs-primary); outline-offset: -2px; }
 </style>

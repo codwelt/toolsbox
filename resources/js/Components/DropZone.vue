@@ -49,8 +49,9 @@ onBeforeUnmount(() => props.paste && window.removeEventListener('paste', onPaste
         @drop.prevent="onDrop"
     >
         <span class="drop-zone-icon"><ToolIcon name="cloud-arrow-up" /></span>
-        <span class="fw-semibold">{{ title }}</span>
+        <span class="drop-zone-title">{{ title }}</span>
         <span v-if="hint" class="small text-muted">{{ hint }}</span>
+        <span v-if="!compact" class="btn btn-primary drop-zone-button" aria-hidden="true">{{ multiple ? 'Elegir archivos' : 'Elegir archivo' }}</span>
         <input type="file" class="visually-hidden" :accept="accept" :multiple="multiple" @change="onChange" />
     </label>
 </template>

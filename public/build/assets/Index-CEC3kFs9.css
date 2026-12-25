@@ -1,0 +1,1 @@
+.numbers[data-v-c3d04abb] :is(th,td):not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}

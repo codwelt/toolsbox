@@ -7,6 +7,8 @@ import NumberInput from '@/Components/NumberInput.vue';
 import Panel from '@/Components/Panel.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import ResultHero from '@/Components/ResultHero.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { formatMoney, formatNumber, formatPercent, getCurrency } from '@/lib/money';
 import { newId } from '@/lib/saved';
@@ -66,20 +68,24 @@ const table = computed(() => (chart.value ? [0, 0.5, 1, 1.5, 2].map((factor) => 
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid sample :steps="[['Precio y costo', !!state.price], ['Gastos del mes', result.fixed > 0], ['Mira cuánto vender', result.possible]]" :ready="result.possible">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Lo que vendes">
+            <Panel :step="1" title="¿A cuánto vendes y cuánto te cuesta?" hint="Piensa en una sola unidad de tu producto.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Precio de venta por unidad" help="Sin IVA." class="col-sm-6"><NumberInput :id="id" v-model="state.price" :currency="state.currency" /></Field>
                     <Field v-slot="{ id }" label="Costo variable por unidad" help="Producto, empaque, comisión, envío." class="col-sm-6"><NumberInput :id="id" v-model="state.variable" :currency="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Moneda" class="col-sm-6"><CurrencySelect :id="id" v-model="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Días de trabajo al mes" class="col-sm-6"><NumberInput :id="id" v-model="state.days" :max="31" /></Field>
-                    <Field v-slot="{ id }" label="Ganancia que buscas al mes (opcional)" class="col-sm-6"><NumberInput :id="id" v-model="state.goal" :currency="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Unidades que vendes hoy (opcional)" class="col-sm-6"><NumberInput :id="id" v-model="state.sales" /></Field>
                 </div>
+                <MoreOptions label="Meta, ventas actuales y moneda" hint="Para saber cuánto te falta">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Moneda" class="col-sm-6"><CurrencySelect :id="id" v-model="state.currency" /></Field>
+                        <Field v-slot="{ id }" label="Días de trabajo al mes" class="col-sm-6"><NumberInput :id="id" v-model="state.days" :max="31" /></Field>
+                        <Field v-slot="{ id }" label="Ganancia que buscas al mes (opcional)" class="col-sm-6"><NumberInput :id="id" v-model="state.goal" :currency="state.currency" /></Field>
+                        <Field v-slot="{ id }" label="Unidades que vendes hoy (opcional)" class="col-sm-6"><NumberInput :id="id" v-model="state.sales" /></Field>
+                    </div>
+                </MoreOptions>
             </Panel>
-            <Panel title="Costos fijos del mes">
+            <Panel :step="2" title="¿Qué pagas cada mes, vendas o no?" hint="Arriendo, sueldos, servicios, internet…">
                 <ul class="list-unstyled mb-0">
                     <li v-for="(item, index) in state.costs" :key="item.id" class="cost">
                         <input v-model="item.name" type="text" class="form-control" :aria-label="`Nombre del costo ${index + 1}`" placeholder="Nombre" />
@@ -91,15 +97,16 @@ const table = computed(() => (chart.value ? [0, 0.5, 1, 1.5, 2].map((factor) => 
             </Panel>
         </div>
         <template #result>
-            <Panel title="Tu punto de equilibrio">
+            <Panel :step="3" result title="Tu punto de equilibrio">
                 <template #actions><CopyButton :text="text" /></template>
-                <dl v-if="result.possible" class="result-list" aria-live="polite"><div v-for="[label, value, strong] in rows" :key="label" :class="{ strong }"><dt>{{ label }}</dt><dd>{{ value }}</dd></div></dl>
+                <ResultHero v-if="result.possible" class="mb-3" label="Para no perder, vende al mes" :value="`${units(result.count)} unidades`" :note="`Son ${money(result.revenue)} en ventas`" />
+                <dl v-if="result.possible" class="result-list"><div v-for="[label, value, strong] in rows" :key="label" :class="{ strong }"><dt>{{ label }}</dt><dd>{{ value }}</dd></div></dl>
                 <p v-else-if="result.margin <= 0" class="text-danger mb-0" role="alert">El precio no alcanza a cubrir el costo de cada unidad: vender más aumenta la pérdida. Sube el precio o reduce el costo.</p>
                 <p v-else class="text-muted mb-0">Agrega al menos un costo fijo para calcularlo.</p>
             </Panel>
         </template>
         <template v-if="chart" #below>
-            <Panel title="Ingresos y costos según lo que vendas">
+            <Panel title="Ingresos y costos según lo que vendas" hint="Donde se cruzan las líneas empiezas a ganar.">
                 <div class="legend small"><span><i class="income"></i>Ingresos</span><span><i class="costs"></i>Costos totales</span></div>
                 <div class="chart" @pointermove="onMove" @pointerleave="hover = null">
                     <svg :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="`Los ingresos igualan a los costos al vender ${units(chart.count)} unidades. La tabla siguiente muestra los valores.`">

@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { formatBytes } from './files';
 import { isHeic, isImageFile } from './images';
 
@@ -7,8 +7,9 @@ let nextId = 0;
 /**
  * Lista de imágenes, progreso y resultados compartidos por las herramientas que trabajan por lotes.
  * convert(item) devuelve { name, blob, width?, height?, note? }.
+ * options: refs de los ajustes. Al cambiar uno, el resultado anterior deja de valer y se retira.
  */
-export function useImageBatch(convert) {
+export function useImageBatch(convert, options = []) {
     const files = ref([]);
     const results = ref([]);
     const isProcessing = ref(false);
@@ -84,6 +85,7 @@ export function useImageBatch(convert) {
         isProcessing.value = false;
     }
 
+    watch([() => files.value.length, ...options], () => isProcessing.value || clearResults());
     onBeforeUnmount(() => [...files.value, ...results.value].forEach(release));
 
     return { files, results, isProcessing, progress, error, add, remove, clear, clearResults, run };

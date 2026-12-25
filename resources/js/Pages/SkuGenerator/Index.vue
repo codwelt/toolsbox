@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import CopyButton from '@/Components/CopyButton.vue';
 import Field from '@/Components/Field.vue';
@@ -35,13 +35,15 @@ const repeated = computed(() => {
 });
 const text = computed(() => list.value.map((item) => item.sku).join('\n'));
 const csv = () => downloadText(`\ufeffSKU;Producto\n${list.value.map((item) => `${item.sku};"${item.name.replace(/"/g, '""')}"`).join('\n')}`, 'sku.csv', 'text/csv');
+
+const used = ref(false);
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid sample :steps="[['Tus productos', state.products.some((item) => item.name.trim())], ['Sus variantes', state.attributes.some((item) => item.values.trim())], ['Formato', true], ['Descarga la lista', used]]" :ready="used">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Productos">
+            <Panel :step="1" title="¿Qué productos vendes?" hint="El código propio es opcional: si lo dejas vacío, lo creamos.">
                 <ul class="list-unstyled mb-0"><li v-for="(item, index) in state.products" :key="item.id" class="line">
                     <Field v-slot="{ id }" :label="`Producto ${index + 1}`"><input :id="id" v-model="item.name" type="text" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="Código propio"><input :id="id" v-model="item.code" type="text" class="form-control" :placeholder="skuCode(item.name, state.length)" maxlength="12" /></Field>
@@ -49,7 +51,7 @@ const csv = () => downloadText(`\ufeffSKU;Producto\n${list.value.map((item) => `
                 </li></ul>
                 <button type="button" class="btn btn-sm btn-outline-primary mt-2" @click="state.products.push({ id: newId(), name: '', code: '' })">Agregar producto</button>
             </Panel>
-            <Panel title="Variantes">
+            <Panel :step="2" optional title="¿En qué cambian?" hint="Color, talla, tamaño… Hacemos todas las combinaciones.">
                 <ul class="list-unstyled mb-0"><li v-for="(item, index) in state.attributes" :key="item.id" class="line variant">
                     <Field v-slot="{ id }" label="Característica"><input :id="id" v-model="item.name" type="text" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="Opciones, separadas por comas"><input :id="id" v-model="item.values" type="text" class="form-control" /></Field>
@@ -57,7 +59,7 @@ const csv = () => downloadText(`\ufeffSKU;Producto\n${list.value.map((item) => `
                 </li></ul>
                 <button v-if="state.attributes.length < 5" type="button" class="btn btn-sm btn-outline-primary mt-2" @click="state.attributes.push({ id: newId(), name: '', values: '' })">Agregar característica</button>
             </Panel>
-            <Panel title="Formato">
+            <Panel :step="3" optional title="Formato del código" hint="Así ya funciona bien.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Letras por parte" class="col-6"><select :id="id" v-model="state.length" class="form-select"><option v-for="size in [2, 3, 4, 5]" :key="size" :value="size">{{ size }}</option></select></Field>
                     <Field v-slot="{ id }" label="Separador" class="col-6"><select :id="id" v-model="state.separator" class="form-select"><option value="-">Guion (-)</option><option value=".">Punto (.)</option><option value="_">Guion bajo (_)</option><option value="">Ninguno</option></select></Field>
@@ -67,13 +69,13 @@ const csv = () => downloadText(`\ufeffSKU;Producto\n${list.value.map((item) => `
             </Panel>
         </div>
         <template #result>
-            <Panel :title="`${list.length} SKU`">
-                <template #actions><CopyButton :text="text" label="Copiar lista" /></template>
+            <Panel :step="4" result :title="`${list.length} SKU listos`">
                 <p v-if="total > LIMIT" class="text-danger mb-0" role="alert">Son {{ total }} combinaciones y el máximo es {{ LIMIT }}. Divide el catálogo en partes.</p>
                 <p v-if="repeated.size" class="text-danger small" role="alert">Hay {{ repeated.size }} SKU repetidos: escribe un código propio para diferenciar esos productos.</p>
                 <div v-if="list.length" class="table-responsive" style="max-height: 28rem" tabindex="0" role="region" aria-label="Lista de SKU"><table class="table table-sm mb-0"><thead><tr><th scope="col">SKU</th><th scope="col">Producto</th></tr></thead><tbody><tr v-for="(item, index) in list.slice(0, 300)" :key="index"><td class="fw-bold text-nowrap" :class="{ 'text-danger': repeated.has(item.sku) }">{{ item.sku }}</td><td>{{ item.name }}</td></tr></tbody></table></div>
                 <p v-if="list.length > 300" class="small text-muted mt-2 mb-0">Se muestran 300. El archivo los incluye todos.</p>
-                <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-primary" :disabled="!list.length" @click="csv">Descargar CSV para Excel</button><Link href="/generador-codigo-barras-online" class="btn btn-outline-primary">Crear códigos de barras</Link></div>
+                <button type="button" class="btn btn-primary btn-main mt-3" :disabled="!list.length" @click="csv(), (used = true)">Descargar CSV para Excel</button>
+                <div class="d-flex flex-wrap gap-2 mt-2"><CopyButton :text="text" label="Copiar lista" @copied="used = true" /><Link href="/generador-codigo-barras-online" class="btn btn-sm btn-outline-primary">Crear códigos de barras</Link></div>
                 <p class="small text-muted mt-2 mb-0">Para las etiquetas, copia la lista y pégala en el modo de varios códigos con el formato Code 128.</p>
             </Panel>
         </template>

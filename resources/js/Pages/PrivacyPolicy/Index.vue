@@ -1,5 +1,5 @@
 <script setup>
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import BusinessProfile from '@/Components/BusinessProfile.vue';
 import CheckList from '@/Components/CheckList.vue';
 import Field from '@/Components/Field.vue';
@@ -8,6 +8,7 @@ import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import { fillSampleBusiness } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { dataKinds, privacyPolicy, providers, purposes } from '@/lib/legal';
 import { useLegalDocument } from '@/lib/useLegalDocument';
@@ -16,14 +17,20 @@ defineOptions({ layout: AppLayout });
 
 const state = reactive({ number: '1', country: 'co', site: '', area: '', data: ['identity', 'contact', 'browsing'], uses: ['service', 'support', 'analytics'], partners: ['hosting', 'analytics'], cookies: true, minors: false, sensitive: false, retention: '', date: '', paper: 'letter' });
 const { profile, text, html, missing, document } = useLegalDocument('Política de privacidad y tratamiento de datos personales', state, privacyPolicy);
+
+const used = ref(false);
+function example() {
+    fillSampleBusiness(profile);
+    Object.assign(state, { site: 'example.com', area: 'Servicio al cliente', retention: 'durante 5 años' });
+}
 </script>
 
 <template>
-    <ToolGrid wide>
+    <ToolGrid wide wizard :steps="[['Tu negocio', !!profile.name], ['Tu sitio', !!state.site], ['Qué datos pides', state.data.length > 0 && state.uses.length > 0], ['Descarga', used]]" :ready="used" @example="example">
         <SharedState :state="state" />
         <div data-share-skip>
-            <BusinessProfile v-model="profile" title="Responsable de los datos" />
-            <Panel title="Sitio y atención">
+            <BusinessProfile v-model="profile" title="Tu negocio" :step="1" hint="Quien responde por los datos de los clientes." />
+            <Panel :step="2" title="Tu sitio y quién atiende" hint="A quién le escriben para pedir o borrar sus datos." :summary="state.site">
                 <div class="row g-3">
                     <div class="col-12"><Segmented v-model="state.country" label="País" :options="[['co', 'Colombia'], ['other', 'Otro país (general)']]" /></div>
                     <Field v-slot="{ id }" label="Sitio web" class="col-sm-6"><input :id="id" v-model="state.site" type="text" class="form-control" placeholder="tunegocio.com" /></Field>
@@ -32,7 +39,7 @@ const { profile, text, html, missing, document } = useLegalDocument('Política d
                     <Field v-slot="{ id }" label="Cuánto guardas los datos" class="col-sm-6"><input :id="id" v-model="state.retention" type="text" class="form-control" placeholder="durante 5 años" /></Field>
                 </div>
             </Panel>
-            <Panel title="Qué datos y para qué">
+            <Panel :step="3" title="¿Qué datos pides y para qué?" hint="Marca solo lo que de verdad haces." :summary="`${state.data.length} tipos de datos`">
                 <CheckList v-model="state.data" label="Datos que recolectas" :options="dataKinds" />
                 <CheckList v-model="state.uses" class="mt-3" label="Para qué los usas" :options="purposes" />
                 <CheckList v-model="state.partners" class="mt-3" label="Proveedores que los reciben" :options="providers" />
@@ -44,6 +51,6 @@ const { profile, text, html, missing, document } = useLegalDocument('Política d
                 </fieldset>
             </Panel>
         </div>
-        <template #result><LegalResult :document="document" :text="text" :html="html" :missing="missing" /></template>
+        <template #result><LegalResult :step="4" :document="document" :text="text" :html="html" :missing="missing" @downloaded="used = true" /></template>
     </ToolGrid>
 </template>

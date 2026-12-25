@@ -4,6 +4,10 @@ import DropZone from '@/Components/DropZone.vue';
 import Field from '@/Components/Field.vue';
 import Panel from '@/Components/Panel.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import ResultHero from '@/Components/ResultHero.vue';
+import { sampleImages } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { createZip, downloadBlob, formatBytes } from '@/lib/files';
 import { isHeic, isImageFile, loadImage } from '@/lib/images';
@@ -60,8 +64,8 @@ onBeforeUnmount(() => files.value.forEach((item) => URL.revokeObjectURL(item.url
 </script>
 
 <template>
-    <ToolGrid>
-        <Panel title="Imágenes en orden">
+    <ToolGrid :steps="[['Elige las imágenes', files.length > 0], ['Ajusta la hoja', files.length > 0], ['Crea el PDF', !!message]]" :ready="!!message" @example="async () => add(await sampleImages())">
+        <Panel :step="1" :title="files.length ? 'Ponlas en orden' : 'Elige tus imágenes'" hint="Cada imagen será una página.">
             <template v-if="files.length > 1" #actions><button type="button" class="btn btn-sm btn-outline-secondary" @click="sortByName">Ordenar por nombre</button></template>
             <ol v-if="files.length" class="images mb-3">
                 <li v-for="(item, index) in files" :key="item.id">
@@ -77,18 +81,21 @@ onBeforeUnmount(() => files.value.forEach((item) => URL.revokeObjectURL(item.url
             <DropZone multiple paste :compact="files.length > 0" :title="files.length ? 'Agregar más imágenes' : 'Selecciona imágenes o suéltalas aquí'" hint="JPG, PNG, WebP o HEIC. No se suben a ningún servidor" @files="add" />
             <p v-for="item in errors" :key="item" class="small text-danger mt-2 mb-0" role="alert">{{ item }}</p>
         </Panel>
+        <Panel :step="2" optional title="¿Cómo quieres las hojas?" hint="Así ya sirve para enviar o imprimir.">
+            <div class="row g-3">
+                <Field v-slot="{ id }" label="Tamaño" class="col-sm-6"><select :id="id" v-model="options.format" class="form-select"><option v-for="(item, key) in pageFormats" :key="key" :value="key">{{ item.label }}</option></select></Field>
+                <Field v-if="options.format !== 'fit'" v-slot="{ id }" label="Orientación" class="col-sm-6"><select :id="id" v-model="options.orientation" class="form-select"><option value="auto">Según la imagen</option><option value="portrait">Vertical</option><option value="landscape">Horizontal</option></select></Field>
+                <Field v-slot="{ id }" label="Margen" class="col-sm-6"><select :id="id" v-model="options.margin" class="form-select"><option :value="0">Sin margen</option><option :value="28">1 cm</option><option :value="57">2 cm</option></select></Field>
+                <Field v-slot="{ id }" label="Calidad" class="col-sm-6"><select :id="id" v-model="options.quality" class="form-select"><option value="original">Original</option><option value="light">Menos peso</option></select></Field>
+                <div v-if="files.length > 1" class="col-12"><div class="form-check"><input id="separate-pdf" v-model="options.separate" type="checkbox" class="form-check-input" /><label for="separate-pdf" class="form-check-label">Un PDF por imagen</label></div></div>
+            </div>
+        </Panel>
         <template #result>
-            <Panel title="Hoja">
-                <div class="row g-3">
-                    <Field v-slot="{ id }" label="Tamaño" class="col-sm-6"><select :id="id" v-model="options.format" class="form-select"><option v-for="(item, key) in pageFormats" :key="key" :value="key">{{ item.label }}</option></select></Field>
-                    <Field v-if="options.format !== 'fit'" v-slot="{ id }" label="Orientación" class="col-sm-6"><select :id="id" v-model="options.orientation" class="form-select"><option value="auto">Según la imagen</option><option value="portrait">Vertical</option><option value="landscape">Horizontal</option></select></Field>
-                    <Field v-slot="{ id }" label="Margen" class="col-sm-6"><select :id="id" v-model="options.margin" class="form-select"><option :value="0">Sin margen</option><option :value="28">1 cm</option><option :value="57">2 cm</option></select></Field>
-                    <Field v-slot="{ id }" label="Calidad" class="col-sm-6"><select :id="id" v-model="options.quality" class="form-select"><option value="original">Original</option><option value="light">Menos peso</option></select></Field>
-                    <div v-if="files.length > 1" class="col-12"><div class="form-check"><input id="separate-pdf" v-model="options.separate" type="checkbox" class="form-check-input" /><label for="separate-pdf" class="form-check-label">Un PDF por imagen</label></div></div>
-                </div>
-                <button type="button" class="btn btn-primary mt-3" :disabled="!files.length || busy" @click="create">{{ busy ? `Creando… ${Math.round(progress * 100)} %` : 'Crear PDF' }}</button>
-                <p v-if="message" class="small text-muted mt-2 mb-0" role="status">{{ message }}</p>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
+            <Panel :step="3" result title="Crea tu PDF">
+                <EmptyState v-if="!files.length" icon="file-earmark-image" title="Todas en un solo PDF" text="Elige tus fotos, capturas o escaneos." />
+                <ResultHero v-else class="mb-3" label="Tu PDF tendrá" :value="options.separate && files.length > 1 ? `${files.length} archivos` : `${files.length} ${files.length === 1 ? 'página' : 'páginas'}`" />
+                <button type="button" class="btn btn-primary btn-main" :disabled="!files.length || busy" @click="create">{{ busy ? `Creando… ${Math.round(progress * 100)} %` : 'Crear PDF' }}</button>
+                <TaskStatus :busy="busy" :progress="progress" :message="message" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

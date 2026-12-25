@@ -4,6 +4,8 @@ import Panel from '@/Components/Panel.vue';
 import PdfPicker from '@/Components/PdfPicker.vue';
 import SignaturePad from '@/Components/SignaturePad.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import { samplePdf } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { baseName, downloadBlob, formatBytes } from '@/lib/files';
 import { createCanvas } from '@/lib/images';
@@ -22,7 +24,9 @@ const stage = ref(null);
 const sheet = ref(null);
 const aspect = ref(1.3); // alto / ancho de la página visible
 const message = ref('');
-const { busy, error, run } = usePdfTask();
+const signed = ref(false);
+const picker = ref(null);
+const { busy, progress, error, run } = usePdfTask();
 let version = 0;
 
 function open(next) {
@@ -31,6 +35,8 @@ function open(next) {
     items.value = [];
     page.value = 1;
     message.value = '';
+    error.value = '';
+    signed.value = false;
     draw();
 }
 async function draw() {
@@ -127,14 +133,15 @@ async function save() {
     const blob = await run(() => stampPdf(file.value.pdf, items.value));
     if (!blob) return;
     downloadBlob(blob, `${baseName(file.value.name)}-firmado.pdf`);
+    signed.value = true;
     message.value = `Listo: ${formatBytes(blob.size)}. Abre el archivo y revisa la firma antes de enviarlo.`;
 }
 </script>
 
 <template>
-    <ToolGrid>
-        <Panel title="Documento">
-            <PdfPicker :compact="!!file" :title="file ? 'Abrir otro PDF' : ''" @open="open" />
+    <ToolGrid :steps="[['Abre el documento', !!file], ['Haz tu firma', items.length > 0], ['Ubícala y descarga', signed]]" :ready="signed" @example="async () => picker.add([await samplePdf('contrato-de-ejemplo.pdf', 2)])">
+        <Panel :step="1" :title="file ? 'Tu documento' : 'Abre el documento'" :hint="file ? 'Arrastra la firma hasta su lugar.' : 'Un contrato, una carta o un formulario en PDF.'">
+            <PdfPicker ref="picker" :compact="!!file" :title="file ? 'Abrir otro PDF' : ''" @open="open" />
             <template v-if="file">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
                     <strong class="small text-break">{{ file.name }}</strong>
@@ -155,15 +162,15 @@ async function save() {
             </template>
         </Panel>
         <template #result>
-            <Panel title="Tu firma"><SignaturePad @create="file ? place($event, 'Firma', 0.3) : (message = 'Primero abre el PDF que vas a firmar.')" /></Panel>
-            <Panel title="Fecha y texto">
+            <Panel :step="2" title="Haz tu firma" hint="Dibújala con el dedo o el ratón, escríbela o sube una foto."><SignaturePad @create="file ? place($event, 'Firma', 0.3) : (error = 'Primero abre el PDF que vas a firmar.')" /></Panel>
+            <Panel optional title="Agrega la fecha o un texto">
                 <form class="d-flex gap-2" data-share-skip @submit.prevent="addText(note.trim()), (note = '')"><input v-model="note" type="text" class="form-control" maxlength="90" aria-label="Texto para agregar" placeholder="Nombre, cargo o documento" /><button type="submit" class="btn btn-outline-primary" :disabled="!file || !note.trim()">Agregar</button></form>
                 <button type="button" class="btn btn-sm btn-outline-primary mt-2" :disabled="!file" @click="addText(longDate(isoDate()))">Agregar fecha de hoy</button>
             </Panel>
-            <Panel title="Descargar">
-                <button type="button" class="btn btn-primary" :disabled="!items.length || busy" @click="save">{{ busy ? 'Creando…' : 'Descargar PDF firmado' }}</button>
-                <p v-if="message" class="small mt-2 mb-0" role="status">{{ message }}</p>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
+            <Panel :step="3" result title="Descarga el PDF firmado">
+                <button type="button" class="btn btn-primary btn-main" :disabled="!items.length || busy" @click="save">{{ busy ? 'Creando…' : 'Descargar PDF firmado' }}</button>
+                <TaskStatus :busy="busy" :progress="progress" :message="message" :error="error" />
+                <p v-if="!items.length" class="mt-3 mb-0">{{ file ? 'Primero agrega tu firma en el paso 2.' : 'Primero abre el documento en el paso 1.' }}</p>
                 <p class="small text-muted mt-3 mb-0">Agrega la imagen de tu firma. No es una firma digital con certificado.</p>
             </Panel>
         </template>

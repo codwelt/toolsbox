@@ -10,6 +10,8 @@ import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import ResultHero from '@/Components/ResultHero.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { payroll, yearList } from '@/lib/labor';
 import { formatMoney, formatNumber, formatPercent } from '@/lib/money';
@@ -47,36 +49,41 @@ const document = computed(() => ({
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid sample :steps="[['Escribe el salario', !!state.salary], ['Extras y descuentos', !!(state.extras || state.commissions || state.nonSalary || state.retention || state.otherDeductions)], ['Mira el pago', !!state.salary]]" :ready="!!state.salary">
         <SharedState :state="state" :omit="['worker', 'workerDocument', 'position']" />
         <div data-share-skip>
-            <Panel title="Salario del mes">
+            <Panel :step="1" title="¿Cuánto gana al mes?" hint="El salario antes de descuentos.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Salario mensual" class="col-sm-6"><NumberInput :id="id" v-model="state.salary" currency="COP" /></Field>
                     <Field v-slot="{ id }" label="Año" class="col-6 col-sm-3"><select :id="id" v-model="state.year" class="form-select"><option v-for="year in yearList" :key="year" :value="year">{{ year }}</option></select></Field>
                     <Field v-slot="{ id }" label="Días" class="col-6 col-sm-3"><NumberInput :id="id" v-model="state.days" :max="30" /></Field>
                     <div class="col-12"><Segmented v-model="state.kind" label="Tipo de salario" :options="[['ordinary', 'Ordinario'], ['integral', 'Integral']]" /></div>
-                    <Field v-slot="{ id }" label="Horas extras y recargos" class="col-sm-6"><NumberInput :id="id" v-model="state.extras" currency="COP" /></Field>
-                    <Field v-slot="{ id }" label="Comisiones y otros salariales" class="col-sm-6"><NumberInput :id="id" v-model="state.commissions" currency="COP" /></Field>
-                    <Field v-slot="{ id }" label="Pagos no salariales" help="Lo que pase del 40 % del total paga aportes." class="col-sm-6"><NumberInput :id="id" v-model="state.nonSalary" currency="COP" /></Field>
                     <div class="col-sm-6 align-self-center"><div class="form-check"><input id="transport" v-model="state.transport" type="checkbox" class="form-check-input" /><label for="transport" class="form-check-label">Recibe auxilio de transporte si gana hasta 2 mínimos</label></div></div>
                 </div>
                 <p v-if="state.kind === 'integral' && result.wages / 0.7 < 13" class="small text-danger mt-3 mb-0" role="alert">El salario integral debe ser de al menos 13 salarios mínimos: 10 más el 30 % del factor prestacional.</p>
                 <p v-if="result.excess" class="small text-muted mt-3 mb-0" role="status">{{ money(result.excess) }} de los pagos no salariales superan el 40 % y se suman a la base de aportes.</p>
             </Panel>
-            <Panel title="Descuentos y empresa">
+            <Panel :step="2" optional title="¿Hubo extras o descuentos?" hint="Llena solo lo que aplique este mes.">
                 <div class="row g-3">
+                    <Field v-slot="{ id }" label="Horas extras y recargos" class="col-sm-6"><NumberInput :id="id" v-model="state.extras" currency="COP" /></Field>
+                    <Field v-slot="{ id }" label="Comisiones y otros salariales" class="col-sm-6"><NumberInput :id="id" v-model="state.commissions" currency="COP" /></Field>
+                    <Field v-slot="{ id }" label="Pagos no salariales" help="Lo que pase del 40 % del total paga aportes." class="col-sm-6"><NumberInput :id="id" v-model="state.nonSalary" currency="COP" /></Field>
                     <Field v-slot="{ id }" label="Retención en la fuente" help="Escríbela si aplica: aquí no se calcula." class="col-sm-6"><NumberInput :id="id" v-model="state.retention" currency="COP" /></Field>
                     <Field v-slot="{ id }" label="Otros descuentos" help="Préstamos, libranzas o embargos." class="col-sm-6"><NumberInput :id="id" v-model="state.otherDeductions" currency="COP" /></Field>
-                    <Field v-slot="{ id }" label="Clase de riesgo laboral" class="col-sm-6"><select :id="id" v-model="state.risk" class="form-select"><option :value="1">I: oficinas (0,522 %)</option><option :value="2">II (1,044 %)</option><option :value="3">III (2,436 %)</option><option :value="4">IV (4,35 %)</option><option :value="5">V: alto riesgo (6,96 %)</option></select></Field>
-                    <div class="col-sm-6 align-self-center"><div class="form-check"><input id="exempt" v-model="state.exempt" type="checkbox" class="form-check-input" /><label for="exempt" class="form-check-label">Empresa exonerada de salud, SENA e ICBF</label></div><p class="small text-muted mb-0">Aplica a salarios menores de 10 mínimos (art. 114-1 del Estatuto Tributario).</p></div>
                 </div>
+                <MoreOptions label="Datos de la empresa" hint="Riesgo laboral y exoneración de aportes">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Clase de riesgo laboral" class="col-sm-6"><select :id="id" v-model="state.risk" class="form-select"><option :value="1">I: oficinas (0,522 %)</option><option :value="2">II (1,044 %)</option><option :value="3">III (2,436 %)</option><option :value="4">IV (4,35 %)</option><option :value="5">V: alto riesgo (6,96 %)</option></select></Field>
+                        <div class="col-sm-6 align-self-center"><div class="form-check"><input id="exempt" v-model="state.exempt" type="checkbox" class="form-check-input" /><label for="exempt" class="form-check-label">Empresa exonerada de salud, SENA e ICBF</label></div><p class="small text-muted mb-0">Aplica a salarios menores de 10 mínimos (art. 114-1 del Estatuto Tributario).</p></div>
+                    </div>
+                </MoreOptions>
             </Panel>
         </div>
         <template #result>
-            <Panel title="Lo que recibe el trabajador">
+            <Panel :step="3" result title="Lo que recibe el trabajador">
                 <template #actions><CopyButton :text="text" /></template>
-                <dl class="result-list" aria-live="polite">
+                <ResultHero class="mb-3" label="Neto a pagar" :value="money(result.net)" :note="`A la empresa le cuesta ${money(result.cost)} al mes`" />
+                <dl class="result-list">
                     <div v-for="[label, value] in earned" :key="label"><dt>{{ label }}</dt><dd>{{ money(value) }}</dd></div>
                     <div v-for="[label, value] in deducted" :key="label"><dt>{{ label }}</dt><dd>{{ money(-value) }}</dd></div>
                     <div class="strong"><dt>Neto a pagar</dt><dd>{{ money(result.net) }}</dd></div>
@@ -93,6 +100,8 @@ const document = computed(() => ({
             </Panel>
         </template>
         <template #below>
+            <h2 class="h4 fw-bold mb-1">¿Necesitas el comprobante?</h2>
+            <p class="text-muted">Completa los nombres y descárgalo en PDF o Word.</p>
             <div class="row g-4">
                 <div class="col-lg-6">
                     <BusinessProfile v-model="profile" title="Empresa" id-label="NIT o documento" />

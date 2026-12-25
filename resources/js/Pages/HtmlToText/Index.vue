@@ -28,14 +28,12 @@ async function process(text, { mode: current }) {
 </script>
 
 <template>
-    <div class="tool-page">
-        <CodeWorkbench v-model="input" v-model:mode="mode" action="Convertir a texto" input-title="HTML de entrada" output-title="Resultado" placeholder="Pega tu HTML aquí..." accept=".html,.htm,.txt,.eml,text/html" file-name="texto" :has-indent="false" :modes="[['text', 'Texto'], ['markdown', 'Markdown'], ['links', 'Solo enlaces']]" :process="process" :watch-options="options">
-            <template v-if="mode === 'text'" #options>
-                <div v-for="[key, label] in [['keepLines', 'Saltos de línea'], ['bullets', 'Viñetas'], ['links', 'Incluir enlaces'], ['images', 'Texto de imágenes']]" :key="key" class="form-check mb-0">
-                    <input :id="`text-${key}`" v-model="options[key]" class="form-check-input" type="checkbox" />
-                    <label :for="`text-${key}`" class="form-check-label small">{{ label }}</label>
-                </div>
-            </template>
-        </CodeWorkbench>
-    </div>
+    <CodeWorkbench v-model="input" kind="HTML" v-model:mode="mode" action="Convertir a texto" input-title="HTML de entrada" output-title="Resultado" placeholder="Pega tu HTML aquí..." accept=".html,.htm,.txt,.eml,text/html" file-name="texto" :has-indent="false" :modes="[['text', 'Texto'], ['markdown', 'Markdown'], ['links', 'Solo enlaces']]" :process="process" :watch-options="options">
+        <template v-if="mode === 'text'" #options>
+            <div v-for="[key, label] in [['keepLines', 'Saltos de línea'], ['bullets', 'Viñetas'], ['links', 'Incluir enlaces'], ['images', 'Texto de imágenes']]" :key="key" class="form-check mb-0">
+                <input :id="`text-${key}`" v-model="options[key]" class="form-check-input" type="checkbox" />
+                <label :for="`text-${key}`" class="form-check-label small">{{ label }}</label>
+            </div>
+        </template>
+    </CodeWorkbench>
 </template>

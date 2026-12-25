@@ -48,7 +48,7 @@ onBeforeUnmount(() => observer?.disconnect());
 /* La altura se reserva desde el principio para que la página no salte al llegar el anuncio. */
 .ad-slot { max-width: 970px; margin: 0 auto; padding: 3rem 1rem; text-align: center; }
 .ad-slot p { margin: 0 0 0.4rem; font-size: 0.75rem; color: var(--bs-secondary-color); }
-.ad-slot ins { display: block; width: 100%; height: 280px; text-decoration: none; }
+.ad-slot ins { display: block; width: 100%; max-width: 100%; height: 280px; overflow: hidden; text-decoration: none; }
 .ad-slot:has(ins[data-ad-status='unfilled']) { display: none; }
 @media (min-width: 992px) {
     .ad-slot ins { height: 250px; }

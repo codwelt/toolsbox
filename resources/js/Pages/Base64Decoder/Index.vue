@@ -2,6 +2,10 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { copyText, downloadBlob, downloadText, formatBytes } from '@/lib/files';
 import { decodeBytes, detectFile } from '@/lib/base64';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import EmptyState from '@/Components/EmptyState.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -87,66 +91,49 @@ async function openFile(event) {
     event.target.value = '';
     if (file) input.value = await file.text();
 }
+
+const used = ref(false);
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body p-4 d-flex flex-column gap-3">
-                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                                <h2 class="h5 mb-0">Base64 de entrada</h2>
-                                <div class="d-flex gap-2">
-                                    <label class="btn btn-sm btn-outline-secondary mb-0 position-relative">Abrir archivo<input type="file" class="visually-hidden" accept=".txt,.b64,.pem,text/plain" @change="openFile" /></label>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!input" @click="input = ''">Limpiar</button>
-                                </div>
-                            </div>
-                            <textarea v-model="input" aria-label="Base64 de entrada" class="form-control font-monospace flex-grow-1" rows="11" spellcheck="false" placeholder="Pega aquí tu Base64, Data URI o JWT"></textarea>
-                            <div class="d-flex flex-wrap gap-3 align-items-center">
-                                <div class="d-flex align-items-center gap-2">
-                                    <label for="decode-charset" class="small fw-semibold">Codificación</label>
-                                    <select id="decode-charset" v-model="charset" class="form-select form-select-sm w-auto">
-                                        <option value="utf-8">UTF-8</option>
-                                        <option value="windows-1252">Windows (latina)</option>
-                                        <option value="utf-16le">UTF-16</option>
-                                    </select>
-                                </div>
-                                <div class="form-check mb-0">
-                                    <input id="decode-lines" v-model="eachLine" class="form-check-input" type="checkbox" />
-                                    <label for="decode-lines" class="form-check-label small">Decodificar cada línea por separado</label>
-                                </div>
-                            </div>
-                            <div v-if="decoded.error" class="alert alert-danger small mb-0" role="alert">{{ decoded.error }}</div>
-                        </div>
-                    </div>
+    <ToolGrid wide sample :steps="[['Pega el Base64', !!decoded.kind], ['Copia o descarga', used]]" :ready="used">
+        <Panel :step="1" title="Pega el Base64" hint="Reconocemos solos si es texto, un archivo o un token JWT.">
+            <template #actions>
+                <label class="btn btn-sm btn-outline-primary mb-0 position-relative">Abrir archivo<input type="file" class="visually-hidden" accept=".txt,.b64,.pem,text/plain" @change="openFile" /></label>
+                <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!input" @click="input = ''">Limpiar</button>
+            </template>
+            <textarea v-model="input" aria-label="Base64 de entrada" data-share-key="codigo" data-share-legacy="textarea:field" class="form-control font-monospace" rows="11" spellcheck="false" placeholder="Pega aquí tu Base64, Data URI o JWT"></textarea>
+            <div v-if="decoded.error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ decoded.error }}</div>
+            <MoreOptions label="Si ves letras raras" hint="Cambia la codificación o separa por líneas">
+                <label for="decode-charset" class="form-label fw-semibold">Codificación</label>
+                <select id="decode-charset" v-model="charset" class="form-select">
+                    <option value="utf-8">UTF-8</option>
+                    <option value="windows-1252">Windows (latina)</option>
+                    <option value="utf-16le">UTF-16</option>
+                </select>
+                <div class="form-check mt-3 mb-0">
+                    <input id="decode-lines" v-model="eachLine" class="form-check-input" type="checkbox" />
+                    <label for="decode-lines" class="form-check-label">Decodificar cada línea por separado</label>
                 </div>
-                <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body p-4 d-flex flex-column gap-3">
-                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                                <h2 class="h5 mb-0">{{ { jwt: 'Contenido del JWT', file: 'Archivo encontrado' }[decoded.kind] || 'Texto decodificado' }}</h2>
-                                <div class="d-flex gap-2">
-                                    <button v-if="decoded.kind !== 'file'" type="button" class="btn btn-sm btn-primary" :disabled="!decoded.text" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
-                                    <button type="button" class="btn btn-sm" :class="decoded.kind === 'file' ? 'btn-primary' : 'btn-outline-primary'" :disabled="!decoded.kind" @click="download">Descargar</button>
-                                </div>
-                            </div>
-                            <template v-if="decoded.kind === 'file'">
-                                <p class="mb-0"><strong>{{ decoded.type }}</strong> · {{ formatBytes(decoded.bytes.length) }}</p>
-                                <img v-if="decoded.type.startsWith('image/')" :src="fileUrl" alt="Imagen decodificada" class="checkerboard rounded border align-self-start" style="max-width: 100%; max-height: 360px" />
-                                <audio v-else-if="decoded.type.startsWith('audio/')" :src="fileUrl" controls></audio>
-                                <p v-if="decoded.note" class="small text-muted mb-0">{{ decoded.note }}</p>
-                            </template>
-                            <template v-else>
-                                <textarea aria-label="Texto decodificado" class="form-control font-monospace flex-grow-1" rows="13" :value="decoded.text || ''" readonly data-share-skip></textarea>
-                                <p v-if="decoded.kind === 'jwt'" class="small mb-0">{{ decoded.dates.join(' · ') }}<template v-if="decoded.dates.length">. </template>La firma no se comprueba.</p>
-                            </template>
-                            <p class="small text-muted mb-0">Se decodifica en tu navegador; no enviamos el contenido.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+            </MoreOptions>
+        </Panel>
+        <template #result>
+            <Panel :step="2" result :title="{ jwt: 'Contenido del JWT', file: 'Archivo encontrado' }[decoded.kind] || 'Texto decodificado'">
+                <EmptyState v-if="!decoded.kind" icon="unlock" title="Aquí verás el contenido" :text="decoded.error ? 'Revisa el texto del paso 1.' : 'Pega un Base64 para empezar.'" />
+                <template v-else-if="decoded.kind === 'file'">
+                    <p><strong>{{ decoded.type }}</strong> · {{ formatBytes(decoded.bytes.length) }}</p>
+                    <img v-if="decoded.type.startsWith('image/')" :src="fileUrl" alt="Imagen decodificada" class="checkerboard rounded border d-block" style="max-width: 100%; max-height: 360px" />
+                    <audio v-else-if="decoded.type.startsWith('audio/')" :src="fileUrl" controls></audio>
+                    <p v-if="decoded.note" class="small text-muted mt-2 mb-0">{{ decoded.note }}</p>
+                    <button type="button" class="btn btn-primary btn-main mt-3" @click="download(), (used = true)">Descargar</button>
+                </template>
+                <template v-else>
+                    <textarea aria-label="Texto decodificado" class="form-control font-monospace" rows="11" :value="decoded.text || ''" readonly data-share-skip></textarea>
+                    <p v-if="decoded.kind === 'jwt'" class="small mt-2 mb-0">{{ decoded.dates.join(' · ') }}<template v-if="decoded.dates.length">. </template>La firma no se comprueba.</p>
+                    <button type="button" class="btn btn-primary btn-main mt-3" :disabled="!decoded.text" @click="copy(), (used = true)">{{ copied ? 'Copiado' : 'Copiar' }}</button>
+                    <button type="button" class="btn btn-outline-primary w-100 mt-2" @click="download(), (used = true)">Descargar</button>
+                </template>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>

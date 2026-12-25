@@ -4,6 +4,7 @@ import { downloadBlob, downloadText } from '@/lib/files';
 import { plainQr, svgToPng } from '@/lib/print';
 
 const props = defineProps({ content: { type: String, required: true }, fileName: { type: String, required: true }, label: { type: String, default: 'Código QR del enlace' } });
+const emit = defineEmits(['downloaded']);
 const svg = ref('');
 let request = 0;
 watch(() => props.content, async (content) => {
@@ -13,6 +14,7 @@ watch(() => props.content, async (content) => {
 }, { immediate: true });
 
 async function download(kind) {
+    emit('downloaded');
     if (kind === 'svg') downloadText(svg.value, `${props.fileName}.svg`, 'image/svg+xml');
     else downloadBlob(await svgToPng(svg.value, 1200, 1200), `${props.fileName}.png`);
 }

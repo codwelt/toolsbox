@@ -6,6 +6,9 @@ import NumberInput from '@/Components/NumberInput.vue';
 import Panel from '@/Components/Panel.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import ResultHero from '@/Components/ResultHero.vue';
+import EmptyState from '@/Components/EmptyState.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { formatMoney, formatPercent, getCurrency, roundTo } from '@/lib/money';
 
@@ -40,37 +43,49 @@ const lines = computed(() => [
     ['Ganancia', (item) => money(item.profit), true], ['Margen', (item) => formatPercent(item.margin, 1)],
     [`Precio para ganar ${formatPercent(state.goal ?? 0)}`, (item) => (item.suggested ? money(item.suggested) : 'No es posible'), true],
 ]);
+
+const top = computed(() => best.value || ready.value[0]);
+/** Porcentajes inventados, solo para ver cómo funciona. */
+function example() {
+    Object.assign(state.plans[0], { commission: 12, fixed: 2500 });
+    Object.assign(state.plans[1], { commission: 17, fixed: 2500 });
+}
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid :steps="[['Tu producto', !!state.price && !!state.cost], ['Las comisiones', ready.length > 0], ['Mira cuánto ganas', ready.length > 0]]" :ready="ready.length > 0" example-label="Ver un ejemplo" @example="example">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Comisiones de tu publicación">
-                <p class="small text-muted">Copia el porcentaje y el cargo fijo que Mercado Libre muestra al publicar. Cambian según el país, la categoría y el precio, por eso no los rellenamos.</p>
+            <Panel :step="1" title="Tu producto" hint="A cuánto lo publicas y cuánto te cuesta.">
+                <div class="row g-3">
+                    <Field v-slot="{ id }" label="Precio de venta" class="col-sm-6"><NumberInput :id="id" v-model="state.price" :currency="state.currency" /></Field>
+                    <Field v-slot="{ id }" label="Costo del producto" class="col-sm-6"><NumberInput :id="id" v-model="state.cost" :currency="state.currency" /></Field>
+                </div>
+                <MoreOptions label="Envío, impuestos y margen" hint="Para un cálculo más exacto">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Envío que pagas tú" class="col-sm-6"><NumberInput :id="id" v-model="state.shipping" :currency="state.currency" /></Field>
+                        <Field v-slot="{ id }" label="Empaque y publicidad por venta" class="col-sm-6"><NumberInput :id="id" v-model="state.other" :currency="state.currency" /></Field>
+                        <Field v-slot="{ id }" label="IVA incluido en el precio" class="col-6"><NumberInput :id="id" v-model="state.tax" percent :max="100" /></Field>
+                        <Field v-slot="{ id }" label="Retenciones" class="col-6"><NumberInput :id="id" v-model="state.withholding" percent :max="100" /></Field>
+                        <Field v-slot="{ id }" label="Margen que quieres" class="col-6"><NumberInput :id="id" v-model="state.goal" percent :max="99" /></Field>
+                        <Field v-slot="{ id }" label="Moneda" class="col-6"><CurrencySelect :id="id" v-model="state.currency" /></Field>
+                    </div>
+                </MoreOptions>
+            </Panel>
+            <Panel :step="2" title="Las comisiones de tu publicación" hint="Mercado Libre las muestra al publicar.">
+                <p class="text-muted">Copia el porcentaje y el cargo fijo que Mercado Libre muestra al publicar. Cambian según el país, la categoría y el precio, por eso no los rellenamos.</p>
                 <div v-for="(plan, index) in state.plans" :key="index" class="row g-3 mb-3">
                     <Field v-slot="{ id }" label="Tipo de publicación" class="col-12 col-sm-4"><input :id="id" v-model="plan.name" type="text" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="Comisión" class="col-6 col-sm-4"><NumberInput :id="id" v-model="plan.commission" percent :max="100" /></Field>
                     <Field v-slot="{ id }" label="Cargo fijo" class="col-6 col-sm-4"><NumberInput :id="id" v-model="plan.fixed" :currency="state.currency" /></Field>
                 </div>
             </Panel>
-            <Panel title="Tu producto">
-                <div class="row g-3">
-                    <Field v-slot="{ id }" label="Precio de venta" class="col-sm-6"><NumberInput :id="id" v-model="state.price" :currency="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Costo del producto" class="col-sm-6"><NumberInput :id="id" v-model="state.cost" :currency="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Envío que pagas tú" class="col-sm-6"><NumberInput :id="id" v-model="state.shipping" :currency="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Empaque y publicidad por venta" class="col-sm-6"><NumberInput :id="id" v-model="state.other" :currency="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="IVA incluido en el precio" class="col-6"><NumberInput :id="id" v-model="state.tax" percent :max="100" /></Field>
-                    <Field v-slot="{ id }" label="Retenciones" class="col-6"><NumberInput :id="id" v-model="state.withholding" percent :max="100" /></Field>
-                    <Field v-slot="{ id }" label="Margen que quieres" class="col-6"><NumberInput :id="id" v-model="state.goal" percent :max="99" /></Field>
-                    <Field v-slot="{ id }" label="Moneda" class="col-6"><CurrencySelect :id="id" v-model="state.currency" /></Field>
-                </div>
-            </Panel>
         </div>
         <template #result>
-            <Panel title="Cuánto ganas">
-                <p v-if="!ready.length" class="text-muted mb-0">Escribe la comisión de al menos un tipo de publicación.</p>
-                <div v-else class="table-responsive" tabindex="0" role="region" aria-label="Resultado por tipo de publicación">
+            <Panel :step="3" result title="Cuánto ganas">
+                <EmptyState v-if="!ready.length" icon="calculator" title="Aquí verás tu ganancia" text="Escribe la comisión de al menos un tipo de publicación." />
+                <ResultHero v-if="ready.length" class="mb-3" :label="`Ganancia por venta · ${top.name}`" :value="money(top.profit)" :note="`Recibes ${money(top.received)} en tu cuenta`" />
+                <div v-if="ready.length" class="table-responsive" tabindex="0" role="region" aria-label="Resultado por tipo de publicación">
                     <table class="table mb-0 results"><thead><tr><td></td><th v-for="item in ready" :key="item.name" scope="col">{{ item.name }}</th></tr></thead>
                         <tbody><tr v-for="[label, value, strong] in lines" :key="label" :class="{ 'fw-bold': strong }"><th scope="row">{{ label }}</th><td v-for="item in ready" :key="item.name">{{ value(item) }}</td></tr></tbody></table>
                 </div>

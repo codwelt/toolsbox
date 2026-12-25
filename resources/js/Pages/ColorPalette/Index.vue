@@ -5,6 +5,10 @@ import { copyText, downloadText } from '@/lib/files';
 import { createCanvas, loadImage } from '@/lib/images';
 import DropZone from '@/Components/DropZone.vue';
 import Segmented from '@/Components/Segmented.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -32,6 +36,7 @@ async function pickFromScreen() {
 const copied = ref('');
 async function copy(value) {
     copied.value = (await copyText(value)) ? value : '';
+    used.value = true;
     setTimeout(() => (copied.value = ''), 1500);
 }
 
@@ -144,154 +149,104 @@ const exportText = computed(() => {
     }
 });
 const extensions = { css: 'css', scss: 'scss', tailwind4: 'css', tailwind3: 'js', json: 'json', list: 'txt' };
+
+const used = ref(false);
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4 d-grid gap-4">
-            <div class="row g-4">
-                <div class="col-lg-5">
-                    <section class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-4">
-                            <h2 class="h5 mb-3">Color base</h2>
-                            <label for="color-input" class="form-label small fw-semibold">HEX, RGB, HSL o CMYK</label>
-                            <div class="d-flex gap-2">
-                                <input :value="base" type="color" class="form-control form-control-color flex-none" aria-label="Selector de color" data-share-skip @input="setBase($event.target.value.toUpperCase())" />
-                                <input id="color-input" v-model="colorInput" type="text" class="form-control" placeholder="#1A2B3C o rgb(26, 43, 60)" autocomplete="off" />
-                                <button v-if="canPick" type="button" class="btn btn-outline-primary flex-none" @click="pickFromScreen">Cuentagotas</button>
-                            </div>
-                            <p v-if="colorInput && !parsed" class="text-danger small mt-2 mb-0" role="alert">Ingresa un color válido, por ejemplo #2563EB, rgb(37, 99, 235) o hsl(221, 83%, 53%).</p>
-                            <div class="color-sample mt-3" :style="{ background: base, color: readableOn(base) }">{{ base }}</div>
-                        </div>
-                    </section>
+    <ToolGrid layout="half" sample :steps="[['Elige un color', !!parsed], ['Arma tu paleta', palette.length > 1], ['Copia tus colores', !!used]]" :ready="!!used">
+        <Panel :step="1" title="Elige tu color" hint="Escríbelo, tócalo en el cuadro o sácalo de una foto.">
+            <label for="color-input" class="form-label fw-semibold">HEX, RGB, HSL o CMYK</label>
+            <div class="d-flex gap-2">
+                                            <input :value="base" type="color" class="form-control form-control-color flex-none" aria-label="Selector de color" data-share-skip @input="setBase($event.target.value.toUpperCase())" />
+                                            <input id="color-input" v-model="colorInput" type="text" class="form-control" placeholder="#1A2B3C o rgb(26, 43, 60)" autocomplete="off" />
+                                            <button v-if="canPick" type="button" class="btn btn-outline-primary flex-none" @click="pickFromScreen">Cuentagotas</button>
+                                        </div>
+            <p v-if="colorInput && !parsed" class="text-danger small mt-2 mb-0" role="alert">Ingresa un color válido, por ejemplo #2563EB, rgb(37, 99, 235) o hsl(221, 83%, 53%).</p>
+            <div class="color-sample my-3" :style="{ background: base, color: readableOn(base) }">{{ base }}</div>
+            <div class="d-grid gap-3"><DropZone compact title="O sube una foto o un logo" hint="Se analiza en tu navegador" @files="openImage" />
+            <div v-if="imageError" class="alert alert-danger small mb-0" role="alert">{{ imageError }}</div>
+            <template v-if="imageColors.length">
+                <div class="d-flex gap-3 align-items-center">
+                    <img :src="imageUrl" alt="Imagen analizada" class="rounded" style="max-width: 110px; max-height: 90px" />
+                    <div class="flex-grow-1">
+                        <label for="image-amount" class="form-label small mb-0">Cantidad de colores: {{ amount }}</label>
+                        <input id="image-amount" v-model.number="amount" type="range" class="form-range" min="3" max="8" @input="extract" />
+                    </div>
                 </div>
-                <div class="col-lg-7">
-                    <section class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-4">
-                            <h2 class="h5 mb-2">Conversiones</h2>
-                            <ul class="list-group list-group-flush">
-                                <li v-for="format in formats(base)" :key="format.label" class="list-group-item px-0 d-flex align-items-center gap-3">
-                                    <span class="text-muted small" style="width: 3.8rem">{{ format.label }}</span>
-                                    <span class="fw-semibold flex-grow-1 font-monospace small">{{ format.value }}</span>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Copiar ${format.label}`" @click="copy(format.value)">{{ copied === format.value ? 'Copiado' : 'Copiar' }}</button>
-                                </li>
-                            </ul>
-                        </div>
-                    </section>
+                <div class="swatches">
+                    <button v-for="item in imageColors" :key="item.hex" type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Usar ${item.hex} como color base`" @click="setBase(item.hex)"><strong>{{ item.hex }}</strong><span>{{ item.percent }} %</span></button>
                 </div>
+                <div><button type="button" class="btn btn-sm btn-outline-primary" @click="toPalette(imageColors.map((item) => item.hex))">Usar en mi paleta</button></div>
+            </template></div>
+        </Panel>
+        <Panel :step="2" title="Arma tu paleta" hint="Prueba combinaciones y quédate con la que más te guste.">
+            <Segmented v-model="harmony" label="Tipo de armonía" wrap :options="Object.entries(harmonies).map(([value, item]) => [value, item.label])" />
+            <p class="text-muted small my-2">{{ harmonies[harmony].help }}</p>
+            <div class="swatches">
+                                    <button v-for="hex in harmonyColors" :key="hex" type="button" :style="{ background: hex, color: readableOn(hex) }" :aria-label="`Copiar ${hex}`" @click="copy(hex)"><strong>{{ copied === hex ? 'Copiado' : hex }}</strong></button>
+                                </div>
+            <button type="button" class="btn btn-outline-primary w-100 mt-3" @click="toPalette(harmonyColors)">Usar en mi paleta</button>
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-4 mb-2">
+                <h3 class="h6 fw-bold mb-0">Mi paleta</h3>
+                <button type="button" class="btn btn-sm btn-primary" @click="shuffle"><ToolIcon name="magic" /> Generar otra</button>
             </div>
-
-            <section class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <h2 class="h5 mb-1">Escala de tonos</h2>
-                    <p class="text-muted small">Lista para botones, fondos y bordes. Toca un tono para copiarlo.</p>
-                    <div class="swatches">
-                        <button v-for="item in scale" :key="item.step" type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Copiar ${item.hex}, tono ${item.step}`" @click="copy(item.hex)">
-                            <strong>{{ item.step }}</strong><span>{{ copied === item.hex ? 'Copiado' : item.hex }}</span><span v-if="item.isBase">base</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            <section class="card shadow-sm border-0">
-                <div class="card-body p-4 d-grid gap-3">
-                    <h2 class="h5 mb-0">Combinaciones</h2>
-                    <Segmented v-model="harmony" label="Tipo de armonía" wrap :options="Object.entries(harmonies).map(([value, item]) => [value, item.label])" />
-                    <p class="text-muted small mb-0">{{ harmonies[harmony].help }}</p>
-                    <div class="swatches">
-                        <button v-for="hex in harmonyColors" :key="hex" type="button" :style="{ background: hex, color: readableOn(hex) }" :aria-label="`Copiar ${hex}`" @click="copy(hex)"><strong>{{ copied === hex ? 'Copiado' : hex }}</strong></button>
-                    </div>
-                    <div><button type="button" class="btn btn-sm btn-outline-primary" @click="toPalette(harmonyColors)">Usar en mi paleta</button></div>
-                </div>
-            </section>
-
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <section class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-4 d-grid gap-3 align-content-start">
-                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                                <h2 class="h5 mb-0">Mi paleta</h2>
-                                <button type="button" class="btn btn-sm btn-primary" @click="shuffle">Generar otra</button>
-                            </div>
-                            <p class="small text-muted mb-0">Fija los colores que te gusten y genera el resto.</p>
-                            <ul class="list-unstyled d-grid gap-2 mb-0">
-                                <li v-for="(item, index) in palette" :key="index" class="palette-row">
-                                    <button type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Copiar ${item.hex}`" @click="copy(item.hex)">{{ copied === item.hex ? 'Copiado' : item.hex }}</button>
-                                    <button type="button" class="btn btn-sm" :class="item.locked ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="item.locked" :aria-label="`Fijar ${item.hex}`" @click="item.locked = !item.locked">{{ item.locked ? 'Fijo' : 'Fijar' }}</button>
-                                </li>
-                            </ul>
-                        </div>
-                    </section>
-                </div>
-                <div class="col-lg-6">
-                    <section class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-4 d-grid gap-3 align-content-start">
-                            <h2 class="h5 mb-0">Colores de una imagen</h2>
-                            <DropZone :compact="Boolean(imageUrl)" title="Sube una foto o un logo" hint="Se analiza en tu navegador" @files="openImage" />
-                            <div v-if="imageError" class="alert alert-danger small mb-0" role="alert">{{ imageError }}</div>
-                            <template v-if="imageColors.length">
-                                <div class="d-flex gap-3 align-items-center">
-                                    <img :src="imageUrl" alt="Imagen analizada" class="rounded" style="max-width: 110px; max-height: 90px" />
-                                    <div class="flex-grow-1">
-                                        <label for="image-amount" class="form-label small mb-0">Cantidad de colores: {{ amount }}</label>
-                                        <input id="image-amount" v-model.number="amount" type="range" class="form-range" min="3" max="8" @input="extract" />
+            <p class="small text-muted mb-2">Fija los colores que te gusten y genera el resto.</p>
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+                                            <li v-for="(item, index) in palette" :key="index" class="palette-row">
+                                                <button type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Copiar ${item.hex}`" @click="copy(item.hex)">{{ copied === item.hex ? 'Copiado' : item.hex }}</button>
+                                                <button type="button" class="btn btn-sm" :class="item.locked ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="item.locked" :aria-label="`Fijar ${item.hex}`" @click="item.locked = !item.locked">{{ item.locked ? 'Fijo' : 'Fijar' }}</button>
+                                            </li>
+                                        </ul>
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Copia tus colores" hint="Toca un tono para copiarlo.">
+                <h3 class="h6 fw-bold">Escala de tonos</h3>
+                <div class="swatches">
+                                        <button v-for="item in scale" :key="item.step" type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Copiar ${item.hex}, tono ${item.step}`" @click="copy(item.hex)">
+                                            <strong>{{ item.step }}</strong><span>{{ copied === item.hex ? 'Copiado' : item.hex }}</span><span v-if="item.isBase">base</span>
+                                        </button>
                                     </div>
-                                </div>
-                                <div class="swatches">
-                                    <button v-for="item in imageColors" :key="item.hex" type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Usar ${item.hex} como color base`" @click="setBase(item.hex)"><strong>{{ item.hex }}</strong><span>{{ item.percent }} %</span></button>
-                                </div>
-                                <div><button type="button" class="btn btn-sm btn-outline-primary" @click="toPalette(imageColors.map((item) => item.hex))">Usar en mi paleta</button></div>
-                            </template>
+                <h3 class="h6 fw-bold mt-4">Conversiones</h3>
+                <ul class="list-group list-group-flush">
+                                                <li v-for="format in formats(base)" :key="format.label" class="list-group-item bg-transparent px-0 d-flex align-items-center gap-3">
+                                                    <span class="text-muted small" style="width: 3.8rem">{{ format.label }}</span>
+                                                    <span class="fw-semibold flex-grow-1 font-monospace small">{{ format.value }}</span>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Copiar ${format.label}`" @click="copy(format.value)">{{ copied === format.value ? 'Copiado' : 'Copiar' }}</button>
+                                                </li>
+                                            </ul>
+                <MoreOptions label="Llevar los colores a mi código" hint="CSS, SCSS, Tailwind o JSON">
+                    <div class="d-grid gap-3">
+                        <Segmented v-model="exportSource" label="Colores que se exportan" :options="[['scale', 'Escala de tonos'], ['palette', 'Mi paleta']]" />
+                        <Segmented v-model="exportFormat" label="Formato de exportación" wrap :options="[['css', 'CSS'], ['scss', 'SCSS'], ['tailwind4', 'Tailwind 4'], ['tailwind3', 'Tailwind 3'], ['json', 'JSON'], ['list', 'Lista']]" />
+                        <pre class="tool-output small mb-0" tabindex="0">{{ exportText }}</pre>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-primary flex-fill" @click="copy(exportText)">{{ copied === exportText ? 'Copiado' : 'Copiar' }}</button>
+                            <button type="button" class="btn btn-outline-primary flex-fill" @click="downloadText(exportText, `colores.${extensions[exportFormat]}`), (used = true)">Descargar</button>
                         </div>
-                    </section>
+                    </div>
+                </MoreOptions>
+            </Panel>
+            <Panel optional title="¿Se lee bien?" hint="Comprueba el contraste entre el texto y el fondo (WCAG)."><div class="d-grid gap-3"><div class="row g-2">
+                <div class="col-6">
+                    <label for="contrast-text" class="form-label small fw-semibold">Texto</label>
+                    <div class="d-flex gap-2"><input :value="textColor || '#000000'" type="color" class="form-control form-control-color flex-none" aria-label="Elegir color del texto" data-share-skip @input="textInput = $event.target.value.toUpperCase()" /><input id="contrast-text" v-model="textInput" type="text" class="form-control" /></div>
+                </div>
+                <div class="col-6">
+                    <label for="contrast-background" class="form-label small fw-semibold">Fondo</label>
+                    <div class="d-flex gap-2"><input :value="backgroundColor || '#ffffff'" type="color" class="form-control form-control-color flex-none" aria-label="Elegir color de fondo" data-share-skip @input="backgroundInput = $event.target.value.toUpperCase()" /><input id="contrast-background" v-model="backgroundInput" type="text" class="form-control" /></div>
                 </div>
             </div>
-
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <section class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-4 d-grid gap-3 align-content-start">
-                            <h2 class="h5 mb-0">Contraste para leer bien (WCAG)</h2>
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <label for="contrast-text" class="form-label small fw-semibold">Texto</label>
-                                    <div class="d-flex gap-2"><input :value="textColor || '#000000'" type="color" class="form-control form-control-color flex-none" aria-label="Elegir color del texto" data-share-skip @input="textInput = $event.target.value.toUpperCase()" /><input id="contrast-text" v-model="textInput" type="text" class="form-control" /></div>
-                                </div>
-                                <div class="col-6">
-                                    <label for="contrast-background" class="form-label small fw-semibold">Fondo</label>
-                                    <div class="d-flex gap-2"><input :value="backgroundColor || '#ffffff'" type="color" class="form-control form-control-color flex-none" aria-label="Elegir color de fondo" data-share-skip @input="backgroundInput = $event.target.value.toUpperCase()" /><input id="contrast-background" v-model="backgroundInput" type="text" class="form-control" /></div>
-                                </div>
-                            </div>
-                            <template v-if="ratio">
-                                <div class="p-3 rounded" aria-hidden="true" :style="{ color: textColor, background: backgroundColor }"><span class="fs-4 fw-bold d-block">Título de ejemplo</span>Texto normal para comprobar la lectura.</div>
-                                <p class="mb-0">Relación de contraste: <strong>{{ ratio.toFixed(2) }} : 1</strong></p>
-                                <ul class="list-unstyled small mb-0">
-                                    <li v-for="level in levels" :key="level.label" class="d-flex justify-content-between border-bottom py-1"><span>{{ level.label }} (mínimo {{ level.minimum }})</span><strong :class="level.passes ? 'text-success' : 'text-danger'">{{ level.passes ? 'Cumple' : 'No cumple' }}</strong></li>
-                                </ul>
-                                <p v-if="suggestion" class="small mb-0">Prueba el texto en <button type="button" class="btn btn-sm btn-outline-primary" @click="textInput = suggestion">{{ suggestion }}</button> para cumplir AA.</p>
-                            </template>
-                        </div>
-                    </section>
-                </div>
-                <div class="col-lg-6">
-                    <section class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-4 d-grid gap-3 align-content-start">
-                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                                <h2 class="h5 mb-0">Exportar</h2>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-primary" @click="copy(exportText)">{{ copied === exportText ? 'Copiado' : 'Copiar' }}</button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" @click="downloadText(exportText, `colores.${extensions[exportFormat]}`)">Descargar</button>
-                                </div>
-                            </div>
-                            <Segmented v-model="exportSource" label="Colores que se exportan" :options="[['scale', 'Escala de tonos'], ['palette', 'Mi paleta']]" />
-                            <Segmented v-model="exportFormat" label="Formato de exportación" wrap :options="[['css', 'CSS'], ['scss', 'SCSS'], ['tailwind4', 'Tailwind 4'], ['tailwind3', 'Tailwind 3'], ['json', 'JSON'], ['list', 'Lista']]" />
-                            <pre class="tool-output small" tabindex="0">{{ exportText }}</pre>
-                        </div>
-                    </section>
-                </div>
-            </div>
-        </div>
-    </div>
+            <template v-if="ratio">
+                <div class="p-3 rounded" aria-hidden="true" :style="{ color: textColor, background: backgroundColor }"><span class="fs-4 fw-bold d-block">Título de ejemplo</span>Texto normal para comprobar la lectura.</div>
+                <p class="mb-0">Relación de contraste: <strong>{{ ratio.toFixed(2) }} : 1</strong></p>
+                <ul class="list-unstyled small mb-0">
+                    <li v-for="level in levels" :key="level.label" class="d-flex justify-content-between border-bottom py-1"><span>{{ level.label }} (mínimo {{ level.minimum }})</span><strong :class="level.passes ? 'text-success' : 'text-danger'">{{ level.passes ? 'Cumple' : 'No cumple' }}</strong></li>
+                </ul>
+                <p v-if="suggestion" class="small mb-0">Prueba el texto en <button type="button" class="btn btn-sm btn-outline-primary" @click="textInput = suggestion">{{ suggestion }}</button> para cumplir AA.</p>
+            </template></div></Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>

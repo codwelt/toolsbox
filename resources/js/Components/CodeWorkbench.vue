@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { copyText, downloadText, formatBytes } from '@/lib/files';
 import { highlight } from '@/lib/highlight';
+import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
 
 /**
  * Entrada y resultado de las herramientas de código.
@@ -20,6 +22,7 @@ const props = defineProps({
     modes: { type: Array, default: () => [] },
     hasIndent: { type: Boolean, default: true },
     historyKey: { type: String, default: '' },
+    kind: { type: String, default: 'código' }, // cómo se nombra lo que se pega
     process: { type: Function, required: true },
     watchOptions: { type: Object, default: null },
 });
@@ -33,6 +36,7 @@ const indent = computed(() => ({ 2: '  ', 4: '    ', tab: '\t' })[indentName.val
 const result = ref({ output: '' });
 const isWorking = ref(false);
 const copied = ref(false);
+const used = ref(false); // ya se copió o se descargó
 const fileError = ref('');
 const isDragging = ref(false);
 const numbers = ref(null);
@@ -109,11 +113,17 @@ function onScroll(event) {
 
 async function copy() {
     copied.value = await copyText(result.value.output);
+    used.value ||= copied.value;
+    remember();
     setTimeout(() => (copied.value = false), 1500);
 }
 
 // La marca inicial (BOM) hace que Excel muestre bien las tildes.
-const download = () => downloadText((result.value.extension === 'csv' ? '\uFEFF' : '') + result.value.output, `${props.fileName}.${result.value.extension || 'txt'}`, result.value.mime || props.mime);
+const download = () => {
+    used.value = true;
+    remember();
+    downloadText((result.value.extension === 'csv' ? '\uFEFF' : '') + result.value.output, `${props.fileName}.${result.value.extension || 'txt'}`, result.value.mime || props.mime);
+};
 
 function reuse() {
     input.value = result.value.output;
@@ -149,99 +159,84 @@ defineExpose({ run });
 </script>
 
 <template>
-    <div class="container py-4">
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body p-3 d-flex flex-wrap gap-3 align-items-center">
-                <div v-if="modes.length" class="flex-grow-1"><Segmented v-model="mode" label="Resultado" wrap :options="modes" /></div>
-                <div v-if="hasIndent" class="d-flex align-items-center gap-2">
-                    <label for="code-indent" class="small fw-semibold">Sangría</label>
-                    <select id="code-indent" v-model="indentName" class="form-select form-select-sm w-auto">
-                        <option value="2">2 espacios</option>
-                        <option value="4">4 espacios</option>
-                        <option value="tab">Tabulador</option>
-                    </select>
-                </div>
-                <slot name="options" />
+    <ToolGrid wide sample :steps="[[`Pega tu ${kind}`, !!input.trim() && !result.error], ['Elige qué hacer', !!result.output], ['Copia el resultado', used]]" :ready="used">
+        <Panel :step="1" :title="`Pega tu ${kind}`" hint="También puedes arrastrar un archivo hasta aquí.">
+            <template #actions>
+                <label class="btn btn-sm btn-outline-primary mb-0 position-relative">Abrir archivo<input type="file" class="visually-hidden" :accept="accept" @change="openFile($event.target.files[0]); $event.target.value = ''" /></label>
+                <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!input" @click="input = ''">Limpiar</button>
+            </template>
+            <div class="code-editor" :class="{ 'is-dragging': isDragging }" @dragover.prevent="isDragging = true" @dragleave="isDragging = false" @drop.prevent="openFile($event.dataTransfer?.files[0])">
+                <div v-if="result.error?.line" class="code-error-line" :style="{ top: `${10 + (result.error.line - 1) * 22 - scrollTop}px` }"></div>
+                <pre ref="numbers" class="code-numbers" aria-hidden="true">{{ numberText }}</pre>
+                <textarea ref="editor" v-model="input" :aria-label="inputTitle" data-share-key="codigo" data-share-legacy="textarea:field" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" :placeholder="placeholder" @scroll="onScroll"></textarea>
             </div>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="card shadow-sm border-0 h-100">
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                            <h2 class="h5 mb-0">{{ inputTitle }}</h2>
-                            <div class="d-flex flex-wrap gap-2">
-                                <label class="btn btn-sm btn-outline-secondary mb-0 position-relative">Abrir archivo<input type="file" class="visually-hidden" :accept="accept" @change="openFile($event.target.files[0]); $event.target.value = ''" /></label>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!input" @click="input = ''">Limpiar</button>
-                                <button type="button" class="btn btn-sm btn-primary" :disabled="!input.trim()" @click="run()">{{ action }}</button>
-                            </div>
-                        </div>
-                        <div class="code-editor" :class="{ 'is-dragging': isDragging }" @dragover.prevent="isDragging = true" @dragleave="isDragging = false" @drop.prevent="openFile($event.dataTransfer?.files[0])">
-                            <div v-if="result.error?.line" class="code-error-line" :style="{ top: `${10 + (result.error.line - 1) * 22 - scrollTop}px` }"></div>
-                            <pre ref="numbers" class="code-numbers" aria-hidden="true">{{ numberText }}</pre>
-                            <textarea ref="editor" v-model="input" :aria-label="inputTitle" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" :placeholder="placeholder" @scroll="onScroll"></textarea>
-                        </div>
-                        <div v-if="fileError" class="alert alert-danger small mt-3 mb-0" role="alert">{{ fileError }}</div>
-                        <div v-if="result.error" class="alert alert-warning small mt-3 mb-0" role="alert">
-                            <p class="mb-0 fw-semibold">{{ result.error.message }}<template v-if="result.error.line"> (línea {{ result.error.line }}, columna {{ result.error.column }})</template>.</p>
-                            <div class="d-flex flex-wrap gap-2 mt-2">
-                                <button v-if="result.error.line" type="button" class="btn btn-sm btn-outline-secondary" @click="goToError">Ir al error</button>
-                                <slot name="error" :error="result.error" />
-                            </div>
-                        </div>
-                        <p v-else-if="input.length >= 300000" class="small text-muted mt-2 mb-0">Archivo grande: pulsa el botón para actualizar el resultado.</p>
+            <div v-if="fileError" class="alert alert-danger small mt-3 mb-0" role="alert">{{ fileError }}</div>
+            <div v-if="result.error" class="alert alert-warning mt-3 mb-0" role="alert">
+                <p class="mb-0 fw-semibold">{{ result.error.message }}<template v-if="result.error.line"> (línea {{ result.error.line }}, columna {{ result.error.column }})</template>.</p>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button v-if="result.error.line" type="button" class="btn btn-sm btn-outline-secondary" @click="goToError">Ir al error</button>
+                    <slot name="error" :error="result.error" />
+                </div>
+            </div>
+            <template v-else-if="input.length >= LIVE_LIMIT">
+                <p class="small text-muted mt-2 mb-2">Archivo grande: pulsa el botón para actualizar el resultado.</p>
+                <button type="button" class="btn btn-primary" @click="run()">{{ action }}</button>
+            </template>
+            <p v-else class="small text-muted mt-2 mb-0">El resultado se actualiza solo. Todo queda en tu navegador.</p>
+        </Panel>
+        <template #result>
+            <Panel :step="2" pinned title="Elige qué hacer">
+                <Segmented v-if="modes.length" v-model="mode" label="Resultado" wrap :options="modes" />
+                <div v-if="hasIndent || $slots.options" class="d-flex flex-wrap gap-3 align-items-center mt-3">
+                    <div v-if="hasIndent" class="d-flex align-items-center gap-2">
+                        <label for="code-indent" class="fw-semibold">Sangría</label>
+                        <select id="code-indent" v-model="indentName" class="form-select form-select-sm w-auto">
+                            <option value="2">2 espacios</option>
+                            <option value="4">4 espacios</option>
+                            <option value="tab">Tabulador</option>
+                        </select>
                     </div>
+                    <slot name="options" />
                 </div>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="card shadow-sm border-0 h-100">
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                            <h2 class="h5 mb-0">{{ outputTitle }}</h2>
-                            <div class="d-flex flex-wrap gap-2">
-                                <button type="button" class="btn btn-sm btn-primary" :disabled="!result.output" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
-                                <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result.output" @click="download">Descargar</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!result.output" title="Pasar el resultado a la entrada" @click="reuse">Usar como entrada</button>
-                            </div>
-                        </div>
-                        <div class="flex-grow-1 position-relative" :aria-busy="isWorking">
-                            <slot name="output" :result="result">
-                                <pre v-if="result.output" class="tool-output code-output" tabindex="0" :aria-label="outputTitle" v-html="colored"></pre>
-                                <p v-else class="code-empty">El resultado aparecerá aquí.</p>
-                            </slot>
-                        </div>
-                        <p v-if="result.output" class="small text-muted mt-2 mb-0">
-                            {{ formatBytes(size(input)) }} → {{ formatBytes(size(result.output)) }}<template v-if="result.note"> · {{ result.note }}</template>
-                        </p>
-                        <p class="small text-muted mt-2 mb-0">Se procesa en tu navegador; no subimos ni guardamos tu contenido.</p>
-                    </div>
+            </Panel>
+            <Panel :step="3" result title="Copia el resultado">
+                <template #actions>
+                    <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result.output" @click="download">Descargar</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result.output" title="Pasar el resultado al paso 1" @click="reuse">Usar como entrada</button>
+                </template>
+                <div class="position-relative" :aria-busy="isWorking">
+                    <slot name="output" :result="result">
+                        <pre v-if="result.output" class="tool-output code-output" tabindex="0" :aria-label="outputTitle" v-html="colored"></pre>
+                        <p v-else class="code-empty">{{ result.error ? 'Corrige el aviso del paso 1 para ver el resultado.' : 'El resultado aparecerá aquí.' }}</p>
+                    </slot>
                 </div>
-            </div>
-        </div>
-
-        <slot />
-
-        <details v-if="historyKey && history.length" class="card shadow-sm border-0 mt-4">
-            <summary class="p-3 fw-semibold">Historial de esta sesión ({{ history.length }})</summary>
-            <ul class="list-group list-group-flush">
-                <li v-for="item in history" :key="item.timestamp" class="list-group-item small d-flex gap-3 align-items-center">
-                    <span class="flex-grow-1 text-truncate"><strong>{{ new Date(item.timestamp).toLocaleTimeString('es') }}</strong> {{ item.input.slice(0, 160) }}</span>
-                    <button type="button" class="btn btn-outline-primary btn-sm" @click="input = item.input">Restaurar</button>
-                </li>
-            </ul>
-            <div class="p-3"><button type="button" class="btn btn-sm btn-outline-secondary" @click="clearHistory">Borrar historial</button></div>
-        </details>
-    </div>
+                <button type="button" class="btn btn-primary btn-main mt-3" :disabled="!result.output" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
+                <p v-if="result.output" class="small text-muted mt-2 mb-0">
+                    {{ formatBytes(size(input)) }} → {{ formatBytes(size(result.output)) }}<template v-if="result.note"> · {{ result.note }}</template>
+                </p>
+            </Panel>
+        </template>
+        <template v-if="$slots.default || (historyKey && history.length)" #below>
+            <slot />
+            <details v-if="historyKey && history.length" class="card shadow-sm border-0">
+                <summary class="p-3 fw-semibold">Historial de esta sesión ({{ history.length }})</summary>
+                <ul class="list-group list-group-flush">
+                    <li v-for="item in history" :key="item.timestamp" class="list-group-item small d-flex gap-3 align-items-center">
+                        <span class="flex-grow-1 text-truncate"><strong>{{ new Date(item.timestamp).toLocaleTimeString('es') }}</strong> {{ item.input.slice(0, 160) }}</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" @click="input = item.input">Restaurar</button>
+                    </li>
+                </ul>
+                <div class="p-3"><button type="button" class="btn btn-sm btn-outline-secondary" @click="clearHistory">Borrar historial</button></div>
+            </details>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>
 .code-editor {
     position: relative;
     display: flex;
-    flex: 1;
-    min-height: 420px;
+    height: 36rem;
     overflow: hidden;
     background: #fff;
     border: 1px solid #b4c6ca;
@@ -295,16 +290,19 @@ defineExpose({ run });
 }
 
 .code-output {
-    max-height: 620px;
-    min-height: 420px;
+    max-height: 24rem;
+    min-height: 18rem;
+    background: #fff;
     font: 14px/22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .code-empty {
     display: grid;
     place-items: center;
-    min-height: 420px;
+    min-height: 18rem;
     margin: 0;
+    padding: 1rem;
+    text-align: center;
     color: var(--bs-secondary-color);
     background: #f8fafa;
     border: 1px solid var(--tb-line);
@@ -333,10 +331,13 @@ defineExpose({ run });
 }
 
 @media (max-width: 767.98px) {
-    .code-editor,
+    .code-editor {
+        height: 18rem;
+    }
+
     .code-output,
     .code-empty {
-        min-height: 280px;
+        min-height: 14rem;
     }
 
     .code-editor textarea,

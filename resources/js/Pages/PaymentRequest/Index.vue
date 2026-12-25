@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import BusinessProfile from '@/Components/BusinessProfile.vue';
 import CurrencySelect from '@/Components/CurrencySelect.vue';
 import DocumentResult from '@/Components/DocumentResult.vue';
@@ -9,6 +9,8 @@ import NumberInput from '@/Components/NumberInput.vue';
 import Panel from '@/Components/Panel.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import { fillSampleBusiness } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { computeTotals } from '@/lib/document';
 import { formatMoney, formatNumber, formatPercent, getCurrency, roundTo } from '@/lib/money';
@@ -57,31 +59,44 @@ const document = computed(() => {
         ],
     };
 });
+
+const used = ref(false);
+function example() {
+    fillSampleBusiness(profile);
+    Object.assign(state, {
+        client: 'Café La Montaña S.A.S.', city: 'Medellín', bank: 'Banco de ejemplo', account: '000-000000-00',
+        items: [{ id: 'a', description: 'Diseño de menú y carta de precios', quantity: 1, price: 850000 }],
+    });
+}
 </script>
 
 <template>
-    <ToolGrid wide>
+    <ToolGrid wide wizard :steps="[['Quién cobra', !!profile.name], ['Quién paga', !!state.client], ['Qué cobras', totals.subtotal > 0], ['Dónde te pagan', !!state.account], ['Descarga', used]]" :ready="used" @example="example">
         <SharedState :state="state" :omit="['clientDocument', 'bank', 'account', 'accountType']" />
         <div data-share-skip>
-            <BusinessProfile v-model="profile" title="Quién cobra" id-label="Cédula o NIT" />
-            <Panel title="Quién paga">
+            <BusinessProfile v-model="profile" title="¿Quién cobra?" :step="1" hint="Tus datos, como quieres que aparezcan." id-label="Cédula o NIT" />
+            <Panel :step="2" title="¿Quién te paga?" hint="La empresa o persona que recibe la cuenta." :summary="state.client">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Cliente o empresa" class="col-sm-6"><input :id="id" v-model="state.client" type="text" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="NIT o documento" class="col-sm-6"><input :id="id" v-model="state.clientDocument" type="text" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Número" class="col-6 col-sm-4"><input :id="id" v-model="state.number" type="text" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Fecha" class="col-6 col-sm-4"><input :id="id" v-model="state.date" type="date" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Ciudad" class="col-6 col-sm-4"><input :id="id" v-model="state.city" type="text" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Moneda" class="col-6 col-sm-4"><CurrencySelect :id="id" v-model="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Tamaño de hoja" class="col-6 col-sm-4"><select :id="id" v-model="state.paper" class="form-select"><option value="letter">Carta</option><option value="a4">A4</option></select></Field>
                 </div>
+                <MoreOptions label="Fecha, ciudad y número" hint="Ya vienen listos: cámbialos si hace falta">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Número" class="col-6 col-sm-4"><input :id="id" v-model="state.number" type="text" class="form-control" /></Field>
+                        <Field v-slot="{ id }" label="Fecha" class="col-6 col-sm-4"><input :id="id" v-model="state.date" type="date" class="form-control" /></Field>
+                        <Field v-slot="{ id }" label="Ciudad" class="col-6 col-sm-4"><input :id="id" v-model="state.city" type="text" class="form-control" /></Field>
+                        <Field v-slot="{ id }" label="Moneda" class="col-6 col-sm-4"><CurrencySelect :id="id" v-model="state.currency" /></Field>
+                        <Field v-slot="{ id }" label="Tamaño de hoja" class="col-6 col-sm-4"><select :id="id" v-model="state.paper" class="form-select"><option value="letter">Carta</option><option value="a4">A4</option></select></Field>
+                    </div>
+                </MoreOptions>
             </Panel>
-            <Panel title="Conceptos">
+            <Panel :step="3" title="¿Qué estás cobrando?" hint="Describe el trabajo y escribe el valor. Lo pasamos a letras por ti." :summary="money(totals.subtotal)">
                 <LineItems v-model="state.items" :currency="state.currency" :lines="totals.lines" />
                 <div class="row g-3 mt-2">
                     <Field v-slot="{ id }" label="Retención (opcional)" help="Pregunta el porcentaje a quien te paga: depende del servicio y del monto." class="col-sm-6"><NumberInput :id="id" v-model="state.withholding" percent :max="100" /></Field>
                 </div>
             </Panel>
-            <Panel title="Pago y notas">
+            <Panel :step="4" optional title="¿Dónde te pagan?" hint="Así no tendrán que preguntarte la cuenta." :summary="state.bank">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Banco o billetera" class="col-sm-6"><input :id="id" v-model="state.bank" type="text" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="Tipo" class="col-sm-6"><select :id="id" v-model="state.accountType" class="form-select"><option>Cuenta de ahorros</option><option>Cuenta corriente</option><option>Celular</option><option>Llave</option></select></Field>
@@ -95,6 +110,6 @@ const document = computed(() => {
                 </div>
             </Panel>
         </div>
-        <template #result><DocumentResult :document="document" :file-name="`Cuenta de cobro ${state.number} ${state.client}`" @downloaded="rememberNumber" /></template>
+        <template #result><DocumentResult :step="5" title="Descarga tu cuenta de cobro" :document="document" :file-name="`Cuenta de cobro ${state.number} ${state.client}`" @downloaded="rememberNumber(), (used = true)" /></template>
     </ToolGrid>
 </template>

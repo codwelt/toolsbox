@@ -37,9 +37,9 @@ const checked = (name) => checks[domainLabel(name)];
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid :steps="[['Cuéntanos de tu negocio', !!state.keyword.trim()], ['Guarda los que te gusten', favorites.length > 0], ['Mira si el dominio está libre', Object.keys(checks).length > 0]]" :ready="favorites.length > 0">
         <SharedState :state="state" />
-        <Panel title="Tu negocio" data-share-skip>
+        <Panel :step="1" title="¿De qué es tu negocio?" hint="Con una palabra tuya, las ideas salen mejores." data-share-skip>
             <div class="row g-3">
                 <Field v-slot="{ id }" label="Sector" class="col-sm-6"><select :id="id" v-model="state.sector" class="form-select"><option v-for="(sector, key) in nameSectors" :key="key" :value="key">{{ sector.label }}</option></select></Field>
                 <Field v-slot="{ id }" label="Palabras que quieres usar (opcional)" help="Tu apellido, tu producto o tu ciudad, separados por comas." class="col-sm-6"><input :id="id" v-model="state.keyword" type="text" class="form-control" maxlength="80" /></Field>
@@ -47,7 +47,7 @@ const checked = (name) => checks[domainLabel(name)];
             </div>
         </Panel>
         <template #result>
-            <Panel title="Comprueba un nombre">
+            <Panel :step="3" title="¿Está libre el dominio?" hint="Comprueba cualquier nombre que tengas en mente.">
                 <form class="d-flex gap-2" data-share-skip @submit.prevent="check(own)"><input v-model="own" type="text" class="form-control" aria-label="Nombre para comprobar" placeholder="Escribe un nombre" maxlength="60" /><button type="submit" class="btn btn-primary" :disabled="!domainLabel(own)">Ver dominio</button></form>
                 <p v-if="checked(own)" class="mt-3 mb-0" role="status"><template v-for="extension in ['com', 'co']" :key="extension"><strong>{{ domainLabel(own) }}.{{ extension }}</strong>: {{ labels[checked(own)[extension]] }}<br /></template></p>
                 <p class="small text-muted mt-3 mb-0">Al consultar, el nombre se envía al registro oficial de cada dominio. Que el dominio esté libre no significa que la marca también: revísala en la oficina de marcas de tu país.</p>
@@ -58,12 +58,12 @@ const checked = (name) => checks[domainLabel(name)];
             </Panel>
         </template>
         <template #below>
-            <Panel title="Ideas de nombres">
+            <Panel :step="2" result title="Ideas de nombres" hint="Guarda los que te gusten para compararlos.">
                 <template #actions><button type="button" class="btn btn-primary" @click="more">Generar más</button></template>
                 <ul class="names"><li v-for="name in names" :key="name">
                     <strong>{{ name }}</strong>
                     <span v-if="checked(name)" class="small" role="status">.com {{ labels[checked(name).com] }} · .co {{ labels[checked(name).co] }}</span>
-                    <span class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm btn-outline-primary" :aria-pressed="favorites.includes(name)" :aria-label="`${favorites.includes(name) ? 'Quitar' : 'Guardar'} ${name}`" @click="toggle(name)">{{ favorites.includes(name) ? 'Guardado' : 'Guardar' }}</button><button v-if="!checked(name)" type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Ver dominio de ${name}`" @click="check(name)">Ver dominio</button></span>
+                    <span class="d-flex flex-shrink-0 text-nowrap gap-2"><button type="button" class="btn btn-sm btn-outline-primary" :aria-pressed="favorites.includes(name)" :aria-label="`${favorites.includes(name) ? 'Quitar' : 'Guardar'} ${name}`" @click="toggle(name)">{{ favorites.includes(name) ? 'Guardado' : 'Guardar' }}</button><button v-if="!checked(name)" type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Ver dominio de ${name}`" @click="check(name)">Ver dominio</button></span>
                 </li></ul>
             </Panel>
         </template>

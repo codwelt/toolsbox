@@ -16,6 +16,8 @@
     --tb-amber: #fbbf24;
     --tb-line: #d5e0e2;
     --tb-ground: #f3f7f7;
+    /* El rojo de Bootstrap no alcanza el contraste mínimo sobre los paneles verdes. */
+    --bs-danger-rgb: 176, 42, 55;
     --bs-font-sans-serif: Figtree, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     --bs-body-font-family: var(--bs-font-sans-serif);
     --bs-body-color: #14282d;
@@ -175,11 +177,11 @@ button:focus-visible,
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    min-height: 170px;
-    padding: 1.25rem;
+    min-height: 220px;
+    padding: 1.5rem 1.25rem;
     text-align: center;
-    background: #f8fafa;
-    border: 2px dashed #9dbabf;
+    background: #eef8f7;
+    border: 2px dashed #6fa5ae;
     border-radius: 0.8rem;
     cursor: pointer;
 }
@@ -195,8 +197,24 @@ button:focus-visible,
     padding: 0.85rem;
 }
 
+.drop-zone-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.drop-zone-compact .drop-zone-title {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* El clic lo recibe toda la zona; el botón solo muestra dónde tocar. */
+.drop-zone-button {
+    margin-top: 0.7rem;
+    pointer-events: none;
+}
+
 .drop-zone-icon {
-    font-size: 2rem;
+    font-size: 2.6rem;
     line-height: 1;
     color: var(--bs-primary);
 }
@@ -316,4 +334,94 @@ textarea.grows {
 .result-list .strong > * {
     font-size: 1.25rem;
     font-weight: 800;
+}
+
+/* Guía por pasos: número de cada paso, resultado destacado y campos cómodos */
+.step-number {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: #fff;
+    background: var(--bs-primary);
+    border-radius: 50%;
+}
+.step-number.done {
+    color: var(--tb-deep);
+    background: var(--tb-mint);
+}
+.tool-page .card.panel-result {
+    background: #f1fbf9;
+    border-color: #a5d8d0 !important;
+}
+.tool-page .form-label {
+    font-size: 0.95rem;
+}
+.tool-page .form-control,
+.tool-page .form-select,
+.tool-page .input-group-text {
+    min-height: 44px;
+}
+.tool-page .form-control-color {
+    padding: 0.35rem;
+}
+.tool-page .btn-main {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    width: 100%;
+    min-height: 52px;
+    font-size: 1.1rem;
+}
+@media (min-width: 992px) {
+    /* El resultado acompaña mientras se llenan los pasos, si cabe en la pantalla. */
+    .result-column:not(:has(> .panel ~ .panel)) {
+        position: sticky;
+        top: 1rem;
+    }
+}
+/* La cifra principal de una calculadora */
+.result-hero {
+    padding: 1rem 1.15rem;
+    margin-bottom: 0.75rem;
+    color: #fff;
+    background: var(--tb-teal);
+    border-radius: 0.8rem;
+}
+.result-hero-label {
+    margin: 0;
+    font-weight: 600;
+    color: var(--tb-mint);
+}
+.result-hero-value {
+    margin: 0;
+    font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.result-hero-note {
+    margin: 0.25rem 0 0;
+    color: #dceef0;
+}
+/* Opciones que se eligen tocando una tarjeta */
+.choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.6rem;
+}
+
+/* Etiquetas y textos con aspecto de botón: el texto va centrado como en un botón real. */
+label.btn,
+span.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }

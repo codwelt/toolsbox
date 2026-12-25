@@ -43,7 +43,5 @@ function process(text, { mode: current, indent }) {
 </script>
 
 <template>
-    <div class="tool-page">
-        <CodeWorkbench v-model="input" v-model:mode="mode" input-title="XML de entrada" output-title="Resultado" placeholder="Pega tu XML aquí..." accept=".xml,.svg,.rss,.xsd,.xsl,.txt,text/xml" file-name="xml-formateado" language="xml" mime="application/xml" :modes="[['format', 'Formatear'], ['minify', 'Minificar'], ['json', 'Convertir a JSON']]" :process="process" history-key="xmlFormatterHistory" />
-    </div>
+    <CodeWorkbench v-model="input" kind="XML" v-model:mode="mode" input-title="XML de entrada" output-title="Resultado" placeholder="Pega tu XML aquí..." accept=".xml,.svg,.rss,.xsd,.xsl,.txt,text/xml" file-name="xml-formateado" language="xml" mime="application/xml" :modes="[['format', 'Formatear'], ['minify', 'Minificar'], ['json', 'Convertir a JSON']]" :process="process" history-key="xmlFormatterHistory" />
 </template>

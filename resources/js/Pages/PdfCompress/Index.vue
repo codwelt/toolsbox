@@ -4,6 +4,11 @@ import Panel from '@/Components/Panel.vue';
 import PdfPicker from '@/Components/PdfPicker.vue';
 import Segmented from '@/Components/Segmented.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import ResultHero from '@/Components/ResultHero.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import ToolIcon from '@/Components/ToolIcon.vue';
+import { samplePdf } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { baseName, createZip, downloadBlob, formatBytes } from '@/lib/files';
 import { compressPdf, compressionLevels } from '@/lib/pdf';
@@ -43,12 +48,16 @@ function remove(index) {
     files.value.splice(index, 1)[0].pdf.close();
 }
 onBeforeUnmount(() => files.value.forEach((file) => file.pdf.close()));
+
+const picker = ref(null);
+const before = computed(() => smaller.value.reduce((sum, file) => sum + file.size, 0));
+const after = computed(() => smaller.value.reduce((sum, file) => sum + file.blob.size, 0));
 </script>
 
 <template>
-    <ToolGrid>
-        <Panel title="Tus PDF">
-            <PdfPicker multiple :compact="files.length > 0" :title="files.length ? 'Agregar más PDF' : ''" @open="files.push({ ...$event, blob: null, done: false, level: '' })" />
+    <ToolGrid :steps="[['Elige el PDF', files.length > 0], ['Elige cuánto', results.length > 0], ['Descarga', smaller.length > 0]]" :ready="results.length > 0 && results.length === files.length" @example="async () => picker.add([await samplePdf()])">
+        <Panel :step="1" title="Elige tu PDF" hint="Uno o varios. No salen de tu equipo.">
+            <PdfPicker ref="picker" multiple :compact="files.length > 0" :title="files.length ? 'Agregar más PDF' : ''" @open="files.push({ ...$event, blob: null, done: false, level: '' })" />
             <ul v-if="files.length" class="list-unstyled mt-3 mb-0">
                 <li v-for="(file, index) in files" :key="file.id" class="file">
                     <div class="file-name"><p class="fw-semibold mb-0 text-break">{{ file.name }}</p>
@@ -62,15 +71,18 @@ onBeforeUnmount(() => files.value.forEach((file) => file.pdf.close()));
                 </li>
             </ul>
         </Panel>
+        <Panel :step="2" title="¿Cuánto quieres reducirlo?" hint="Si dudas, deja la opción marcada.">
+            <Segmented v-model="level" wrap label="Nivel de compresión" :options="Object.entries(compressionLevels).map(([key, item]) => [key, item.label])" />
+            <p class="mt-3 mb-0" aria-live="polite">{{ notes[level] }}</p>
+        </Panel>
         <template #result>
-            <Panel title="Nivel de compresión">
-                <Segmented v-model="level" wrap label="Nivel de compresión" :options="Object.entries(compressionLevels).map(([key, item]) => [key, item.label])" />
-                <p class="small text-muted my-3" aria-live="polite">{{ notes[level] }}</p>
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-primary" :disabled="!files.length || busy || results.length === files.length" @click="compress">{{ busy ? 'Comprimiendo…' : 'Comprimir' }}</button>
-                    <button v-if="smaller.length > 1" type="button" class="btn btn-outline-primary" :disabled="busy" @click="downloadAll">Descargar todos en ZIP</button>
-                </div>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
+            <Panel :step="3" result title="Comprime y descarga">
+                <EmptyState v-if="!files.length" icon="file-earmark-zip" title="Aquí verás cuánto bajó de peso" text="Elige uno o varios PDF para empezar." />
+                <ResultHero v-else-if="smaller.length" class="mb-3" label="Pesa menos" :value="`${Math.round((1 - after / before) * 100)} % menos`" :note="`De ${formatBytes(before)} a ${formatBytes(after)}`" />
+                <button v-if="!files.length || results.length < files.length" type="button" class="btn btn-primary btn-main" :disabled="!files.length || busy" @click="compress">{{ busy ? 'Comprimiendo…' : 'Comprimir' }}</button>
+                <button v-else-if="smaller.length" type="button" class="btn btn-primary btn-main" @click="smaller.length > 1 ? downloadAll() : downloadBlob(smaller[0].blob, outputName(smaller[0]))"><ToolIcon name="download" />{{ smaller.length > 1 ? 'Descargar todos en ZIP' : 'Descargar PDF' }}</button>
+                <p v-else class="mb-0">Tu PDF ya está optimizado: este nivel no lo reduce. Prueba uno más fuerte.</p>
+                <TaskStatus :busy="busy" :progress="progress" :error="error" />
                 <p class="small text-muted mt-3 mb-0">Reduce sobre todo las fotos y los escaneos. Un PDF que solo tiene texto casi no baja de peso.</p>
             </Panel>
         </template>

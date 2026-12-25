@@ -4,6 +4,7 @@ import ToolIcon from './ToolIcon.vue';
 
 defineProps({
     tool: { type: Object, required: true },
+    category: { type: String, default: '' },
     shareMessage: { type: String, default: '' },
     shareFailed: { type: Boolean, default: false },
     sharing: { type: Boolean, default: false },
@@ -21,10 +22,15 @@ defineEmits(['share']);
             </nav>
 
             <div class="tool-hero-main">
-                <ToolIcon :name="tool.icon" class="tool-hero-icon" />
+                <ToolIcon :name="tool.icon" class="tool-hero-icon" :class="`is-${category}`" />
                 <div class="tool-hero-copy">
                     <h1>{{ tool.h1 }}</h1>
                     <p class="tool-hero-description">{{ tool.description }}</p>
+                    <ul class="tool-hero-facts">
+                        <li><ToolIcon name="check2" />Gratis</li>
+                        <li><ToolIcon name="check2" />Sin registro</li>
+                        <li><ToolIcon name="shield-check" />{{ tool.processing }}</li>
+                    </ul>
                 </div>
                 <div class="tool-hero-share">
                     <button
@@ -75,8 +81,37 @@ defineEmits(['share']);
     font-size: 1.7rem;
     padding: 0.75rem;
     border-radius: 0.9rem;
-    background: var(--tb-deep);
+    background: var(--tb-mint);
+    color: var(--tb-deep);
+}
+
+/* Un color por categoría, para reconocerlas de un vistazo */
+.is-images { background: #ffd98a; }
+.is-pdf { background: #ffb3a7; }
+.is-marketing { background: #ffbfa0; }
+.is-legal { background: #c5d5ff; }
+.is-herramientas { background: #d6ccff; }
+.is-colors { background: #ffc6de; }
+.is-utilities { background: #b9e3ff; }
+.is-text { background: #ffe3a8; }
+.is-seo { background: #c3ecb0; }
+
+.tool-hero-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    padding: 0;
+    margin: 0.7rem 0 0;
+    list-style: none;
+    font-size: 0.925rem;
+    font-weight: 600;
     color: var(--tb-mint);
+}
+
+.tool-hero-facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
 }
 
 h1 {
@@ -138,6 +173,14 @@ h1 {
         grid-row: 2;
         font-size: 0.95rem;
         line-height: 1.4;
+    }
+
+    .tool-hero-facts {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        gap: 0.1rem 0.9rem;
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
     }
 
     .tool-hero-share {

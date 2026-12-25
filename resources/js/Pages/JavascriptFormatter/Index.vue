@@ -35,12 +35,10 @@ async function process(text, { mode: current, indent }) {
 </script>
 
 <template>
-    <div class="tool-page">
-        <CodeWorkbench v-model="input" v-model:mode="mode" input-title="JavaScript de entrada" output-title="Resultado" placeholder="Pega tu JavaScript aquí..." accept=".js,.mjs,.cjs,.txt,text/javascript" file-name="javascript-formateado" language="js" mime="text/javascript" :modes="[['format', 'Formatear'], ['minify', 'Minificar']]" :process="process" :watch-options="options" history-key="jsFormatterHistory">
-            <template v-if="mode === 'minify'" #options>
-                <div class="form-check mb-0"><input id="js-mangle" v-model="options.mangle" class="form-check-input" type="checkbox" /><label for="js-mangle" class="form-check-label small">Acortar nombres de variables</label></div>
-                <div class="form-check mb-0"><input id="js-console" v-model="options.dropConsole" class="form-check-input" type="checkbox" /><label for="js-console" class="form-check-label small">Quitar console.log</label></div>
-            </template>
-        </CodeWorkbench>
-    </div>
+    <CodeWorkbench v-model="input" kind="JavaScript" v-model:mode="mode" input-title="JavaScript de entrada" output-title="Resultado" placeholder="Pega tu JavaScript aquí..." accept=".js,.mjs,.cjs,.txt,text/javascript" file-name="javascript-formateado" language="js" mime="text/javascript" :modes="[['format', 'Formatear'], ['minify', 'Minificar']]" :process="process" :watch-options="options" history-key="jsFormatterHistory">
+        <template v-if="mode === 'minify'" #options>
+            <div class="form-check mb-0"><input id="js-mangle" v-model="options.mangle" class="form-check-input" type="checkbox" /><label for="js-mangle" class="form-check-label small">Acortar nombres de variables</label></div>
+            <div class="form-check mb-0"><input id="js-console" v-model="options.dropConsole" class="form-check-input" type="checkbox" /><label for="js-console" class="form-check-label small">Quitar console.log</label></div>
+        </template>
+    </CodeWorkbench>
 </template>

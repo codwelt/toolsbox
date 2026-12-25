@@ -8,6 +8,8 @@ import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import ChoiceCards from '@/Components/ChoiceCards.vue';
+import ResultHero from '@/Components/ResultHero.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { downloadText } from '@/lib/files';
 import { formatMoney, formatPercent, getCurrency, parseNumber, roundTo } from '@/lib/money';
@@ -61,41 +63,46 @@ const csv = () => downloadText(`\ufeffProducto;Costo;Precio;Ganancia;Margen %\n$
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid sample :steps="[['Escribe el costo', !!state.cost], ['Agrega otros gastos', !!(state.tax || state.commission || state.fixedFee || state.discount)], ['Mira el precio', !!result]]" :ready="!!result">
         <SharedState :state="state" />
-        <Panel title="Datos del producto" data-share-skip>
-            <Segmented v-model="state.mode" label="Qué quieres saber" :options="[['price', 'A cuánto vender'], ['margin', 'Cuánto gano']]" />
+        <Panel :step="1" title="¿Qué quieres saber?" data-share-skip>
+            <ChoiceCards v-model="state.mode" label="Qué quieres saber" :options="[['price', 'A cuánto vender', 'Sé cuánto me cuesta'], ['margin', 'Cuánto gano', 'Ya tengo un precio']]" />
             <div class="row g-3 mt-0">
                 <Field v-slot="{ id }" label="Costo por unidad" help="Materiales, empaque y mano de obra, sin impuesto recuperable." class="col-sm-6"><NumberInput :id="id" v-model="state.cost" :currency="state.currency" /></Field>
-                <Field v-slot="{ id }" label="Moneda" class="col-sm-6"><CurrencySelect :id="id" v-model="state.currency" /></Field>
                 <template v-if="state.mode === 'price'">
                     <Field v-slot="{ id }" label="Ganancia deseada" class="col-sm-6"><NumberInput :id="id" v-model="state.profit" percent /></Field>
                     <div class="col-sm-6"><span class="form-label small fw-semibold d-block mb-1">Calculada sobre</span><Segmented v-model="state.basis" label="Base de la ganancia" :options="[['margin', 'La venta'], ['markup', 'El costo']]" /></div>
                 </template>
                 <Field v-else v-slot="{ id }" label="Precio de venta" help="El que paga el cliente, con impuesto." class="col-sm-6"><NumberInput :id="id" v-model="state.price" :currency="state.currency" /></Field>
+            </div>
+        </Panel>
+        <Panel :step="2" optional title="¿Qué más sale de cada venta?" hint="Impuesto, comisiones, envíos o descuentos." data-share-skip>
+            <div class="row g-3">
                 <Field v-slot="{ id }" label="IVA u otro impuesto" class="col-6"><NumberInput :id="id" v-model="state.tax" percent :max="100" /></Field>
                 <Field v-slot="{ id }" label="Comisión por venta" class="col-6"><NumberInput :id="id" v-model="state.commission" percent :max="100" /></Field>
                 <Field v-slot="{ id }" label="Otros gastos por venta" class="col-6"><NumberInput :id="id" v-model="state.fixedFee" :currency="state.currency" /></Field>
                 <Field v-slot="{ id }" label="Descuento que ofrecerás" class="col-6"><NumberInput :id="id" v-model="state.discount" percent :max="95" /></Field>
                 <Field v-if="state.mode === 'price'" v-slot="{ id }" label="Redondear hacia arriba" class="col-sm-6"><select :id="id" v-model="state.rounding" class="form-select"><option value="">No redondear</option><option value="1">A la unidad</option><option value="10">A la decena</option><option value="100">A la centena</option><option value="1000">Al millar</option><option value="1000-900">Terminado en 900</option><option value="1-0.99">Terminado en 0,99</option></select></Field>
+                <Field v-slot="{ id }" label="Moneda" class="col-sm-6"><CurrencySelect :id="id" v-model="state.currency" /></Field>
             </div>
         </Panel>
         <template #result>
-            <Panel title="Resultado">
+            <Panel :step="3" result :title="state.mode === 'price' ? 'Véndelo así' : 'Esto ganas'">
                 <template #actions><CopyButton :text="text" /></template>
-                <dl v-if="result" class="result-list" aria-live="polite"><div v-for="[label, value, strong] in rows" :key="label" :class="{ strong }"><dt>{{ label }}</dt><dd>{{ value }}</dd></div></dl>
+                <ResultHero v-if="result" class="mb-3" :label="state.mode === 'price' ? 'Precio de venta' : 'Ganancia por unidad'" :value="money(state.mode === 'price' ? result.list : result.profit)" :note="state.mode === 'price' ? `Ganas ${money(result.profit)} en cada unidad` : `${formatPercent(result.margin)} de cada venta es ganancia`" />
+                <dl v-if="result" class="result-list"><div v-for="[label, value, strong] in rows" :key="label" :class="{ strong }"><dt>{{ label }}</dt><dd>{{ value }}</dd></div></dl>
                 <p v-else class="text-danger mb-0" role="alert">Con esa ganancia y esa comisión no queda dinero para cubrir el costo. Baja alguno de los porcentajes{{ state.basis === 'margin' ? ' o calcula la ganancia sobre el costo' : '' }}.</p>
                 <p v-if="result && result.profit < 0" class="small text-danger mb-0" role="alert">Con este precio pierdes dinero en cada venta.</p>
             </Panel>
         </template>
         <template #below>
-            <Panel v-if="state.mode === 'price'" title="Compara otras ganancias">
+            <Panel v-if="state.mode === 'price'" title="Compara otras ganancias" hint="El mismo producto, con distinto margen.">
                 <div class="table-responsive" tabindex="0" role="region" aria-label="Comparación de precios">
                     <table class="table mb-0"><thead><tr><th scope="col">Ganancia {{ state.basis === 'margin' ? 'sobre la venta' : 'sobre el costo' }}</th><th scope="col" class="text-end">Precio</th><th scope="col" class="text-end">Ganas por unidad</th></tr></thead>
                         <tbody><tr v-for="row in comparison" :key="row.margin"><td>{{ row.margin }} %</td><td class="text-end">{{ row.data ? money(row.data.list) : 'No es posible' }}</td><td class="text-end">{{ row.data ? money(row.data.profit) : '—' }}</td></tr></tbody></table>
                 </div>
             </Panel>
-            <Panel v-if="state.mode === 'price'" title="Calcula varios productos" data-share-skip>
+            <Panel v-if="state.mode === 'price'" title="Calcula varios productos" optional hint="Pega tu lista y calcula todos los precios de una vez." data-share-skip>
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Un producto por línea: nombre y costo" help="También puedes pegar dos columnas desde Excel. Usa los porcentajes de arriba." class="col-lg-5"><textarea :id="id" v-model="state.list" rows="6" class="form-control" placeholder="Camiseta; 18.000&#10;Gorra; 9.500"></textarea></Field>
                     <div v-if="products.length" class="col-lg-7">

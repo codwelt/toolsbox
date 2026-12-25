@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import BusinessProfile from '@/Components/BusinessProfile.vue';
 import CurrencySelect from '@/Components/CurrencySelect.vue';
 import DocumentResult from '@/Components/DocumentResult.vue';
@@ -10,6 +10,8 @@ import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import { fillSampleBusiness } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { computeTotals } from '@/lib/document';
 import { formatMoney, formatNumber, formatPercent, getCurrency, roundTo } from '@/lib/money';
@@ -68,41 +70,60 @@ const document = computed(() => {
         ],
     };
 });
+
+const used = ref(false);
+function example() {
+    fillSampleBusiness(profile);
+    Object.assign(state, {
+        client: 'Café La Montaña', clientContact: 'Bogotá', tax: 19, payment: 'Banco de ejemplo, cuenta de ahorros 000-000000-00',
+        items: [{ id: 'a', description: 'Diseño de logo', quantity: 1, price: 450000 }, { id: 'b', description: 'Tarjetas impresas', quantity: 200, price: 350 }],
+    });
+}
 </script>
 
 <template>
-    <ToolGrid wide>
+    <ToolGrid wide wizard :steps="[['Tus datos', !!profile.name], ['Tu cliente', !!state.client], ['Qué cobras', totals.total > 0], ['Descarga', used]]" :ready="used" @example="example">
+        <template #top>
+            <div class="alert alert-warning small" role="note"><strong>No es una factura electrónica.</strong> En Colombia, México, Perú, Chile, Ecuador y otros países, quien está obligado debe facturar con un sistema autorizado. Usa este documento para clientes del exterior, control interno o países donde se permita.</div>
+        </template>
         <SharedState :state="state" :omit="['clientDocument', 'clientContact', 'payment']" />
         <div data-share-skip>
-            <div class="alert alert-warning small" role="note"><strong>No es una factura electrónica.</strong> En Colombia, México, Perú, Chile, Ecuador y otros países, quien está obligado debe facturar con un sistema autorizado. Usa este documento para clientes del exterior, control interno o países donde se permita.</div>
-            <BusinessProfile v-model="profile" />
-            <Panel title="Cliente y documento">
+            <BusinessProfile v-model="profile" :step="1" />
+            <Panel :step="2" title="¿A quién le cobras?" hint="Con el nombre basta para empezar." :summary="state.client">
                 <div class="row g-3">
                     <div class="col-12"><Segmented v-model="state.language" label="Idioma" :options="[['es', 'Español'], ['en', 'Inglés (invoice)']]" /></div>
                     <Field v-slot="{ id }" label="Cliente" class="col-sm-6"><input :id="id" v-model="state.client" type="text" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="Documento del cliente" class="col-sm-6"><input :id="id" v-model="state.clientDocument" type="text" class="form-control" /></Field>
                     <Field v-slot="{ id }" label="Contacto o dirección" class="col-12"><input :id="id" v-model="state.clientContact" type="text" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Número" class="col-6 col-sm-4"><input :id="id" v-model="state.number" type="text" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Fecha" class="col-6 col-sm-4"><input :id="id" v-model="state.date" type="date" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Vencimiento" class="col-6 col-sm-4"><input :id="id" v-model="state.due" type="date" class="form-control" :min="state.date" /></Field>
-                    <Field v-slot="{ id }" label="Moneda" class="col-6"><CurrencySelect :id="id" v-model="state.currency" /></Field>
-                    <Field v-slot="{ id }" label="Tamaño de hoja" class="col-6"><select :id="id" v-model="state.paper" class="form-select"><option value="letter">Carta</option><option value="a4">A4</option></select></Field>
                 </div>
+                <MoreOptions label="Fecha, número y moneda" hint="Ya vienen listos: cámbialos si hace falta">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Número" class="col-6 col-sm-4"><input :id="id" v-model="state.number" type="text" class="form-control" /></Field>
+                        <Field v-slot="{ id }" label="Fecha" class="col-6 col-sm-4"><input :id="id" v-model="state.date" type="date" class="form-control" /></Field>
+                        <Field v-slot="{ id }" label="Vencimiento" class="col-6 col-sm-4"><input :id="id" v-model="state.due" type="date" class="form-control" :min="state.date" /></Field>
+                        <Field v-slot="{ id }" label="Moneda" class="col-6 col-sm-4"><CurrencySelect :id="id" v-model="state.currency" /></Field>
+                        <Field v-slot="{ id }" label="Tamaño de hoja" class="col-6 col-sm-4"><select :id="id" v-model="state.paper" class="form-select"><option value="letter">Carta</option><option value="a4">A4</option></select></Field>
+                    </div>
+                </MoreOptions>
             </Panel>
-            <Panel title="Productos o servicios">
+            <Panel :step="3" title="¿Qué estás cobrando?" hint="Una línea por producto o servicio. Sumamos por ti." :summary="money(totals.total)">
                 <LineItems v-model="state.items" :currency="state.currency" :lines="totals.lines" />
                 <div class="row g-3 mt-2">
-                    <Field v-slot="{ id }" label="Descuento" class="col-6 col-sm-4"><NumberInput :id="id" v-model="state.discount" percent :max="100" /></Field>
-                    <Field v-slot="{ id }" label="Nombre del impuesto" class="col-6 col-sm-4"><input :id="id" v-model="state.taxName" type="text" class="form-control" /></Field>
-                    <Field v-slot="{ id }" label="Impuesto" class="col-6 col-sm-4"><NumberInput :id="id" v-model="state.tax" percent :max="100" /></Field>
-                    <Field v-slot="{ id }" label="Retenciones" class="col-6 col-sm-4"><NumberInput :id="id" v-model="state.withholding" percent :max="100" /></Field>
-                    <Field v-slot="{ id }" label="Abono recibido" class="col-12 col-sm-8"><NumberInput :id="id" v-model="state.paid" :currency="state.currency" /></Field>
                     <Field v-slot="{ id }" label="Datos para el pago" class="col-12"><textarea :id="id" v-model="state.payment" rows="2" class="form-control" placeholder="Banco, tipo y número de cuenta"></textarea></Field>
-                    <Field v-slot="{ id }" label="Notas" class="col-12"><textarea :id="id" v-model="state.notes" rows="2" class="form-control"></textarea></Field>
-                    <div class="col-12"><div class="form-check"><input id="notice" v-model="state.notice" type="checkbox" class="form-check-input" /><label for="notice" class="form-check-label">Aclarar en el documento que no es una factura electrónica</label></div></div>
                 </div>
+                <MoreOptions label="Impuesto, descuento y notas" hint="IVA, retenciones, abonos y avisos">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Descuento" class="col-6 col-sm-4"><NumberInput :id="id" v-model="state.discount" percent :max="100" /></Field>
+                        <Field v-slot="{ id }" label="Nombre del impuesto" class="col-6 col-sm-4"><input :id="id" v-model="state.taxName" type="text" class="form-control" /></Field>
+                        <Field v-slot="{ id }" label="Impuesto" class="col-6 col-sm-4"><NumberInput :id="id" v-model="state.tax" percent :max="100" /></Field>
+                        <Field v-slot="{ id }" label="Retenciones" class="col-6 col-sm-4"><NumberInput :id="id" v-model="state.withholding" percent :max="100" /></Field>
+                        <Field v-slot="{ id }" label="Abono recibido" class="col-12 col-sm-8"><NumberInput :id="id" v-model="state.paid" :currency="state.currency" /></Field>
+                        <Field v-slot="{ id }" label="Notas" class="col-12"><textarea :id="id" v-model="state.notes" rows="2" class="form-control"></textarea></Field>
+                        <div class="col-12"><div class="form-check"><input id="notice" v-model="state.notice" type="checkbox" class="form-check-input" /><label for="notice" class="form-check-label">Aclarar en el documento que no es una factura electrónica</label></div></div>
+                    </div>
+                </MoreOptions>
             </Panel>
         </div>
-        <template #result><DocumentResult :document="document" :file-name="`${t.title} ${state.number} ${state.client}`" @downloaded="rememberNumber" /></template>
+        <template #result><DocumentResult :step="4" title="Descarga tu factura" :document="document" :file-name="`${t.title} ${state.number} ${state.client}`" @downloaded="rememberNumber(), (used = true)" /></template>
     </ToolGrid>
 </template>

@@ -4,6 +4,10 @@ import Panel from '@/Components/Panel.vue';
 import PdfPicker from '@/Components/PdfPicker.vue';
 import PdfThumb from '@/Components/PdfThumb.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import ResultHero from '@/Components/ResultHero.vue';
+import { samplePdf } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { downloadBlob, formatBytes } from '@/lib/files';
 import { buildPdf, parseRanges } from '@/lib/pdf';
@@ -14,7 +18,7 @@ defineOptions({ layout: AppLayout });
 const files = ref([]);
 const name = ref('');
 const done = ref(null);
-const { busy, error, run } = usePdfTask();
+const { busy, progress, error, run } = usePdfTask();
 
 const plan = computed(() => files.value.map((file) => (file.range.trim() ? parseRanges(file.range, file.pdf.pages)?.flat() || null : Array.from({ length: file.pdf.pages }, (_, index) => index + 1))));
 const valid = computed(() => files.value.length > 0 && plan.value.every(Boolean));
@@ -30,11 +34,14 @@ async function merge() {
 }
 const add = (file) => files.value.push({ ...file, range: '' });
 onBeforeUnmount(() => files.value.forEach((file) => file.pdf.close()));
+
+const picker = ref(null);
+const example = async () => picker.value.add([await samplePdf('contrato-de-ejemplo.pdf', 2), await samplePdf('anexos-de-ejemplo.pdf', 3)]);
 </script>
 
 <template>
-    <ToolGrid>
-        <Panel title="Archivos en orden">
+    <ToolGrid :steps="[['Elige los PDF', files.length > 1], ['Ponlos en orden', files.length > 1], ['Une y descarga', !!done]]" :ready="!!done" @example="example">
+        <Panel :step="1" :title="files.length ? 'Ponlos en orden' : 'Elige los PDF que vas a unir'" :hint="files.length ? 'El primero de la lista será el principio del documento.' : 'Selecciona dos o más a la vez, o agrégalos uno por uno.'">
             <template v-if="files.length > 1" #actions><button type="button" class="btn btn-sm btn-outline-secondary" @click="sortByName">Ordenar por nombre</button></template>
             <ol v-if="files.length" class="list-unstyled mb-3" data-share-skip>
                 <li v-for="(file, index) in files" :key="file.id" class="file">
@@ -53,16 +60,18 @@ onBeforeUnmount(() => files.value.forEach((file) => file.pdf.close()));
                     </div>
                 </li>
             </ol>
-            <PdfPicker multiple :compact="files.length > 0" :title="files.length ? 'Agregar más PDF' : ''" @open="add" />
+            <PdfPicker ref="picker" multiple :compact="files.length > 0" :title="files.length ? 'Agregar más PDF' : ''" @open="add" />
         </Panel>
         <template #result>
-            <Panel title="PDF unido">
-                <p class="mb-3" aria-live="polite">{{ files.length ? `${files.length} ${files.length === 1 ? 'archivo' : 'archivos'}, ${total} ${total === 1 ? 'página' : 'páginas'}` : 'Agrega los archivos que quieres unir.' }}</p>
-                <label for="merged-name" class="form-label small fw-semibold mb-1">Nombre del archivo</label>
-                <input id="merged-name" v-model="name" type="text" class="form-control mb-3" placeholder="documento-unido" data-share-skip />
-                <button type="button" class="btn btn-primary" :disabled="!valid || busy" @click="merge">{{ busy ? 'Uniendo…' : 'Unir y descargar' }}</button>
-                <p v-if="done && !busy" class="small text-muted mt-2 mb-0" role="status">Listo: {{ formatBytes(done.size) }}.</p>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
+            <Panel :step="3" result title="Une y descarga">
+                <EmptyState v-if="!files.length" icon="files" title="Un solo PDF con todo" text="Agrega los archivos que quieres unir." />
+                <ResultHero v-else class="mb-3" label="Tu PDF tendrá" :value="`${total} ${total === 1 ? 'página' : 'páginas'}`" :note="files.length === 1 ? 'Agrega otro archivo para unirlo' : `De ${files.length} archivos`" />
+                <template v-if="files.length">
+                    <label for="merged-name" class="form-label small fw-semibold mb-1">Nombre del archivo</label>
+                    <input id="merged-name" v-model="name" type="text" class="form-control mb-3" placeholder="documento-unido" data-share-skip />
+                </template>
+                <button type="button" class="btn btn-primary btn-main" :disabled="!valid || busy" @click="merge">{{ busy ? 'Uniendo…' : 'Unir y descargar' }}</button>
+                <TaskStatus :busy="busy" :progress="progress" :message="done ? `Listo: ${formatBytes(done.size)}. Está en tus descargas.` : ''" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

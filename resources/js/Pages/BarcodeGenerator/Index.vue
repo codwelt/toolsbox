@@ -6,6 +6,10 @@ import { createZip, downloadBlob, downloadText } from '@/lib/files';
 import { createCanvas, exportCanvas } from '@/lib/images';
 import { drawSvg } from '@/lib/qr';
 import Segmented from '@/Components/Segmented.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import ToolIcon from '@/Components/ToolIcon.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -160,138 +164,125 @@ const printLabels = () =>
         frame.contentWindow.focus();
         frame.contentWindow.print();
     });
+
+const used = ref(false);
+const uses = [['CODE128', 'Inventario', 'Letras y números'], ['EAN13', 'Vender en tiendas', '13 números'], ['UPC', 'EE. UU. y Canadá', '12 números'], ['ITF14', 'Cajas y embalajes', '14 números']];
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 d-grid gap-3">
-                            <Segmented v-model="mode" label="Cantidad de códigos" :options="[['one', 'Un código'], ['many', 'Varios a la vez']]" />
-                            <div>
-                                <label for="barcode-type" class="form-label small fw-semibold">Tipo de código</label>
-                                <select id="barcode-type" v-model="typeValue" class="form-select" @change="changeType">
-                                    <optgroup v-for="group in groups" :key="group.name" :label="group.name">
-                                        <option v-for="item in group.items" :key="item.value" :value="item.value">{{ item.label }}</option>
-                                    </optgroup>
-                                </select>
-                                <p class="small text-muted mt-1 mb-0">{{ type.help }}</p>
-                            </div>
-                            <div v-if="mode === 'one'">
-                                <label for="barcode-text" class="form-label small fw-semibold">Contenido</label>
-                                <input id="barcode-text" v-model="text" type="text" class="form-control" autocomplete="off" :aria-invalid="Boolean(error)" aria-describedby="barcode-error" />
-                            </div>
-                            <div v-else>
-                                <label for="barcode-many" class="form-label small fw-semibold">Un código por línea (hasta 500)</label>
-                                <textarea id="barcode-many" v-model="many" class="form-control font-monospace" rows="7" placeholder="770123456789; Café 500 g&#10;770123456790; Café 250 g"></textarea>
-                                <p class="small text-muted mt-1 mb-0">Puedes pegar dos columnas de Excel: código y nombre.</p>
-                                <div v-if="valid.length && invalid.length" class="alert alert-warning small mt-2 mb-0">{{ invalid.length }} sin generar. {{ invalid[0].value }}: {{ invalid[0].error }}</div>
-                            </div>
-                            <div v-if="error" id="barcode-error" class="alert alert-danger small mb-0" role="alert">{{ error }}</div>
-
-                            <div class="row g-3">
-                                <div class="col-6 col-sm-4">
-                                    <label for="barcode-width" class="form-label small fw-semibold">Grosor de barra</label>
-                                    <input id="barcode-width" v-model.number="options.barWidth" type="number" class="form-control" min="1" max="6" />
-                                </div>
-                                <div class="col-6 col-sm-4">
-                                    <label for="barcode-height" class="form-label small fw-semibold">Alto (px)</label>
-                                    <input id="barcode-height" v-model.number="options.height" type="number" class="form-control" min="10" max="400" />
-                                </div>
-                                <div class="col-6 col-sm-4">
-                                    <label for="barcode-margin" class="form-label small fw-semibold">Margen (px)</label>
-                                    <input id="barcode-margin" v-model.number="options.margin" type="number" class="form-control" min="0" max="80" />
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-4 align-items-end">
-                                <div>
-                                    <label for="barcode-color" class="form-label small fw-semibold">Barras</label>
-                                    <input id="barcode-color" v-model="options.color" type="color" class="form-control form-control-color" />
-                                </div>
-                                <div>
-                                    <label for="barcode-background" class="form-label small fw-semibold">Fondo</label>
-                                    <input id="barcode-background" v-model="options.background" type="color" class="form-control form-control-color" :disabled="options.transparent" />
-                                </div>
-                                <div class="form-check"><input id="barcode-transparent" v-model="options.transparent" class="form-check-input" type="checkbox" /><label for="barcode-transparent" class="form-check-label">Fondo transparente</label></div>
-                                <div class="form-check"><input id="barcode-show" v-model="options.showText" class="form-check-input" type="checkbox" /><label for="barcode-show" class="form-check-label">Mostrar números</label></div>
-                            </div>
-                            <div v-if="mode === 'one' && options.showText">
-                                <label for="barcode-custom" class="form-label small fw-semibold">Texto propio bajo las barras (opcional)</label>
-                                <input id="barcode-custom" v-model="options.customText" type="text" class="form-control" placeholder="Por ejemplo: Café molido 500 g" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-6">
-                    <div class="card shadow-sm border-0 preview-card">
-                        <div class="card-body p-4 d-grid gap-3">
-                            <h2 class="h5 mb-0">Vista previa</h2>
-                            <div class="barcode-stage" :class="{ checkerboard: options.transparent }">
-                                <img v-if="preview" :src="preview" :alt="`Código de barras ${type.label}: ${current.value}`" />
-                                <p v-else class="text-muted mb-0">Escribe un contenido válido para ver el código.</p>
-                            </div>
-                            <p v-if="preview && current.value !== text.trim() && mode === 'one'" class="small mb-0">Código completo: <strong class="font-monospace">{{ current.value }}</strong></p>
-                            <div v-if="warning" class="alert alert-warning small mb-0">{{ warning }}</div>
-
-                            <div class="d-flex flex-wrap align-items-center gap-2">
-                                <label for="barcode-scale" class="small fw-semibold">Resolución de la imagen</label>
-                                <select id="barcode-scale" v-model.number="scale" class="form-select form-select-sm w-auto">
-                                    <option :value="1">Normal</option>
-                                    <option :value="4">Alta (4×)</option>
-                                    <option :value="8">Para imprimir (8×)</option>
-                                </select>
-                            </div>
-                            <div v-if="mode === 'one'" class="d-grid gap-2">
-                                <button type="button" class="btn btn-primary" :disabled="!preview || isWorking" @click="download('image/png')">Descargar PNG</button>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="download('svg')">SVG</button>
-                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="download('image/jpeg')">JPG</button>
-                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="copyImage">Copiar</button>
-                                </div>
-                            </div>
-                            <div v-else class="d-flex gap-2">
-                                <button type="button" class="btn btn-primary flex-fill" :disabled="!valid.length || isWorking" @click="downloadMany('png')">ZIP con {{ valid.length }} PNG</button>
-                                <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!valid.length || isWorking" @click="downloadMany('svg')">ZIP con SVG</button>
-                            </div>
-                            <fieldset class="border-top pt-3">
-                                <legend class="fs-6 fw-bold">Hoja de etiquetas</legend>
-                                <div class="row g-2 align-items-end">
-                                    <div class="col-4">
-                                        <label for="barcode-columns" class="form-label small">Columnas</label>
-                                        <select id="barcode-columns" v-model.number="label.columns" class="form-select">
-                                            <option v-for="number in 5" :key="number" :value="number">{{ number }}</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-8">
-                                        <label for="barcode-title" class="form-label small">Título en cada etiqueta</label>
-                                        <input id="barcode-title" v-model="label.title" type="text" class="form-control" placeholder="Opcional" />
-                                    </div>
-                                </div>
-                                <button type="button" class="btn btn-outline-primary w-100 mt-2" :disabled="!preview || isWorking" @click="printLabels">Imprimir o guardar en PDF</button>
-                            </fieldset>
-                            <p v-if="status" class="small mb-0" role="status">{{ status }}</p>
-                        </div>
-                    </div>
-                </div>
+    <ToolGrid layout="half" sample :steps="[['Elige para qué es', !!preview], ['Escribe el código', !!preview], ['Descarga o imprime', used]]" :ready="used">
+        <Panel :step="1" title="¿Para qué es el código?" hint="Te proponemos el tipo correcto. Puedes cambiarlo.">
+            <div class="choice-grid" role="group" aria-label="Uso del código">
+                <button v-for="[value, label, help] in uses" :key="value" type="button" class="use" :aria-pressed="typeValue === value" @click="(typeValue = value), changeType()"><strong>{{ label }}</strong><span>{{ help }}</span></button>
             </div>
-        </div>
-    </div>
+            <label for="barcode-type" class="form-label fw-semibold mt-3">Tipo de código</label>
+            <select id="barcode-type" v-model="typeValue" class="form-select" @change="changeType">
+                <optgroup v-for="group in groups" :key="group.name" :label="group.name">
+                    <option v-for="item in group.items" :key="item.value" :value="item.value">{{ item.label }}</option>
+                </optgroup>
+            </select>
+            <p class="small text-muted mt-1 mb-0">{{ type.help }}</p>
+        </Panel>
+        <Panel :step="2" title="Escribe el código">
+            <div class="mb-3"><Segmented v-model="mode" label="Cantidad de códigos" :options="[['one', 'Un código'], ['many', 'Varios a la vez']]" /></div>
+            <div v-if="mode === 'one'">
+                <label for="barcode-text" class="form-label fw-semibold">Número o texto del código</label>
+                <input id="barcode-text" v-model="text" type="text" class="form-control form-control-lg" autocomplete="off" :aria-invalid="Boolean(error)" aria-describedby="barcode-error" />
+            </div>
+            <div v-else>
+                <label for="barcode-many" class="form-label fw-semibold">Un código por línea (hasta 500)</label>
+                <textarea id="barcode-many" v-model="many" class="form-control font-monospace" rows="7" placeholder="770123456789; Café 500 g&#10;770123456790; Café 250 g"></textarea>
+                <p class="small text-muted mt-1 mb-0">Puedes pegar dos columnas de Excel: código y nombre.</p>
+                <div v-if="valid.length && invalid.length" class="alert alert-warning small mt-2 mb-0">{{ invalid.length }} sin generar. {{ invalid[0].value }}: {{ invalid[0].error }}</div>
+            </div>
+            <div v-if="error" id="barcode-error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
+            <div v-if="mode === 'one' && options.showText" class="mt-3">
+                <label for="barcode-custom" class="form-label fw-semibold">Texto propio bajo las barras (opcional)</label>
+                <input id="barcode-custom" v-model="options.customText" type="text" class="form-control" placeholder="Por ejemplo: Café molido 500 g" />
+            </div>
+            <MoreOptions label="Tamaño y colores" hint="Lo normal ya funciona con cualquier lector">
+                <div class="row g-3">
+                    <div class="col-6 col-sm-4">
+                        <label for="barcode-width" class="form-label fw-semibold">Grosor de barra</label>
+                        <input id="barcode-width" v-model.number="options.barWidth" type="number" class="form-control" min="1" max="6" />
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <label for="barcode-height" class="form-label fw-semibold">Alto (px)</label>
+                        <input id="barcode-height" v-model.number="options.height" type="number" class="form-control" min="10" max="400" />
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <label for="barcode-margin" class="form-label fw-semibold">Margen (px)</label>
+                        <input id="barcode-margin" v-model.number="options.margin" type="number" class="form-control" min="0" max="80" />
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-4 align-items-end mt-3">
+                    <div>
+                        <label for="barcode-color" class="form-label fw-semibold">Barras</label>
+                        <input id="barcode-color" v-model="options.color" type="color" class="form-control form-control-color" />
+                    </div>
+                    <div>
+                        <label for="barcode-background" class="form-label fw-semibold">Fondo</label>
+                        <input id="barcode-background" v-model="options.background" type="color" class="form-control form-control-color" :disabled="options.transparent" />
+                    </div>
+                    <div class="form-check"><input id="barcode-transparent" v-model="options.transparent" class="form-check-input" type="checkbox" /><label for="barcode-transparent" class="form-check-label">Fondo transparente</label></div>
+                    <div class="form-check"><input id="barcode-show" v-model="options.showText" class="form-check-input" type="checkbox" /><label for="barcode-show" class="form-check-label">Mostrar números</label></div>
+                </div>
+            </MoreOptions>
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Descarga o imprime">
+                <div class="barcode-stage" :class="{ checkerboard: options.transparent }">
+                    <img v-if="preview" :src="preview" :alt="`Código de barras ${type.label}: ${current.value}`" />
+                    <p v-else class="text-muted mb-0">Escribe un contenido válido para ver el código.</p>
+                </div>
+                <p v-if="preview && current.value !== text.trim() && mode === 'one'" class="mt-2 mb-0">Código completo: <strong class="font-monospace">{{ current.value }}</strong></p>
+                <div v-if="warning" class="alert alert-warning small mt-2 mb-0">{{ warning }}</div>
+                <div class="d-flex flex-wrap align-items-center gap-2 my-3">
+                    <label for="barcode-scale" class="fw-semibold">Calidad de la imagen</label>
+                    <select id="barcode-scale" v-model.number="scale" class="form-select form-select-sm w-auto">
+                        <option :value="1">Normal</option>
+                        <option :value="4">Alta (4×)</option>
+                        <option :value="8">Para imprimir (8×)</option>
+                    </select>
+                </div>
+                <div v-if="mode === 'one'" class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary btn-main" :disabled="!preview || isWorking" @click="download('image/png'), (used = true)"><ToolIcon name="download" />Descargar PNG</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="download('svg'), (used = true)">SVG</button>
+                        <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="download('image/jpeg'), (used = true)">JPG</button>
+                        <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="copyImage(), (used = true)">Copiar</button>
+                    </div>
+                </div>
+                <div v-else class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary btn-main" :disabled="!valid.length || isWorking" @click="downloadMany('png'), (used = true)">ZIP con {{ valid.length }} PNG</button>
+                    <button type="button" class="btn btn-outline-primary" :disabled="!valid.length || isWorking" @click="downloadMany('svg'), (used = true)">ZIP con SVG</button>
+                </div>
+                <MoreOptions label="Imprimir una hoja de etiquetas" hint="Para pegar en tus productos">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-4">
+                            <label for="barcode-columns" class="form-label">Columnas</label>
+                            <select id="barcode-columns" v-model.number="label.columns" class="form-select">
+                                <option v-for="number in 5" :key="number" :value="number">{{ number }}</option>
+                            </select>
+                        </div>
+                        <div class="col-8">
+                            <label for="barcode-title" class="form-label">Título en cada etiqueta</label>
+                            <input id="barcode-title" v-model="label.title" type="text" class="form-control" placeholder="Opcional" />
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary w-100 mt-2" :disabled="!preview || isWorking" @click="printLabels">Imprimir o guardar en PDF</button>
+                </MoreOptions>
+                <p v-if="status" class="small mt-2 mb-0" role="status">{{ status }}</p>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>
-.barcode-stage {
-    display: grid;
-    place-items: center;
-    min-height: 210px;
-    padding: 1rem;
-    background-color: #f8fafa;
-    border-radius: 0.8rem;
-}
-
-.barcode-stage img {
-    max-width: 100%;
-}
+.barcode-stage { display: grid; place-items: center; min-height: 190px; padding: 1rem; background-color: #fff; border: 1px solid #c9e6e1; border-radius: 0.8rem; }
+.barcode-stage img { max-width: 100%; }
+.use { display: flex; flex-direction: column; padding: 0.7rem 0.85rem; line-height: 1.3; text-align: left; background: #fff; border: 2px solid var(--tb-line); border-radius: 0.7rem; }
+.use:hover { border-color: #8fb8bd; }
+.use[aria-pressed='true'] { background: #e4f5f2; border-color: var(--bs-primary); }
+.use span { font-size: 0.875rem; color: var(--bs-secondary-color); }
 </style>

@@ -3,6 +3,11 @@ import { computed, ref } from 'vue';
 import { baseName, copyText, downloadText, formatBytes } from '@/lib/files';
 import { createCanvas, exportCanvas, isHeic, isImageFile, loadImage } from '@/lib/images';
 import DropZone from '@/Components/DropZone.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import ChoiceCards from '@/Components/ChoiceCards.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import { sampleLogo } from '@/lib/samples';
 import AppLayout from '../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -14,10 +19,11 @@ const output = ref('uri');
 const optimize = ref(false);
 const error = ref('');
 const copied = ref(false);
+const used = ref(false);
 let nextId = 0;
 
 const outputs = [
-    ['uri', 'Data URI'], ['raw', 'Solo Base64'], ['html', 'HTML <img>'], ['css', 'CSS'], ['markdown', 'Markdown'], ['json', 'JSON'],
+    ['uri', 'Data URI', 'Sirve en casi todo'], ['raw', 'Solo Base64', 'Para una API'], ['html', 'HTML <img>', 'En una página'], ['css', 'CSS', 'Como fondo'], ['markdown', 'Markdown', 'En documentación'], ['json', 'JSON', 'Con nombre y medidas'],
 ];
 
 const toDataUrl = (blob) =>
@@ -84,61 +90,48 @@ const result = computed(() => (active.value ? snippet(active.value, output.value
 
 async function copy() {
     copied.value = await copyText(result.value);
+    used.value ||= copied.value;
     if (!copied.value) error.value = 'No se pudo copiar automáticamente. Selecciona el texto y cópialo.';
     setTimeout(() => (copied.value = false), 1600);
 }
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-5">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body p-4 d-grid gap-3">
-                            <DropZone multiple paste hint="JPG, PNG, WebP, GIF, SVG, AVIF o HEIC" @files="add" />
-                            <div class="form-check form-switch">
-                                <input id="b64-optimize" v-model="optimize" class="form-check-input" type="checkbox" @change="reencode" />
-                                <label class="form-check-label" for="b64-optimize">Reducir el peso (convertir a WebP)</label>
-                            </div>
-                            <ul v-if="items.length" class="file-list list-unstyled mb-0">
-                                <li v-for="item in items" :key="item.id">
-                                    <img :src="item.uri" alt="" width="44" height="44" />
-                                    <button type="button" class="file-list-text btn btn-link text-start p-0 text-decoration-none" :aria-pressed="item.id === activeId" @click="activeId = item.id">
-                                        <span class="d-block text-truncate small" :class="item.id === activeId ? 'fw-bold' : 'fw-semibold'">{{ item.name }}</span>
-                                        <span class="small text-muted">{{ item.width }} × {{ item.height }} px · {{ formatBytes(item.bytes) }}</span>
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Quitar ${item.name}`" @click="remove(item.id)">Quitar</button>
-                                </li>
-                            </ul>
-                            <div v-if="error" class="alert alert-danger small mb-0" role="alert">{{ error }}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-7">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body p-4">
-                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                                <h2 class="h5 mb-0">Resultado</h2>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-primary" :disabled="!result" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result" @click="downloadText(result, `${baseName(active.name)}-base64.txt`)">Descargar</button>
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Formato del resultado">
-                                <button v-for="[value, label] in outputs" :key="value" type="button" class="btn btn-sm" :class="output === value ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="output === value" @click="output = value">{{ label }}</button>
-                            </div>
-                            <textarea aria-label="Resultado en Base64" class="form-control font-monospace small" rows="12" :value="result" readonly placeholder="Aquí aparecerá el Base64 cuando agregues una imagen." data-share-skip></textarea>
-                            <p v-if="active" class="small text-muted mt-2 mb-0">
-                                {{ result.length.toLocaleString('es') }} caracteres. El Base64 ocupa cerca de un 33 % más que el archivo ({{ formatBytes(active.bytes) }}).
-                                <template v-if="active.bytes > 10240"> Para imágenes de más de 10 KB suele ser mejor enlazar el archivo.</template>
-                            </p>
-                            <p class="small text-muted mt-2 mb-0">Se procesa en tu navegador; la imagen no se sube.</p>
-                        </div>
-                    </div>
-                </div>
+    <ToolGrid layout="preview" :steps="[['Sube una imagen', items.length > 0], ['Elige cómo la usarás', copied || used], ['Copia el código', used]]" :ready="used" @example="async () => add([await sampleLogo()])">
+        <Panel :step="1" title="Sube una imagen" hint="Funciona mejor con iconos y logos pequeños.">
+            <DropZone multiple paste :compact="items.length > 0" :title="items.length ? 'Agregar más imágenes' : undefined" hint="JPG, PNG, WebP, GIF, SVG, AVIF o HEIC" @files="add" />
+            <ul v-if="items.length" class="file-list list-unstyled mt-3 mb-0">
+                <li v-for="item in items" :key="item.id">
+                    <img :src="item.uri" alt="" width="44" height="44" />
+                    <button type="button" class="file-list-text btn btn-link text-start p-0 text-decoration-none" :aria-pressed="item.id === activeId" @click="activeId = item.id">
+                        <span class="d-block text-truncate small" :class="item.id === activeId ? 'fw-bold' : 'fw-semibold'">{{ item.name }}</span>
+                        <span class="small text-muted">{{ item.width }} × {{ item.height }} px · {{ formatBytes(item.bytes) }}</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Quitar ${item.name}`" @click="remove(item.id)">Quitar</button>
+                </li>
+            </ul>
+            <div class="form-check form-switch mt-3">
+                <input id="b64-optimize" v-model="optimize" class="form-check-input" type="checkbox" @change="reencode" />
+                <label class="form-check-label" for="b64-optimize">Reducir el peso (convertir a WebP)</label>
             </div>
-        </div>
-    </div>
+            <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
+        </Panel>
+        <Panel :step="2" title="¿Dónde la vas a usar?" hint="El código cambia según el lugar.">
+            <ChoiceCards v-model="output" label="Formato del resultado" :options="outputs" />
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Copia el código">
+                <template v-if="result" #actions><button type="button" class="btn btn-sm btn-outline-primary" @click="(used = true), downloadText(result, `${baseName(active.name)}-base64.txt`)">Descargar</button></template>
+                <EmptyState v-if="!result" icon="image" title="Aquí aparecerá el código" text="Sube una imagen y cópialo con un clic." />
+                <template v-else>
+                    <button type="button" class="btn btn-primary btn-main mb-3" @click="copy">{{ copied ? 'Copiado' : 'Copiar código' }}</button>
+                    <textarea aria-label="Resultado en Base64" class="form-control font-monospace small" rows="12" :value="result" readonly data-share-skip></textarea>
+                    <p class="small text-muted mt-2 mb-0">
+                        {{ result.length.toLocaleString('es') }} caracteres. El Base64 ocupa cerca de un 33 % más que el archivo ({{ formatBytes(active.bytes) }}).
+                        <template v-if="active.bytes > 10240"> Para imágenes de más de 10 KB suele ser mejor enlazar el archivo.</template>
+                    </p>
+                </template>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>

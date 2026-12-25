@@ -4,9 +4,10 @@ import CopyButton from '@/Components/CopyButton.vue';
 import Field from '@/Components/Field.vue';
 import NumberInput from '@/Components/NumberInput.vue';
 import Panel from '@/Components/Panel.vue';
-import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import ChoiceCards from '@/Components/ChoiceCards.vue';
+import ResultHero from '@/Components/ResultHero.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { classifyShift, hourFactor, hourKinds, isDate, isRestDay, monthlyHours, nightStart, restRate, shiftDate, weeklyHours } from '@/lib/labor';
 import { formatMoney, formatNumber, formatPercent } from '@/lib/money';
@@ -47,20 +48,20 @@ const dayName = (date) => (isDate(date) && isRestDay(date) ? 'Domingo o festivo'
 </script>
 
 <template>
-    <ToolGrid>
+    <ToolGrid :steps="[['Tu salario', !!state.salary], ['Tus horas', total > 0], ['Mira cuánto te pagan', total > 0]]" :ready="total > 0" @example="() => ((state.mode = 'hours'), Object.assign(state.hours, { extraDay: 6, extraNight: 2 }))">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Salario y fecha">
+            <Panel :step="1" title="Tu salario y la fecha" hint="La fecha define los recargos que aplican.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Salario mensual" class="col-sm-6"><NumberInput :id="id" v-model="state.salary" currency="COP" /></Field>
                     <Field v-slot="{ id }" label="Fecha del trabajo" help="Define la jornada y los recargos vigentes." class="col-sm-6"><input :id="id" v-model="state.date" type="date" class="form-control" /></Field>
-                    <div class="col-12"><Segmented v-model="state.mode" label="Cómo ingresar las horas" :options="[['hours', 'Ya sé mis horas'], ['shifts', 'Calcular por turnos']]" /></div>
+                    <div class="col-12"><ChoiceCards v-model="state.mode" label="Cómo ingresar las horas" :options="[['hours', 'Ya sé mis horas', 'Escribo cuántas de cada tipo'], ['shifts', 'Calcular por turnos', 'Escribo a qué hora entré y salí']]" /></div>
                 </div>
             </Panel>
-            <Panel v-if="state.mode === 'hours'" title="Horas trabajadas">
+            <Panel v-if="state.mode === 'hours'" title="¿Cuántas horas hiciste?" :step="2" hint="Llena solo las que apliquen.">
                 <div class="row g-3"><Field v-for="kind in hourKinds" :key="kind.key" v-slot="{ id }" :label="kind.label" class="col-sm-6"><NumberInput :id="id" v-model="state.hours[kind.key]" unit="h" :max="400" /></Field></div>
             </Panel>
-            <Panel v-else title="Turnos">
+            <Panel v-else :step="2" title="¿A qué hora entraste y saliste?" hint="Separamos las extras y las nocturnas por ti.">
                 <ul class="list-unstyled mb-0">
                     <li v-for="({ shift, hours }, index) in shifts" :key="shift.id" class="shift">
                         <div class="row g-2">
@@ -75,15 +76,16 @@ const dayName = (date) => (isDate(date) && isRestDay(date) ? 'Domingo o festivo'
                 <button type="button" class="btn btn-sm btn-outline-primary mt-3" @click="addShift">Agregar otro día</button>
                 <Field v-slot="{ id }" label="Días que trabajas por semana" :help="`Reparte las ${weeklyHours(reference)} horas semanales: ${hoursText(daily(reference))} h por día. Lo que pase de ahí cuenta como extra.`" class="mt-3"><NumberInput :id="id" v-model="state.days" :max="6" /></Field>
             </Panel>
-            <Panel title="Domingos y festivos">
+            <Panel title="Domingos y festivos" optional>
                 <div class="form-check"><input id="compensated" v-model="state.compensated" type="checkbox" class="form-check-input" /><label for="compensated" class="form-check-label">Me dieron un día de descanso a cambio</label></div>
                 <p class="small text-muted mb-0">Si no hubo descanso compensatorio, se paga también la hora, además del recargo.</p>
             </Panel>
         </div>
         <template #result>
-            <Panel title="Pago adicional al salario">
+            <Panel :step="3" result title="Lo que te deben pagar">
                 <template #actions><CopyButton :text="text" /></template>
-                <dl class="result-list" aria-live="polite">
+                <ResultHero class="mb-3" label="Además de tu salario" :value="money(total)" :note="total ? 'Antes de descuentos' : 'Escribe tus horas en el paso 2'" />
+                <dl class="result-list">
                     <div><dt>Valor de tu hora</dt><dd>{{ money(hourValue(reference)) }}</dd></div>
                     <div v-for="item in lines.filter((row) => row.hours)" :key="item.key"><dt>{{ item.label }}<span class="d-block small text-muted">{{ hoursText(item.hours) }} h × {{ formatPercent(item.factor * 100) }}</span></dt><dd>{{ money(item.value) }}</dd></div>
                     <div class="strong"><dt>Total adicional</dt><dd>{{ money(total) }}</dd></div>

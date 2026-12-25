@@ -5,6 +5,8 @@ import { copyText, downloadBlob, downloadText } from '@/lib/files';
 import { normalizeText } from '@/lib/text';
 import { buttonHtml, formatMessage, internationalNumber, numberWarning, whatsappLink } from '@/lib/whatsapp';
 import Segmented from '@/Components/Segmented.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -102,104 +104,84 @@ onMounted(() => {
     // Si el país llegó en un enlace compartido o ya hay un número, no se toca.
     if (!phone.value && iso.value === 'CO' && countries.some((item) => item.iso2 === region)) iso.value = region;
 });
+
+const used = ref(false);
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Configura el enlace</h2>
-                            <Segmented v-model="purpose" label="Tipo de enlace" :options="[['chat', 'Abrir chat con un número'], ['share', 'Compartir un mensaje']]" />
-                            <p v-if="purpose === 'share'" class="small text-muted mt-2 mb-0">Quien lo abra elegirá a qué contacto enviar el mensaje.</p>
-
-                            <div v-if="purpose === 'chat'" class="row g-3 mt-0">
-                                <div class="col-sm-6">
-                                    <label for="wa-country" class="form-label fw-semibold">País</label>
-                                    <select id="wa-country" v-model="iso" class="form-select">
-                                        <option v-for="item in countries" :key="item.iso2" :value="item.iso2">{{ item.flag }} {{ item.nameEs }} ({{ item.dialCode }})</option>
-                                    </select>
-                                </div>
-                                <div class="col-sm-6">
-                                    <label for="wa-phone" class="form-label fw-semibold">Número de WhatsApp</label>
-                                    <input id="wa-phone" v-model="phone" type="tel" inputmode="tel" class="form-control" placeholder="Ej.: 300 123 4567" autocomplete="tel-national" />
-                                </div>
-                                <div class="col-12 mt-2">
-                                    <p class="small mb-0" :class="warning ? 'text-danger' : 'text-muted'">
-                                        <template v-if="warning">{{ warning.text }} <button v-if="warning.fix" type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="phone = warning.fix">{{ warning.label }}</button></template>
-                                        <template v-else-if="number">El enlace abrirá el chat con <strong>+{{ number }}</strong></template>
-                                        <template v-else>Escríbelo como lo marcas en tu país, o completo con el signo +.</template>
-                                    </p>
-                                </div>
-                            </div>
-
-                            <label for="wa-message" class="form-label fw-semibold mt-3">Mensaje {{ purpose === 'chat' ? '(opcional)' : '' }}</label>
-                            <div class="d-flex flex-wrap gap-2 mb-2">
-                                <div class="btn-group btn-group-sm" role="group" aria-label="Formato del texto">
-                                    <button v-for="[symbol, name, label, style] in formats" :key="name" type="button" class="btn btn-outline-secondary" :aria-label="name" :title="name" @click="wrap(symbol)"><span :class="style">{{ label }}</span></button>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" :aria-expanded="pickerOpen" @click="togglePicker">😊 Emojis</button>
-                            </div>
-                            <div v-if="pickerOpen" class="border rounded p-2 mb-2">
-                                <input v-model="emojiSearch" type="search" class="form-control form-control-sm mb-2" aria-label="Buscar emoji" placeholder="Buscar: feliz, corazón, casa…" data-share-skip />
-                                <div class="emoji-grid"><button v-for="emoji in shownEmojis" :key="emoji.char" type="button" class="btn btn-light btn-sm" :aria-label="emoji.name" :title="emoji.name" @click="insert(emoji.char)">{{ emoji.char }}</button></div>
-                            </div>
-                            <textarea id="wa-message" ref="messageArea" v-model="message" class="form-control" rows="5" placeholder="Hola, quiero más información…"></textarea>
-                            <p class="small text-muted mt-3 mb-2">Plantillas:</p>
-                            <div class="d-flex flex-wrap gap-2"><button v-for="[label, text] in templates" :key="label" type="button" class="btn btn-sm btn-outline-secondary" @click="message = text">{{ label }}</button></div>
-                        </div>
-                    </div>
-
-                    <div class="card shadow-sm border-0 mt-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Botón para tu página web</h2>
-                            <div class="row g-3">
-                                <div class="col-sm-6"><label for="wa-button" class="form-label small">Texto del botón</label><input id="wa-button" v-model="button.text" type="text" class="form-control form-control-sm" placeholder="Vacío: solo el icono" /></div>
-                                <div class="col-sm-6"><span class="form-label small d-block mb-2">Tipo</span><Segmented v-model="button.kind" label="Tipo de botón" :options="[['floating', 'Flotante'], ['inline', 'En el texto']]" /></div>
-                                <div v-if="button.kind === 'floating'" class="col-sm-6"><span class="form-label small d-block mb-2">Lado de la pantalla</span><Segmented v-model="button.side" label="Lado" :options="[['left', 'Izquierda'], ['right', 'Derecha']]" /></div>
-                            </div>
-                            <template v-if="code">
-                                <!-- El código solo contiene datos escapados en buttonHtml. -->
-                                <div class="button-preview mt-3" aria-hidden="true" inert v-html="buttonHtml({ link, text: button.text, floating: false })"></div>
-                                <pre class="tool-output small mt-2 mb-2" style="max-height: 9rem" tabindex="0" aria-label="Código HTML del botón">{{ code }}</pre>
-                                <button type="button" class="btn btn-sm btn-outline-primary" @click="copy(code, 'Código')">Copiar HTML</button>
-                            </template>
-                            <p v-else class="small text-muted mt-3 mb-0">Completa el enlace para obtener el código.</p>
-                        </div>
-                    </div>
+    <ToolGrid :steps="[['Escribe tu número', ready], ['Prepara el mensaje', !!message && ready], ['Copia tu enlace', used]]" :ready="used" example-label="Ver un ejemplo" @example="() => ((purpose = 'chat'), (iso = 'CO'), (phone = '300 123 4567'), (message = templates[0][1]))">
+        <Panel :step="1" title="¿A quién le escribirán?" :hint="purpose === 'share' ? 'Quien lo abra elegirá a qué contacto enviar el mensaje.' : 'Escribe el número como lo marcas en tu país.'">
+            <Segmented v-model="purpose" label="Tipo de enlace" :options="[['chat', 'Abrir chat con un número'], ['share', 'Compartir un mensaje']]" />
+            <div v-if="purpose === 'chat'" class="row g-3 mt-0">
+                <div class="col-sm-6">
+                    <label for="wa-country" class="form-label fw-semibold">País</label>
+                    <select id="wa-country" v-model="iso" class="form-select">
+                        <option v-for="item in countries" :key="item.iso2" :value="item.iso2">{{ item.flag }} {{ item.nameEs }} ({{ item.dialCode }})</option>
+                    </select>
                 </div>
-
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Tu enlace</h2>
-                            <template v-if="link">
-                                <label for="wa-link" class="form-label small">Enlace corto (wa.me)</label>
-                                <div class="input-group mb-2"><input id="wa-link" class="form-control" :value="link" readonly data-share-skip /><button type="button" class="btn btn-primary" @click="copy(link, 'Enlace')">Copiar</button></div>
-                                <a :href="link" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Probar enlace</a>
-                                <details class="small mt-3"><summary>Enlace alternativo (api.whatsapp.com)</summary><div class="input-group input-group-sm mt-2"><input aria-label="Enlace api.whatsapp.com" class="form-control" :value="longLink" readonly data-share-skip /><button type="button" class="btn btn-outline-primary" @click="copy(longLink, 'Enlace')">Copiar</button></div></details>
-                                <div v-if="qrSvg" class="text-center border-top mt-3 pt-3">
-                                    <div class="qr" role="img" aria-label="Código QR del enlace de WhatsApp" v-html="qrSvg"></div>
-                                    <div class="d-flex justify-content-center gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-primary" @click="downloadQr('png')">QR en PNG</button><button type="button" class="btn btn-sm btn-outline-primary" @click="downloadQr('svg')">QR en SVG</button></div>
-                                </div>
-                                <p v-else class="small text-muted mt-3 mb-0">El mensaje es demasiado largo para guardarlo en un código QR.</p>
-                            </template>
-                            <p v-else class="small text-muted mb-0">{{ purpose === 'chat' ? 'Escribe un número para crear el enlace y su código QR.' : 'Escribe el mensaje que quieres compartir.' }}</p>
-                            <p class="small text-success mb-0 mt-2" role="status">{{ feedback }}</p>
-                        </div>
-                    </div>
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-3 p-md-4">
-                            <h2 class="h6 fw-bold mb-3">Así se verá el mensaje</h2>
-                            <div class="chat"><div v-if="message" class="bubble" v-html="preview"></div><div v-else class="bubble">Tu mensaje aparecerá aquí.</div></div>
-                        </div>
-                    </div>
+                <div class="col-sm-6">
+                    <label for="wa-phone" class="form-label fw-semibold">Número de WhatsApp</label>
+                    <input id="wa-phone" v-model="phone" type="tel" inputmode="tel" class="form-control" placeholder="Ej.: 300 123 4567" autocomplete="tel-national" />
+                </div>
+                <div class="col-12 mt-2">
+                    <p class="mb-0" :class="warning ? 'text-danger' : 'text-muted'">
+                        <template v-if="warning">{{ warning.text }} <button v-if="warning.fix" type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="phone = warning.fix">{{ warning.label }}</button></template>
+                        <template v-else-if="number">El enlace abrirá el chat con <strong>+{{ number }}</strong></template>
+                        <template v-else>También puedes escribirlo completo con el signo +.</template>
+                    </p>
                 </div>
             </div>
-        </div>
-    </div>
+        </Panel>
+        <Panel :step="2" :optional="purpose === 'chat'" title="Prepara el mensaje" hint="Tu cliente lo verá escrito y solo tendrá que enviarlo.">
+            <p class="fw-semibold mb-2">Empieza con una plantilla</p>
+            <div class="d-flex flex-wrap gap-2 mb-3"><button v-for="[label, text] in templates" :key="label" type="button" class="btn btn-sm btn-outline-primary" @click="message = text">{{ label }}</button></div>
+            <label for="wa-message" class="form-label fw-semibold">O escribe el tuyo</label>
+            <textarea id="wa-message" ref="messageArea" v-model="message" class="form-control" rows="5" placeholder="Hola, quiero más información…"></textarea>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Formato del texto">
+                    <button v-for="[symbol, name, label, style] in formats" :key="name" type="button" class="btn btn-outline-secondary" style="min-width: 2.75rem" :aria-label="name" :title="name" @click="wrap(symbol)"><span :class="style">{{ label }}</span></button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" :aria-expanded="pickerOpen" @click="togglePicker">😊 Emojis</button>
+            </div>
+            <div v-if="pickerOpen" class="border rounded p-2 mt-2">
+                <input v-model="emojiSearch" type="search" class="form-control form-control-sm mb-2" aria-label="Buscar emoji" placeholder="Buscar: feliz, corazón, casa…" data-share-skip />
+                <div class="emoji-grid"><button v-for="emoji in shownEmojis" :key="emoji.char" type="button" class="btn btn-light btn-sm" :aria-label="emoji.name" :title="emoji.name" @click="insert(emoji.char)">{{ emoji.char }}</button></div>
+            </div>
+        </Panel>
+        <Panel title="Botón para tu página web" optional hint="Copia el código y pégalo en tu sitio.">
+            <div class="row g-3">
+                <div class="col-sm-6"><label for="wa-button" class="form-label fw-semibold">Texto del botón</label><input id="wa-button" v-model="button.text" type="text" class="form-control" placeholder="Vacío: solo el icono" /></div>
+                <div class="col-sm-6"><span class="form-label fw-semibold d-block">Tipo</span><Segmented v-model="button.kind" label="Tipo de botón" :options="[['floating', 'Flotante'], ['inline', 'En el texto']]" /></div>
+                <div v-if="button.kind === 'floating'" class="col-sm-6"><span class="form-label fw-semibold d-block">Lado de la pantalla</span><Segmented v-model="button.side" label="Lado" :options="[['left', 'Izquierda'], ['right', 'Derecha']]" /></div>
+            </div>
+            <template v-if="code">
+                <!-- El código solo contiene datos escapados en buttonHtml. -->
+                <div class="button-preview mt-3" aria-hidden="true" inert v-html="buttonHtml({ link, text: button.text, floating: false })"></div>
+                <pre class="tool-output small mt-2 mb-2" style="max-height: 9rem" tabindex="0" aria-label="Código HTML del botón">{{ code }}</pre>
+                <button type="button" class="btn btn-sm btn-outline-primary" @click="copy(code, 'Código')">Copiar HTML</button>
+            </template>
+            <p v-else class="small text-muted mt-3 mb-0">Completa el paso 1 para obtener el código.</p>
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Copia tu enlace">
+                <div class="chat mb-3"><p class="visually-hidden">Así se verá el mensaje:</p><div v-if="message" class="bubble" v-html="preview"></div><div v-else class="bubble">Tu mensaje aparecerá aquí.</div></div>
+                <template v-if="link">
+                    <label for="wa-link" class="form-label fw-semibold">Enlace corto (wa.me)</label>
+                    <input id="wa-link" class="form-control mb-2" :value="link" readonly data-share-skip />
+                    <button type="button" class="btn btn-primary btn-main" @click="copy(link, 'Enlace'), (used = true)">Copiar enlace</button>
+                    <a :href="link" target="_blank" rel="noopener" class="btn btn-outline-primary w-100 mt-2">Probar enlace</a>
+                    <div v-if="qrSvg" class="text-center mt-3 pt-3 border-top">
+                        <div class="qr" role="img" aria-label="Código QR del enlace de WhatsApp" v-html="qrSvg"></div>
+                        <div class="d-flex justify-content-center gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-primary" @click="downloadQr('png'), (used = true)">QR en PNG</button><button type="button" class="btn btn-sm btn-outline-primary" @click="downloadQr('svg'), (used = true)">QR en SVG</button></div>
+                    </div>
+                    <p v-else class="small text-muted mt-3 mb-0">El mensaje es demasiado largo para guardarlo en un código QR.</p>
+                    <details class="small mt-3"><summary>Enlace alternativo (api.whatsapp.com)</summary><div class="input-group input-group-sm mt-2"><input aria-label="Enlace api.whatsapp.com" class="form-control" :value="longLink" readonly data-share-skip /><button type="button" class="btn btn-outline-primary" @click="copy(longLink, 'Enlace')">Copiar</button></div></details>
+                </template>
+                <p v-else class="mb-0">{{ purpose === 'chat' ? 'Escribe un número en el paso 1 y aquí tendrás el enlace y su código QR.' : 'Escribe el mensaje que quieres compartir.' }}</p>
+                <p class="small text-success fw-semibold mb-0 mt-2" role="status">{{ feedback }}</p>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>

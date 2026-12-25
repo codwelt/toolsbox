@@ -8,6 +8,12 @@ import { useImageBatch } from '@/lib/useImageBatch';
 import DropZone from '@/Components/DropZone.vue';
 import ImageQueue from '@/Components/ImageQueue.vue';
 import ImageResults from '@/Components/ImageResults.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import { sampleImage } from '@/lib/samples';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -82,7 +88,7 @@ const { files, results, isProcessing, progress, error, add, remove, clear, clear
     }
     if (upload.size > SERVER_LIMIT) throw fail(`para ${selected.value.label} el máximo es 5 MB`);
     return { name, blob: await convertOnServer({ source_type: 'file', image: upload }) };
-});
+}, [mode, imageUrl, targetFormat, quality, background]);
 
 async function convertUrl() {
     error.value = '';
@@ -102,65 +108,51 @@ async function convertUrl() {
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4">
-                            <div class="btn-group w-100 mb-3" role="group" aria-label="Origen de la imagen">
-                                <button type="button" class="btn btn-sm" :class="mode === 'file' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'file'" @click="mode = 'file'">Subir archivos</button>
-                                <button type="button" class="btn btn-sm" :class="mode === 'url' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'url'" @click="mode = 'url'">Desde URL</button>
-                            </div>
-
-                            <DropZone v-if="mode === 'file'" multiple paste accept="image/*,.heic,.heif,.tif,.tiff" hint="HEIC de iPhone, JPG, PNG, WebP, AVIF, GIF, SVG, BMP o TIFF" @files="add" />
-                            <div v-else>
-                                <label for="convert-url" class="form-label small fw-semibold">URL de la imagen</label>
-                                <input id="convert-url" v-model="imageUrl" type="url" class="form-control" placeholder="https://..." />
-                                <p class="small text-muted mt-1 mb-0">La descarga nuestro servidor. Máximo 5 MB.</p>
-                            </div>
-
-                            <fieldset class="my-3">
-                                <legend class="form-label small fw-semibold fs-6">Convertir a</legend>
-                                <div class="d-flex flex-wrap gap-2">
-                                    <button v-for="item in formats" :key="item.value" type="button" class="btn btn-sm" :class="targetFormat === item.value ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="targetFormat === item.value" @click="targetFormat = item.value">{{ item.label }}</button>
-                                </div>
-                                <p class="small text-muted mt-2 mb-0">{{ selected.help }}</p>
-                            </fieldset>
-
-                            <div v-if="mode === 'file' && ['jpg', 'webp', 'avif'].includes(targetFormat)" class="mb-3">
-                                <label for="convert-quality" class="form-label small fw-semibold">Calidad: {{ quality }} %</label>
-                                <input id="convert-quality" v-model.number="quality" type="range" class="form-range" min="30" max="100" />
-                            </div>
-                            <div v-if="mode === 'file' && targetFormat === 'jpg'" class="d-flex align-items-center gap-2 mb-3">
-                                <label for="convert-background" class="small fw-semibold">Color para las zonas transparentes</label>
-                                <input id="convert-background" v-model="background" type="color" class="form-control form-control-color" />
-                            </div>
-
-                            <button v-if="mode === 'file'" type="button" class="btn btn-primary w-100" :disabled="!files.length || isProcessing" @click="run">
-                                {{ isProcessing ? `Convirtiendo... ${progress} %` : `Convertir a ${selected.label}` }}
-                            </button>
-                            <button v-else type="button" class="btn btn-primary w-100" :disabled="!imageUrl || isProcessing" @click="convertUrl">
-                                {{ isProcessing ? 'Convirtiendo...' : `Convertir a ${selected.label}` }}
-                            </button>
-                            <p class="small text-muted mt-2 mb-0">
-                                {{ selected.type && mode === 'file' ? 'Se convierte en tu navegador. Los TIFF y los GIF animados pasan por nuestro servidor.' : 'Esta conversión se hace en nuestro servidor y no se guarda.' }}
-                            </p>
-                            <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 d-grid gap-4">
-                            <p v-if="!files.length && !results.length" class="text-muted text-center py-5 mb-0">Tus imágenes convertidas aparecerán aquí, listas para descargar una por una o en un ZIP.</p>
-                            <ImageResults :results="results" zip-name="imagenes-convertidas.zip" />
-                            <ImageQueue v-if="mode === 'file'" :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
-                        </div>
-                    </div>
-                </div>
+    <ToolGrid :steps="[['Sube tus imágenes', files.length > 0 || (mode === 'url' && !!imageUrl)], ['Elige el formato', results.length > 0], ['Descarga', results.length > 0]]" :ready="results.length > 0" @example="async () => ((mode = 'file'), add([await sampleImage()]))">
+        <Panel :step="1" title="Sube tus imágenes" :hint="mode === 'file' ? 'Una o varias, en casi cualquier formato.' : 'Pega la dirección de una imagen publicada.'">
+            <div class="btn-group w-100 mb-3" role="group" aria-label="Origen de la imagen">
+                <button type="button" class="btn btn-sm" :class="mode === 'file' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'file'" @click="mode = 'file'">Desde mi equipo</button>
+                <button type="button" class="btn btn-sm" :class="mode === 'url' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'url'" @click="mode = 'url'">Desde un enlace</button>
             </div>
-        </div>
-    </div>
+            <template v-if="mode === 'file'">
+                <DropZone multiple paste :compact="files.length > 0" :title="files.length ? 'Agregar más imágenes' : undefined" accept="image/*,.heic,.heif,.tif,.tiff" hint="HEIC de iPhone, JPG, PNG, WebP, AVIF, GIF, SVG, BMP o TIFF" @files="add" />
+                <ImageQueue :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
+            </template>
+            <div v-else>
+                <label for="convert-url" class="form-label fw-semibold">Enlace de la imagen</label>
+                <input id="convert-url" v-model="imageUrl" type="url" class="form-control" placeholder="https://..." />
+                <p class="small text-muted mt-1 mb-0">La descarga nuestro servidor. Máximo 5 MB.</p>
+            </div>
+        </Panel>
+        <Panel :step="2" title="Elige el formato" hint="Si no sabes cuál, usa JPG para fotos y PNG para logos.">
+            <div class="choice-grid formats" role="group" aria-label="Convertir a">
+                <button v-for="item in formats" :key="item.value" type="button" class="btn" :class="targetFormat === item.value ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="targetFormat === item.value" @click="targetFormat = item.value">{{ item.label }}</button>
+            </div>
+            <p class="mt-2 mb-0" aria-live="polite"><strong>{{ selected.label }}:</strong> {{ selected.help }}</p>
+            <p class="small text-muted mt-1 mb-0">{{ selected.type && mode === 'file' ? 'Se convierte en tu navegador. Los TIFF y los GIF animados pasan por nuestro servidor.' : 'Esta conversión se hace en nuestro servidor y no se guarda.' }}</p>
+            <MoreOptions v-if="mode === 'file' && ['jpg', 'webp', 'avif'].includes(targetFormat)" :label="targetFormat === 'jpg' ? 'Calidad y color de fondo' : 'Calidad'">
+                <label for="convert-quality" class="form-label fw-semibold">Calidad: {{ quality }} %</label>
+                <input id="convert-quality" v-model.number="quality" type="range" class="form-range" min="30" max="100" />
+                <div v-if="targetFormat === 'jpg'" class="d-flex align-items-center gap-2 mt-2">
+                    <label for="convert-background" class="fw-semibold">Color para las zonas transparentes</label>
+                    <input id="convert-background" v-model="background" type="color" class="form-control form-control-color" />
+                </div>
+            </MoreOptions>
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Convierte y descarga">
+                <EmptyState v-if="mode === 'file' ? !files.length : !imageUrl && !results.length" icon="arrow-left-right" title="Aquí estarán tus imágenes convertidas" text="Podrás descargarlas una por una o todas juntas en un ZIP." />
+                <template v-else>
+                    <button v-if="isProcessing || !results.length" type="button" class="btn btn-main btn-primary mb-3" :disabled="isProcessing || (mode === 'url' && !imageUrl)" @click="mode === 'file' ? run() : convertUrl()">{{ isProcessing ? (mode === 'file' ? `Convirtiendo... ${progress} %` : 'Convirtiendo...') : `Convertir a ${selected.label}` }}</button>
+                    <TaskStatus :busy="isProcessing" :progress="mode === 'file' ? progress / 100 : 0" />
+                    <ImageResults :results="results" zip-name="imagenes-convertidas.zip" />
+                </template>
+                <p v-if="error" class="small text-danger mt-3 mb-0" role="alert">{{ error }}</p>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
+
+<style scoped>
+.formats { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
+</style>

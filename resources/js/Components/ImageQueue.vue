@@ -4,9 +4,9 @@ defineEmits(['remove', 'clear']);
 </script>
 
 <template>
-    <div v-if="files.length">
+    <div v-if="files.length" class="mt-3">
         <div class="d-flex justify-content-between align-items-center mb-2">
-            <h3 class="h6 fw-bold mb-0">{{ files.length }} {{ files.length === 1 ? 'imagen lista' : 'imágenes listas' }}</h3>
+            <p class="fw-bold mb-0" role="status">{{ files.length }} {{ files.length === 1 ? 'imagen lista' : 'imágenes listas' }}</p>
             <button type="button" class="btn btn-link btn-sm" :disabled="disabled" @click="$emit('clear')">Quitar todas</button>
         </div>
         <ul class="file-list list-unstyled mb-0">

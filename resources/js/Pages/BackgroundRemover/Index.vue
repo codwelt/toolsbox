@@ -4,6 +4,13 @@ import { baseName, downloadBlob, formatBytes } from '@/lib/files';
 import { createCanvas, exportCanvas, isImageFile, loadImage } from '@/lib/images';
 import { aiMask, colorMask, visibleBounds } from '@/lib/backgroundRemoval';
 import DropZone from '@/Components/DropZone.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import ToolIcon from '@/Components/ToolIcon.vue';
+import { sampleImage } from '@/lib/samples';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -59,6 +66,7 @@ async function openFile([file]) {
     history = [];
     canUndo.value = false;
     hasResult.value = false;
+    copied.value = '';
     await process();
 }
 
@@ -258,152 +266,111 @@ onBeforeUnmount(() => {
     clearTimeout(toleranceTimer);
     cancelAnimationFrame(frame);
 });
+
+const methods = [['ai', 'Una foto', 'Personas, productos, animales'], ['color', 'Un logo o una firma', 'Sobre un fondo de un solo color']];
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-4 order-lg-1" :class="hasResult || isProcessing ? 'order-2' : 'order-1'">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 d-grid gap-3">
-                            <DropZone paste :compact="hasResult" title="Selecciona una imagen o suéltala aquí" hint="JPG, PNG, WebP o HEIC. También puedes pegarla." @files="openFile" />
-
-                            <div>
-                                <div class="btn-group w-100" role="group" aria-label="Método de recorte">
-                                    <button type="button" class="btn btn-sm" :class="method === 'ai' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="method === 'ai'" :disabled="isProcessing" @click="chooseMethod('ai')">Con IA</button>
-                                    <button type="button" class="btn btn-sm" :class="method === 'color' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="method === 'color'" :disabled="isProcessing" @click="chooseMethod('color')">Color liso</button>
-                                </div>
-                                <p class="small text-muted mt-2 mb-0">
-                                    {{ method === 'ai' ? 'Para personas, productos, animales y objetos. La primera vez descarga unos 9 MB.' : 'Para logos, firmas y dibujos sobre un fondo de un solo color.' }}
-                                </p>
-                            </div>
-
-                            <div v-if="method === 'color'">
-                                <label for="bg-tolerance" class="form-label small fw-semibold">Tolerancia: {{ tolerance }} %</label>
-                                <input id="bg-tolerance" v-model.number="tolerance" type="range" class="form-range" min="1" max="60" />
-                                <div class="form-check">
-                                    <input id="bg-inside" v-model="includeInside" class="form-check-input" type="checkbox" />
-                                    <label class="form-check-label small" for="bg-inside">Quitar también el color en zonas interiores</label>
-                                </div>
-                            </div>
-
-                            <template v-if="hasResult">
-                                <fieldset>
-                                    <legend class="fs-6 fw-bold">Corregir a mano</legend>
-                                    <div class="btn-group w-100 mb-2" role="group" aria-label="Pincel">
-                                        <button v-for="[value, label] in [['none', 'Sin pincel'], ['erase', 'Borrar'], ['restore', 'Recuperar']]" :key="value" type="button" class="btn btn-sm" :class="brush === value ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="brush === value" @click="brush = value">{{ label }}</button>
-                                    </div>
-                                    <template v-if="brush !== 'none'">
-                                        <label for="bg-brush" class="form-label small">Tamaño del pincel: {{ brushSize }} px</label>
-                                        <input id="bg-brush" v-model.number="brushSize" type="range" class="form-range" min="4" max="140" />
-                                    </template>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!canUndo" @click="undo">Deshacer</button>
-                                </fieldset>
-
-                                <fieldset>
-                                    <legend class="fs-6 fw-bold">Fondo nuevo</legend>
-                                    <div class="d-flex flex-wrap gap-2">
-                                        <button v-for="[value, label] in [['none', 'Transparente'], ['color', 'Color'], ['image', 'Imagen'], ['blur', 'Desenfocado']]" :key="value" type="button" class="btn btn-sm" :class="background === value ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="background === value" @click="background = value">{{ label }}</button>
-                                    </div>
-                                    <div v-if="background === 'color'" class="d-flex flex-wrap gap-2 align-items-center mt-2">
-                                        <button v-for="value in swatches" :key="value" type="button" class="swatch" :style="{ background: value }" :aria-label="`Fondo ${value}`" @click="color = value"></button>
-                                        <input v-model="color" type="color" class="form-control form-control-color" aria-label="Otro color de fondo" />
-                                    </div>
-                                    <DropZone v-if="background === 'image'" compact class="mt-2" title="Elige la imagen de fondo" @files="openBackdrop" />
-                                </fieldset>
-
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <label for="bg-size" class="form-label small fw-semibold">Tamaño</label>
-                                        <select id="bg-size" v-model="outputSize" class="form-select">
-                                            <option value="original">Original</option>
-                                            <option value="square">Cuadrado (tienda)</option>
-                                            <option value="1920">1920 px</option>
-                                            <option value="1200">1200 px</option>
-                                            <option value="800">800 px</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="bg-format" class="form-label small fw-semibold">Formato</label>
-                                        <select id="bg-format" v-model="format" class="form-select">
-                                            <option value="image/png">PNG</option>
-                                            <option value="image/webp">WebP</option>
-                                            <option value="image/jpeg" :disabled="background === 'none'">JPG</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="form-check">
-                                    <input id="bg-trim" v-model="trim" class="form-check-input" type="checkbox" />
-                                    <label class="form-check-label" for="bg-trim">Recortar los bordes vacíos</label>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-8 order-lg-2" :class="hasResult || isProcessing ? 'order-1' : 'order-2'">
-                    <div class="card shadow-sm border-0 preview-card">
-                        <div class="card-body p-4">
-                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                                <h2 class="h5 mb-0">Resultado</h2>
-                                <div v-if="hasResult" class="d-flex flex-wrap gap-2">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" :aria-pressed="showOriginal" @click="showOriginal = !showOriginal">{{ showOriginal ? 'Ver resultado' : 'Ver original' }}</button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" @click="copyImage">Copiar</button>
-                                    <button type="button" class="btn btn-sm btn-primary" @click="download">Descargar</button>
-                                </div>
-                            </div>
-                            <div class="stage checkerboard">
-                                <canvas v-show="hasResult" ref="view" role="img" aria-label="Imagen sin fondo" :class="{ 'is-brushing': brush !== 'none' }" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="last = null" @pointercancel="last = null"></canvas>
-                                <p v-if="!hasResult && !isProcessing" class="stage-note mb-0">Sube una imagen y aquí verás el recorte.</p>
-                                <div v-if="isProcessing" class="stage-note" role="status">
-                                    <template v-if="method === 'ai' && downloadProgress > 0 && downloadProgress < 100">Descargando el recorte con IA: {{ downloadProgress }} %</template>
-                                    <template v-else>Quitando el fondo...</template>
-                                </div>
-                            </div>
-                            <p v-if="copied" class="small mt-2 mb-0" role="status">{{ copied }}</p>
-                            <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
-                            <p class="small text-muted mt-3 mb-0">Todo ocurre en tu navegador: la foto no se sube a ningún servidor.</p>
-                        </div>
-                    </div>
+    <ToolGrid layout="preview" :steps="[['Sube una foto', hasResult || isProcessing], ['Retoca si hace falta', !!copied], ['Descarga', !!copied]]" :ready="hasResult" @example="async () => openFile([await sampleImage()])">
+        <Panel :step="1" title="Sube una foto" hint="El fondo se quita solo, en tu dispositivo.">
+            <DropZone paste :compact="hasResult" :title="hasResult ? 'Usar otra foto' : 'Selecciona una imagen o suéltala aquí'" hint="JPG, PNG, WebP o HEIC. También puedes pegarla." @files="openFile" />
+            <p class="fw-semibold mt-3 mb-2">¿Qué hay en la imagen?</p>
+            <div class="choice-grid" role="group" aria-label="Método de recorte">
+                <button v-for="[value, label, text] in methods" :key="value" type="button" class="method" :aria-pressed="method === value" :disabled="isProcessing" @click="chooseMethod(value)"><strong>{{ label }}</strong><span>{{ text }}</span></button>
+            </div>
+            <p v-if="method === 'ai'" class="small text-muted mt-2 mb-0">La primera vez se descargan unos 9 MB.</p>
+            <div v-else class="mt-3">
+                <label for="bg-tolerance" class="form-label fw-semibold">Cuánto color quitar: {{ tolerance }} %</label>
+                <input id="bg-tolerance" v-model.number="tolerance" type="range" class="form-range" min="1" max="60" />
+                <p class="small text-muted">Súbelo si quedan restos del fondo; bájalo si se borra parte del dibujo.</p>
+                <div class="form-check">
+                    <input id="bg-inside" v-model="includeInside" class="form-check-input" type="checkbox" />
+                    <label class="form-check-label" for="bg-inside">Quitar también el color en zonas interiores</label>
                 </div>
             </div>
-        </div>
-    </div>
+        </Panel>
+        <Panel v-if="hasResult" :step="2" optional title="Retoca y elige el fondo" hint="Si el recorte te gusta, pasa directo a descargar.">
+            <fieldset>
+                <legend class="fs-6 fw-semibold">Fondo nuevo</legend>
+                <div class="d-flex flex-wrap gap-2">
+                    <button v-for="[value, label] in [['none', 'Transparente'], ['color', 'Color'], ['image', 'Imagen'], ['blur', 'Desenfocado']]" :key="value" type="button" class="btn btn-sm" :class="background === value ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="background === value" @click="background = value">{{ label }}</button>
+                </div>
+                <div v-if="background === 'color'" class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                    <button v-for="value in swatches" :key="value" type="button" class="swatch" :style="{ background: value }" :aria-label="`Fondo ${value}`" @click="color = value"></button>
+                    <input v-model="color" type="color" class="form-control form-control-color" aria-label="Otro color de fondo" />
+                </div>
+                <DropZone v-if="background === 'image'" compact class="mt-2" title="Elige la imagen de fondo" @files="openBackdrop" />
+            </fieldset>
+            <fieldset class="mt-4">
+                <legend class="fs-6 fw-semibold">Corregir a mano</legend>
+                <div class="btn-group w-100" role="group" aria-label="Pincel">
+                    <button v-for="[value, label] in [['none', 'Sin pincel'], ['erase', 'Borrar'], ['restore', 'Recuperar']]" :key="value" type="button" class="btn btn-sm" :class="brush === value ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="brush === value" @click="brush = value">{{ label }}</button>
+                </div>
+                <div v-if="brush !== 'none'" class="mt-2">
+                    <p class="small mb-2">{{ brush === 'erase' ? 'Pinta sobre la foto lo que sobra.' : 'Pinta sobre la foto lo que se borró por error.' }}</p>
+                    <label for="bg-brush" class="form-label">Tamaño del pincel: {{ brushSize }} px</label>
+                    <input id="bg-brush" v-model.number="brushSize" type="range" class="form-range" min="4" max="140" />
+                </div>
+                <button v-if="brush !== 'none' || canUndo" type="button" class="btn btn-sm btn-outline-secondary mt-1" :disabled="!canUndo" @click="undo">Deshacer</button>
+            </fieldset>
+            <MoreOptions label="Tamaño y formato" hint="PNG transparente en su tamaño original">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label for="bg-size" class="form-label fw-semibold">Tamaño</label>
+                        <select id="bg-size" v-model="outputSize" class="form-select">
+                            <option value="original">Original</option>
+                            <option value="square">Cuadrado (tienda)</option>
+                            <option value="1920">1920 px</option>
+                            <option value="1200">1200 px</option>
+                            <option value="800">800 px</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label for="bg-format" class="form-label fw-semibold">Formato</label>
+                        <select id="bg-format" v-model="format" class="form-select">
+                            <option value="image/png">PNG</option>
+                            <option value="image/webp">WebP</option>
+                            <option value="image/jpeg" :disabled="background === 'none'">JPG</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-check mt-3">
+                    <input id="bg-trim" v-model="trim" class="form-check-input" type="checkbox" />
+                    <label class="form-check-label" for="bg-trim">Recortar los bordes vacíos</label>
+                </div>
+            </MoreOptions>
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Tu imagen sin fondo">
+                <template v-if="hasResult" #actions>
+                    <button type="button" class="btn btn-sm btn-outline-primary" :aria-pressed="showOriginal" @click="showOriginal = !showOriginal">{{ showOriginal ? 'Ver resultado' : 'Ver original' }}</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" @click="copyImage">Copiar</button>
+                </template>
+                <div class="stage checkerboard">
+                    <canvas v-show="hasResult" ref="view" role="img" aria-label="Imagen sin fondo" :class="{ 'is-brushing': brush !== 'none' }" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="last = null" @pointercancel="last = null"></canvas>
+                    <EmptyState v-if="!hasResult && !isProcessing" class="stage-note" icon="scissors" title="Aquí aparecerá el recorte" text="Los cuadros grises son las zonas transparentes." />
+                    <div v-if="isProcessing" class="stage-note" role="status">
+                        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                        <template v-if="method === 'ai' && downloadProgress > 0 && downloadProgress < 100">Preparando el recorte: {{ downloadProgress }} %</template>
+                        <template v-else>Quitando el fondo...</template>
+                    </div>
+                </div>
+                <button v-if="hasResult" type="button" class="btn btn-primary btn-main mt-3" @click="download"><ToolIcon name="download" />Descargar imagen</button>
+                <TaskStatus :message="copied" :error="error" />
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>
-.stage {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 300px;
-    border: 1px solid var(--tb-line);
-    border-radius: 0.6rem;
-    overflow: hidden;
-}
-
-.stage canvas {
-    max-width: 100%;
-    max-height: 560px;
-}
-
-.is-brushing {
-    cursor: crosshair;
-    touch-action: none;
-}
-
-.stage-note {
-    position: absolute;
-    padding: 0.6rem 1rem;
-    background: #fff;
-    border-radius: 0.6rem;
-}
-
-.swatch {
-    width: 32px;
-    height: 32px;
-    border: 1px solid #9dbabf;
-    border-radius: 0.5rem;
-}
+.stage { position: relative; display: grid; place-items: center; min-height: 340px; border: 1px solid var(--tb-line); border-radius: 0.6rem; overflow: hidden; }
+.stage canvas { max-width: 100%; max-height: 560px; }
+.is-brushing { cursor: crosshair; touch-action: none; }
+.stage-note { position: absolute; padding: 0.9rem 1.25rem; min-height: 0; font-weight: 600; background: #fff; border-radius: 0.8rem; }
+.swatch { width: 36px; height: 36px; border: 1px solid #9dbabf; border-radius: 0.5rem; }
+.method { display: flex; flex-direction: column; padding: 0.7rem 0.85rem; line-height: 1.3; text-align: left; background: #fff; border: 2px solid var(--tb-line); border-radius: 0.7rem; }
+.method:hover { border-color: #8fb8bd; }
+.method[aria-pressed='true'] { background: #e4f5f2; border-color: var(--bs-primary); }
+.method span { font-size: 0.875rem; color: var(--bs-secondary-color); }
+@media (max-width: 991.98px) { .stage { min-height: 240px; } }
 </style>

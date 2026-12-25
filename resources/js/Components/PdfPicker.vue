@@ -33,6 +33,7 @@ async function add(files) {
     if (!props.multiple) locked.value = [];
     for (const file of files) await open(file);
 }
+defineExpose({ add }); // para abrir el PDF de ejemplo
 </script>
 
 <template>

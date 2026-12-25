@@ -39,40 +39,38 @@ function process(text, { mode: current, indent }) {
 </script>
 
 <template>
-    <div class="tool-page">
-        <CodeWorkbench v-model="input" v-model:mode="mode" action="Convertir y validar" input-title="JSON de entrada" output-title="Array" placeholder="Pega tu JSON aquí..." accept=".json,.txt,application/json" file-name="array" :modes="[['php', 'PHP'], ['js', 'JavaScript'], ['python', 'Python'], ['json', 'Array JSON'], ['table', 'Tabla y CSV']]" :has-indent="mode !== 'table'" :process="process" :watch-options="options" history-key="jsonToArrayHistory">
-            <template #options>
-                <div class="d-flex align-items-center gap-2">
-                    <label for="array-shape" class="small fw-semibold">Si es un objeto</label>
-                    <select id="array-shape" v-model="options.shape" class="form-select form-select-sm w-auto">
-                        <option value="same">Conservar claves</option>
-                        <option value="entries">Pares [clave, valor]</option>
-                        <option value="values">Solo valores</option>
-                        <option value="keys">Solo claves</option>
-                    </select>
-                </div>
-                <div v-if="['php', 'js', 'python'].includes(mode)" class="d-flex align-items-center gap-2">
-                    <label for="array-variable" class="small fw-semibold">Variable</label>
-                    <input id="array-variable" v-model="options.variable" type="text" class="form-control form-control-sm" style="width: 7rem" />
-                </div>
-                <div v-if="mode === 'table'" class="d-flex align-items-center gap-2">
-                    <label for="array-delimiter" class="small fw-semibold">Separador</label>
-                    <select id="array-delimiter" v-model="options.delimiter" class="form-select form-select-sm w-auto">
-                        <option value=";">Punto y coma (Excel en español)</option>
-                        <option value=",">Coma</option>
-                        <option value="&#9;">Tabulador</option>
-                    </select>
-                </div>
-            </template>
-            <template v-if="mode === 'table' && table" #output>
-                <div class="table-responsive border rounded" style="max-height: 560px" tabindex="0">
-                    <table class="table table-sm table-striped small mb-0">
-                        <thead class="sticky-top"><tr><th v-for="column in table.columns" :key="column" scope="col">{{ column }}</th></tr></thead>
-                        <tbody><tr v-for="(row, index) in table.rows.slice(0, 200)" :key="index"><td v-for="(cell, position) in row" :key="position">{{ cell }}</td></tr></tbody>
-                    </table>
-                </div>
-                <p v-if="table.rows.length > 200" class="small text-muted mt-2 mb-0">Se muestran 200 de {{ table.rows.length }} filas; la descarga las incluye todas.</p>
-            </template>
-        </CodeWorkbench>
-    </div>
+    <CodeWorkbench v-model="input" kind="JSON" v-model:mode="mode" action="Convertir y validar" input-title="JSON de entrada" output-title="Array" placeholder="Pega tu JSON aquí..." accept=".json,.txt,application/json" file-name="array" :modes="[['php', 'PHP'], ['js', 'JavaScript'], ['python', 'Python'], ['json', 'Array JSON'], ['table', 'Tabla y CSV']]" :has-indent="mode !== 'table'" :process="process" :watch-options="options" history-key="jsonToArrayHistory">
+        <template #options>
+            <div class="d-flex align-items-center gap-2">
+                <label for="array-shape" class="small fw-semibold">Si es un objeto</label>
+                <select id="array-shape" v-model="options.shape" class="form-select form-select-sm w-auto">
+                    <option value="same">Conservar claves</option>
+                    <option value="entries">Pares [clave, valor]</option>
+                    <option value="values">Solo valores</option>
+                    <option value="keys">Solo claves</option>
+                </select>
+            </div>
+            <div v-if="['php', 'js', 'python'].includes(mode)" class="d-flex align-items-center gap-2">
+                <label for="array-variable" class="small fw-semibold">Variable</label>
+                <input id="array-variable" v-model="options.variable" type="text" class="form-control form-control-sm" style="width: 7rem" />
+            </div>
+            <div v-if="mode === 'table'" class="d-flex align-items-center gap-2">
+                <label for="array-delimiter" class="small fw-semibold">Separador</label>
+                <select id="array-delimiter" v-model="options.delimiter" class="form-select form-select-sm w-auto">
+                    <option value=";">Punto y coma (Excel en español)</option>
+                    <option value=",">Coma</option>
+                    <option value="&#9;">Tabulador</option>
+                </select>
+            </div>
+        </template>
+        <template v-if="mode === 'table' && table" #output>
+            <div class="table-responsive border rounded" style="max-height: 560px" tabindex="0">
+                <table class="table table-sm table-striped small mb-0">
+                    <thead class="sticky-top"><tr><th v-for="column in table.columns" :key="column" scope="col">{{ column }}</th></tr></thead>
+                    <tbody><tr v-for="(row, index) in table.rows.slice(0, 200)" :key="index"><td v-for="(cell, position) in row" :key="position">{{ cell }}</td></tr></tbody>
+                </table>
+            </div>
+            <p v-if="table.rows.length > 200" class="small text-muted mt-2 mb-0">Se muestran 200 de {{ table.rows.length }} filas; la descarga las incluye todas.</p>
+        </template>
+    </CodeWorkbench>
 </template>

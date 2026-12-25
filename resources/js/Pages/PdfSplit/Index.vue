@@ -3,8 +3,11 @@ import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import Panel from '@/Components/Panel.vue';
 import PdfPicker from '@/Components/PdfPicker.vue';
 import PdfThumb from '@/Components/PdfThumb.vue';
-import Segmented from '@/Components/Segmented.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import ChoiceCards from '@/Components/ChoiceCards.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import { samplePdf } from '@/lib/samples';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { baseName, createZip, downloadBlob, formatBytes } from '@/lib/files';
 import { buildPdf, parseRanges } from '@/lib/pdf';
@@ -64,39 +67,42 @@ async function save() {
 }
 const pickAll = (value) => pages.value.forEach((page) => (page.picked = value));
 onBeforeUnmount(() => file.value?.pdf.close());
+
+const picker = ref(null);
 </script>
 
 <template>
-    <ToolGrid>
-        <Panel title="Tu PDF">
-            <PdfPicker :compact="!!file" :title="file ? 'Abrir otro PDF' : ''" @open="open" />
+    <ToolGrid :steps="[['Abre el PDF', !!file], ['Elige las páginas', !!file && !!groups], ['Descarga', !!message]]" :ready="!!message" @example="async () => picker.add([await samplePdf('documento-de-ejemplo.pdf', 6)])">
+        <Panel :step="1" title="Abre tu PDF" hint="Lo verás página por página.">
+            <PdfPicker ref="picker" :compact="!!file" :title="file ? 'Abrir otro PDF' : ''" @open="open" />
             <p v-if="file" class="mt-3 mb-0 text-break"><strong>{{ file.name }}</strong> · {{ file.pdf.pages }} {{ file.pdf.pages === 1 ? 'página' : 'páginas' }} · {{ formatBytes(file.size) }}</p>
         </Panel>
+        <Panel v-if="file" :step="2" title="¿Qué quieres hacer?">
+            <ChoiceCards v-model="mode" label="Qué quieres hacer" min="8.5rem" :options="[['extract', 'Extraer páginas', 'Guardar solo algunas'], ['remove', 'Quitar o girar', 'Borrar u ordenar'], ['ranges', 'Dividir por intervalos', '1-3, 4-6…'], ['every', 'Dividir cada tantas', 'Partes iguales']]" />
+            <div v-if="mode === 'ranges'" class="mt-3"><label for="split-ranges" class="form-label small fw-semibold mb-1">Intervalos</label><input id="split-ranges" v-model="ranges" type="text" class="form-control" placeholder="1-3, 4-6, 7-" /></div>
+            <div v-if="mode === 'every'" class="mt-3"><label for="split-every" class="form-label small fw-semibold mb-1">Páginas por archivo</label><input id="split-every" v-model.number="every" type="number" min="1" class="form-control" /></div>
+            <p v-if="mode === 'ranges' && ranges.trim() && file && !groups" class="small text-danger mt-2 mb-0" role="alert">Usa páginas entre 1 y {{ pages.length }}, por ejemplo 1-3, 5.</p>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
+                <p class="fw-semibold mb-0">{{ mode === 'extract' ? 'Toca las páginas que quieres conservar' : mode === 'remove' ? 'Toca las páginas que sobran' : 'Páginas de tu documento' }}</p>
+                <div v-if="['extract', 'remove'].includes(mode)" class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" @click="pickAll(true)">Marcar todas</button><button type="button" class="btn btn-sm btn-outline-secondary" @click="pickAll(false)">Desmarcar</button></div>
+            </div>
+            <ol class="pages" data-share-skip>
+                <li v-for="(page, index) in pages" :key="`${file.id}-${page.number}`" :class="{ picked: page.picked, off: mode === 'remove' && page.picked }">
+                    <label><PdfThumb :pdf="file.pdf" :page="page.number" :turn="page.turn" /><span class="d-flex gap-2 mt-2"><input v-model="page.picked" type="checkbox" class="form-check-input" /><span class="small">Página {{ page.number }}</span></span></label>
+                    <div class="actions">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="index === 0" :aria-label="`Mover antes la página ${page.number}`" @click="moveItem(pages, index, -1)">‹</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Girar la página ${page.number}`" @click="page.turn = (page.turn + 90) % 360">Girar</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="index === pages.length - 1" :aria-label="`Mover después la página ${page.number}`" @click="moveItem(pages, index, 1)">›</button>
+                    </div>
+                </li>
+            </ol>
+        </Panel>
         <template #result>
-            <Panel title="Qué quieres hacer">
-                <Segmented v-model="mode" wrap label="Qué quieres hacer" :options="[['extract', 'Extraer páginas'], ['remove', 'Quitar o girar'], ['ranges', 'Dividir por intervalos'], ['every', 'Dividir cada tantas']]" />
-                <div v-if="mode === 'ranges'" class="mt-3"><label for="split-ranges" class="form-label small fw-semibold mb-1">Intervalos</label><input id="split-ranges" v-model="ranges" type="text" class="form-control" placeholder="1-3, 4-6, 7-" /></div>
-                <div v-if="mode === 'every'" class="mt-3"><label for="split-every" class="form-label small fw-semibold mb-1">Páginas por archivo</label><input id="split-every" v-model.number="every" type="number" min="1" class="form-control" /></div>
-                <p v-if="mode === 'ranges' && ranges.trim() && file && !groups" class="small text-danger mt-2 mb-0" role="alert">Usa páginas entre 1 y {{ pages.length }}, por ejemplo 1-3, 5.</p>
-                <p class="small text-muted my-3" aria-live="polite">{{ file ? hint : 'Primero abre un PDF.' }}</p>
-                <button type="button" class="btn btn-primary" :disabled="!file || !groups || busy" @click="save">{{ busy ? `Creando… ${Math.round(progress * 100)} %` : groups?.length > 1 ? 'Descargar ZIP' : 'Descargar PDF' }}</button>
-                <p v-if="message" class="small text-muted mt-2 mb-0" role="status">{{ message }}</p>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
-            </Panel>
-        </template>
-        <template v-if="file" #below>
-            <Panel title="Páginas">
-                <template #actions><div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" @click="pickAll(true)">Marcar todas</button><button type="button" class="btn btn-sm btn-outline-secondary" @click="pickAll(false)">Desmarcar</button></div></template>
-                <ol class="pages" data-share-skip>
-                    <li v-for="(page, index) in pages" :key="`${file.id}-${page.number}`" :class="{ picked: page.picked, off: mode === 'remove' && page.picked }">
-                        <label><PdfThumb :pdf="file.pdf" :page="page.number" :turn="page.turn" /><span class="d-flex gap-2 mt-2"><input v-model="page.picked" type="checkbox" class="form-check-input" /><span class="small">Página {{ page.number }}</span></span></label>
-                        <div class="actions">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="index === 0" :aria-label="`Mover antes la página ${page.number}`" @click="moveItem(pages, index, -1)">‹</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Girar la página ${page.number}`" @click="page.turn = (page.turn + 90) % 360">Girar</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="index === pages.length - 1" :aria-label="`Mover después la página ${page.number}`" @click="moveItem(pages, index, 1)">›</button>
-                        </div>
-                    </li>
-                </ol>
+            <Panel :step="3" result title="Descarga">
+                <EmptyState v-if="!file" icon="scissors" title="Aquí tendrás tus páginas" text="Primero abre un PDF." />
+                <p v-else class="fs-5 fw-bold mb-3" aria-live="polite">{{ hint }}</p>
+                <button type="button" class="btn btn-primary btn-main" :disabled="!file || !groups || busy" @click="save">{{ busy ? `Creando… ${Math.round(progress * 100)} %` : groups?.length > 1 ? 'Descargar ZIP' : 'Descargar PDF' }}</button>
+                <TaskStatus :busy="busy" :progress="progress" :message="message" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

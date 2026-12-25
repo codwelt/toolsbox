@@ -1,11 +1,18 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { baseName, formatBytes } from '@/lib/files';
 import { createCanvas, exportCanvas, exportToSize, loadImage, writableType } from '@/lib/images';
 import { useImageBatch } from '@/lib/useImageBatch';
 import DropZone from '@/Components/DropZone.vue';
 import ImageQueue from '@/Components/ImageQueue.vue';
 import ImageResults from '@/Components/ImageResults.vue';
+import ToolGrid from '@/Components/ToolGrid.vue';
+import Panel from '@/Components/Panel.vue';
+import ChoiceCards from '@/Components/ChoiceCards.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
+import EmptyState from '@/Components/EmptyState.vue';
+import TaskStatus from '@/Components/TaskStatus.vue';
+import { sampleImages } from '@/lib/samples';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
@@ -19,20 +26,20 @@ const limitSize = ref(false);
 const maxWidth = ref(1920);
 const maxHeight = ref(1920);
 
-const presets = [
-    { id: 'web', label: 'Página web', quality: 75, size: 1920 },
-    { id: 'blog', label: 'Blog o tienda', quality: 75, size: 1200 },
-    { id: 'social', label: 'Redes sociales', quality: 82, size: 1080 },
-    { id: 'mail', label: 'Correo', quality: 65, size: 1000 },
+// Cada uso trae su calidad y su medida máxima.
+const presets = { keep: [75, 0], web: [75, 1920], blog: [75, 1200], social: [82, 1080], mail: [65, 1000] };
+const goals = [
+    ['keep', 'Solo que pesen menos', 'Conserva las medidas'], ['web', 'Página web', 'Hasta 1920 px'], ['blog', 'Blog o tienda', 'Hasta 1200 px'],
+    ['social', 'Redes sociales', 'Hasta 1080 px'], ['mail', 'Correo', 'Lo más liviano'], ['size', 'Un peso exacto', 'Tú pones el límite'],
 ];
-
-function applyPreset(preset) {
-    mode.value = 'quality';
-    quality.value = preset.quality;
-    limitSize.value = true;
-    maxWidth.value = preset.size;
-    maxHeight.value = preset.size;
-}
+const goal = ref('keep');
+watch(goal, (value) => {
+    mode.value = value === 'size' ? 'size' : 'quality';
+    const [level, side] = presets[value] || [quality.value, 0];
+    quality.value = level;
+    limitSize.value = side > 0;
+    if (side) maxWidth.value = maxHeight.value = side;
+}, { flush: 'sync' });
 
 const batch = useImageBatch(async (file) => {
     const { image, width, height, release } = await loadImage(file);
@@ -64,7 +71,7 @@ const batch = useImageBatch(async (file) => {
     } finally {
         release();
     }
-});
+}, [mode, quality, targetKb, format, limitSize, maxWidth, maxHeight]);
 const { files, results, isProcessing, progress, error, add, remove, clear, run } = batch;
 
 function original(file, width, height) {
@@ -83,101 +90,80 @@ const compared = computed(() => {
 </script>
 
 <template>
-    <div class="tool-page">
-        <div class="container py-4">
-            <div class="row g-4">
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4">
-                            <DropZone multiple paste hint="JPG, PNG, WebP, AVIF o HEIC. También puedes pegarlas con Ctrl + V." @files="add" />
-
-                            <div class="d-flex flex-wrap gap-2 my-3" role="group" aria-label="Ajustes rápidos">
-                                <button v-for="preset in presets" :key="preset.id" type="button" class="btn btn-sm btn-outline-secondary" @click="applyPreset(preset)">{{ preset.label }}</button>
-                            </div>
-
-                            <div class="btn-group w-100 mb-3" role="group" aria-label="Modo de compresión">
-                                <button type="button" class="btn btn-sm" :class="mode === 'quality' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'quality'" @click="mode = 'quality'">Por calidad</button>
-                                <button type="button" class="btn btn-sm" :class="mode === 'size' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'size'" @click="mode = 'size'">Por peso máximo</button>
-                            </div>
-
-                            <div v-if="mode === 'quality'" class="mb-3">
-                                <label for="compress-quality" class="form-label small fw-semibold">Calidad: {{ quality }} %</label>
-                                <input id="compress-quality" v-model.number="quality" type="range" class="form-range" min="10" max="100" step="1" />
-                                <p class="small text-muted mb-0">En PNG se reduce la cantidad de colores y se conserva la transparencia.</p>
-                            </div>
-                            <div v-else class="mb-3">
-                                <label for="compress-target" class="form-label small fw-semibold">Peso máximo por imagen (KB)</label>
-                                <input id="compress-target" v-model.number="targetKb" type="number" class="form-control" min="1" />
-                                <p class="small text-muted mt-1 mb-0">Buscamos la mejor calidad que no pase de ese peso.</p>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="compress-format" class="form-label small fw-semibold">Formato de salida</label>
-                                <select id="compress-format" v-model="format" class="form-select">
-                                    <option value="original">El mismo del original</option>
-                                    <option value="image/webp">WebP (recomendado para web)</option>
-                                    <option value="image/avif">AVIF (pesa menos, tarda más)</option>
-                                    <option value="image/jpeg">JPG</option>
-                                    <option value="image/png">PNG</option>
-                                </select>
-                            </div>
-
-                            <div class="form-check form-switch mb-2">
-                                <input id="compress-limit" v-model="limitSize" class="form-check-input" type="checkbox" />
-                                <label class="form-check-label" for="compress-limit">Limitar medidas</label>
-                            </div>
-                            <div v-if="limitSize" class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label for="compress-width" class="form-label small">Ancho máximo (px)</label>
-                                    <input id="compress-width" v-model.number="maxWidth" type="number" class="form-control" min="1" />
-                                </div>
-                                <div class="col-6">
-                                    <label for="compress-height" class="form-label small">Alto máximo (px)</label>
-                                    <input id="compress-height" v-model.number="maxHeight" type="number" class="form-control" min="1" />
-                                </div>
-                            </div>
-
-                            <button type="button" class="btn btn-primary w-100 mt-2" :disabled="!files.length || isProcessing" @click="run">
-                                {{ isProcessing ? `Comprimiendo... ${progress} %` : 'Comprimir imágenes' }}
-                            </button>
-                            <div v-if="isProcessing" class="progress mt-2" style="height: 6px">
-                                <div class="progress-bar" role="progressbar" aria-label="Progreso de la compresión" :style="{ width: progress + '%' }" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100"></div>
-                            </div>
-                            <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 d-grid gap-4">
-                            <p v-if="!files.length" class="text-muted text-center py-5 mb-0">Aquí verás tus imágenes, el peso final y la comparación con el original.</p>
-                            <ImageResults :results="results" savings zip-name="imagenes-comprimidas.zip" />
-                            <div v-if="compared">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-                                    <h3 class="h6 fw-bold mb-0">Compara el antes y el después</h3>
-                                    <select v-if="results.length > 1" v-model="comparedId" class="form-select form-select-sm w-auto" aria-label="Imagen que quieres comparar" data-share-skip>
-                                        <option :value="null">{{ results[0].source }}</option>
-                                        <option v-for="item in results.slice(1)" :key="item.id" :value="item.id">{{ item.source }}</option>
-                                    </select>
-                                </div>
-                                <div class="compare checkerboard">
-                                    <img :src="compared.preview" alt="Imagen comprimida" />
-                                    <img :src="compared.before" alt="Imagen original" :style="{ clipPath: `inset(0 ${100 - divider}% 0 0)` }" />
-                                    <span class="compare-line" :style="{ left: `${divider}%` }"></span>
-                                </div>
-                                <div class="d-flex justify-content-between small text-muted mt-1">
-                                    <span>Original · {{ formatBytes(compared.originalSize) }}</span><span>Comprimida · {{ formatBytes(compared.blob.size) }}</span>
-                                </div>
-                                <input v-model.number="divider" type="range" class="form-range" min="0" max="100" aria-label="Mover la línea de comparación" data-share-skip />
-                            </div>
-                            <ImageQueue :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
-                        </div>
-                    </div>
-                </div>
+    <ToolGrid :steps="[['Sube tus imágenes', files.length > 0], ['Di para qué son', results.length > 0], ['Descarga', results.length > 0]]" :ready="results.length > 0" @example="async () => add(await sampleImages())">
+        <Panel :step="1" title="Sube tus imágenes" hint="Una o varias. No salen de tu dispositivo.">
+            <DropZone multiple paste :compact="files.length > 0" :title="files.length ? 'Agregar más imágenes' : undefined" hint="JPG, PNG, WebP, AVIF o HEIC. También puedes pegarlas con Ctrl + V." @files="add" />
+            <ImageQueue :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
+        </Panel>
+        <Panel :step="2" title="¿Para qué las necesitas?" hint="Elegimos los ajustes por ti.">
+            <ChoiceCards v-model="goal" label="Uso de las imágenes" :options="goals" />
+            <div v-if="goal === 'size'" class="mt-3">
+                <label for="compress-target" class="form-label fw-semibold">Peso máximo por imagen (KB)</label>
+                <input id="compress-target" v-model.number="targetKb" type="number" class="form-control" min="1" />
+                <p class="small text-muted mt-1 mb-0">Buscamos la mejor calidad que no pase de ese peso. 1 MB son 1024 KB.</p>
             </div>
-        </div>
-    </div>
+            <MoreOptions label="Ajustar a mi gusto" hint="Calidad, formato y medidas">
+                <div v-if="mode === 'quality'" class="mb-3">
+                    <label for="compress-quality" class="form-label fw-semibold">Calidad: {{ quality }} %</label>
+                    <input id="compress-quality" v-model.number="quality" type="range" class="form-range" min="10" max="100" step="1" />
+                    <p class="small text-muted mb-0">Más baja, menos peso. En PNG se reduce la cantidad de colores y se conserva la transparencia.</p>
+                </div>
+                <div class="mb-3">
+                    <label for="compress-format" class="form-label fw-semibold">Formato de salida</label>
+                    <select id="compress-format" v-model="format" class="form-select">
+                        <option value="original">El mismo del original</option>
+                        <option value="image/webp">WebP (recomendado para web)</option>
+                        <option value="image/avif">AVIF (pesa menos, tarda más)</option>
+                        <option value="image/jpeg">JPG</option>
+                        <option value="image/png">PNG</option>
+                    </select>
+                </div>
+                <div class="form-check form-switch">
+                    <input id="compress-limit" v-model="limitSize" class="form-check-input" type="checkbox" />
+                    <label class="form-check-label" for="compress-limit">Limitar medidas</label>
+                </div>
+                <div v-if="limitSize" class="row g-2 mt-1">
+                    <div class="col-6">
+                        <label for="compress-width" class="form-label">Ancho máximo (px)</label>
+                        <input id="compress-width" v-model.number="maxWidth" type="number" class="form-control" min="1" />
+                    </div>
+                    <div class="col-6">
+                        <label for="compress-height" class="form-label">Alto máximo (px)</label>
+                        <input id="compress-height" v-model.number="maxHeight" type="number" class="form-control" min="1" />
+                    </div>
+                </div>
+            </MoreOptions>
+        </Panel>
+        <template #result>
+            <Panel :step="3" result title="Comprime y descarga">
+                <EmptyState v-if="!files.length" icon="file-zip" title="Aquí verás cuánto bajaron de peso" text="Sube una imagen para empezar. También podrás comparar el antes y el después." />
+                <template v-else>
+                    <button v-if="isProcessing || !results.length" type="button" class="btn btn-main btn-primary mb-3" :disabled="isProcessing" @click="run">{{ isProcessing ? `Comprimiendo... ${progress} %` : files.length === 1 ? 'Comprimir imagen' : `Comprimir ${files.length} imágenes` }}</button>
+                    <TaskStatus :busy="isProcessing" :progress="progress / 100" :error="error" />
+                    <ImageResults :results="results" savings zip-name="imagenes-comprimidas.zip" />
+                    <div v-if="compared" class="mt-4">
+                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+                            <h3 class="h6 fw-bold mb-0">Compara el antes y el después</h3>
+                            <select v-if="results.length > 1" v-model="comparedId" class="form-select form-select-sm w-auto" aria-label="Imagen que quieres comparar" data-share-skip>
+                                <option :value="null">{{ results[0].source }}</option>
+                                <option v-for="item in results.slice(1)" :key="item.id" :value="item.id">{{ item.source }}</option>
+                            </select>
+                        </div>
+                        <div class="compare checkerboard">
+                            <img :src="compared.preview" alt="Imagen comprimida" />
+                            <img :src="compared.before" alt="Imagen original" :style="{ clipPath: `inset(0 ${100 - divider}% 0 0)` }" />
+                            <span class="compare-line" :style="{ left: `${divider}%` }"></span>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mt-1">
+                            <span>Original · {{ formatBytes(compared.originalSize) }}</span><span>Comprimida · {{ formatBytes(compared.blob.size) }}</span>
+                        </div>
+                        <input v-model.number="divider" type="range" class="form-range" min="0" max="100" aria-label="Mover la línea de comparación" data-share-skip />
+                    </div>
+                </template>
+                <p v-if="!files.length && error" class="small text-danger mb-0" role="alert">{{ error }}</p>
+            </Panel>
+        </template>
+    </ToolGrid>
 </template>
 
 <style scoped>

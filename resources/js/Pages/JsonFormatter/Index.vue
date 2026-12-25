@@ -62,35 +62,33 @@ const search = computed(() => query.value.trim().toLowerCase());
 </script>
 
 <template>
-    <div class="tool-page">
-        <CodeWorkbench v-model="input" v-model:mode="mode" input-title="JSON de entrada" output-title="Resultado" placeholder="Pega tu JSON aquí..." accept=".json,.txt,application/json" file-name="json-formateado" language="json" mime="application/json" :modes="modes" :process="process" :watch-options="options" history-key="jsonFormatterHistory">
-            <template #options>
-                <div class="form-check mb-0">
-                    <input id="json-sort" v-model="options.sort" class="form-check-input" type="checkbox" />
-                    <label for="json-sort" class="form-check-label small">Ordenar claves</label>
-                </div>
-                <div v-if="mode === 'csv'" class="d-flex align-items-center gap-2">
-                    <label for="json-delimiter" class="small fw-semibold">Separador</label>
-                    <select id="json-delimiter" v-model="options.delimiter" class="form-select form-select-sm w-auto">
-                        <option value=";">Punto y coma (Excel en español)</option>
-                        <option value=",">Coma</option>
-                        <option value="&#9;">Tabulador</option>
-                    </select>
-                </div>
-            </template>
-            <template #error>
-                <button type="button" class="btn btn-sm btn-primary" @click="repair">Intentar reparar</button>
-                <span v-if="repairError" class="align-self-center">{{ repairError }}</span>
-            </template>
-            <template v-if="mode === 'tree' && tree" #output>
-                <div class="d-flex flex-wrap gap-2 mb-2">
-                    <input v-model="query" type="search" class="form-control form-control-sm w-auto flex-grow-1" placeholder="Buscar clave o valor" aria-label="Buscar en el árbol" />
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="openTo = 99">Abrir todo</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="openTo = openTo === 1 ? 0 : 1">Cerrar todo</button>
-                </div>
-                <div class="tool-output" style="max-height: 560px; min-height: 360px"><ul class="list-unstyled mb-0"><JsonNode :node="tree" :open-to="openTo" :query="search" @pick="pick" /></ul></div>
-                <p class="small text-muted mt-2 mb-0" role="status">{{ pickedPath || 'Toca una clave para copiar su ruta.' }}</p>
-            </template>
-        </CodeWorkbench>
-    </div>
+    <CodeWorkbench v-model="input" kind="JSON" v-model:mode="mode" input-title="JSON de entrada" output-title="Resultado" placeholder="Pega tu JSON aquí..." accept=".json,.txt,application/json" file-name="json-formateado" language="json" mime="application/json" :modes="modes" :process="process" :watch-options="options" history-key="jsonFormatterHistory">
+        <template #options>
+            <div class="form-check mb-0">
+                <input id="json-sort" v-model="options.sort" class="form-check-input" type="checkbox" />
+                <label for="json-sort" class="form-check-label small">Ordenar claves</label>
+            </div>
+            <div v-if="mode === 'csv'" class="d-flex align-items-center gap-2">
+                <label for="json-delimiter" class="small fw-semibold">Separador</label>
+                <select id="json-delimiter" v-model="options.delimiter" class="form-select form-select-sm w-auto">
+                    <option value=";">Punto y coma (Excel en español)</option>
+                    <option value=",">Coma</option>
+                    <option value="&#9;">Tabulador</option>
+                </select>
+            </div>
+        </template>
+        <template #error>
+            <button type="button" class="btn btn-sm btn-primary" @click="repair">Intentar reparar</button>
+            <span v-if="repairError" class="align-self-center">{{ repairError }}</span>
+        </template>
+        <template v-if="mode === 'tree' && tree" #output>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                <input v-model="query" type="search" class="form-control form-control-sm w-auto flex-grow-1" placeholder="Buscar clave o valor" aria-label="Buscar en el árbol" />
+                <button type="button" class="btn btn-sm btn-outline-secondary" @click="openTo = 99">Abrir todo</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @click="openTo = openTo === 1 ? 0 : 1">Cerrar todo</button>
+            </div>
+            <div class="tool-output" style="max-height: 560px; min-height: 360px"><ul class="list-unstyled mb-0"><JsonNode :node="tree" :open-to="openTo" :query="search" @pick="pick" /></ul></div>
+            <p class="small text-muted mt-2 mb-0" role="status">{{ pickedPath || 'Toca una clave para copiar su ruta.' }}</p>
+        </template>
+    </CodeWorkbench>
 </template>

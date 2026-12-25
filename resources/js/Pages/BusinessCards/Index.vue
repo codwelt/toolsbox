@@ -6,6 +6,7 @@ import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import SharedState from '@/Components/SharedState.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
+import MoreOptions from '@/Components/MoreOptions.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { createZip, downloadBlob, downloadText } from '@/lib/files';
 import { cardBack, cardDesigns, cardFront, cardSizes, gridPositions, paperSizes, plainQr, svgPdf, svgToPng } from '@/lib/print';
@@ -72,13 +73,15 @@ const image = () => run(async () => {
     downloadBlob(await createZip(items), 'tarjeta-de-presentacion.zip');
 });
 const saveContact = () => downloadText(contact.value.replace(/\n/g, '\r\n'), 'contacto.vcf', 'text/vcard');
+
+const used = ref(false);
 </script>
 
 <template>
-    <ToolGrid wide>
+    <ToolGrid wide sample :steps="[['Tus datos', !!state.name.trim()], ['Elige el diseño', true], ['Descarga e imprime', used]]" :ready="used">
         <SharedState :state="state" />
         <div data-share-skip>
-            <Panel title="Datos de la tarjeta">
+            <Panel :step="1" title="Tus datos" hint="Mira cómo cambia la tarjeta mientras escribes.">
                 <div class="row g-3">
                     <Field v-slot="{ id }" label="Nombre" class="col-sm-6"><input :id="id" v-model="state.name" type="text" class="form-control" maxlength="60" /></Field>
                     <Field v-slot="{ id }" label="Cargo o profesión" class="col-sm-6"><input :id="id" v-model="state.role" type="text" class="form-control" maxlength="60" /></Field>
@@ -90,25 +93,30 @@ const saveContact = () => downloadText(contact.value.replace(/\n/g, '\r\n'), 'co
                     <LogoField v-model="logo" class="col-12" />
                 </div>
             </Panel>
-            <Panel title="Diseño">
+            <Panel :step="2" title="Elige el diseño">
                 <Segmented v-model="state.design" label="Diseño" wrap :options="cardDesigns" />
                 <div class="row g-3 mt-0">
                     <Field v-slot="{ id }" label="Color" class="col-sm-6"><input :id="id" v-model="state.accent" type="color" class="form-control form-control-color w-100" /></Field>
-                    <Field v-slot="{ id }" label="Medida" class="col-sm-6"><select :id="id" v-model="state.size" class="form-select"><option v-for="(size, key) in cardSizes" :key="key" :value="key">{{ size.label }}</option></select></Field>
-                    <Field v-slot="{ id }" label="Reverso" class="col-sm-6"><select :id="id" v-model="state.back" class="form-select"><option value="contact">QR para guardar el contacto</option><option value="web">QR hacia el sitio web</option><option value="plain">Solo la marca</option><option value="none">Sin reverso</option></select></Field>
-                    <Field v-if="state.back !== 'none'" v-slot="{ id }" label="Texto del reverso" class="col-sm-6"><input :id="id" v-model="state.caption" type="text" class="form-control" maxlength="80" /></Field>
                 </div>
+                <MoreOptions label="Medida y reverso" hint="Tarjeta latina, con QR para guardar tu contacto">
+                    <div class="row g-3">
+                        <Field v-slot="{ id }" label="Medida" class="col-sm-6"><select :id="id" v-model="state.size" class="form-select"><option v-for="(size, key) in cardSizes" :key="key" :value="key">{{ size.label }}</option></select></Field>
+                        <Field v-slot="{ id }" label="Reverso" class="col-sm-6"><select :id="id" v-model="state.back" class="form-select"><option value="contact">QR para guardar el contacto</option><option value="web">QR hacia el sitio web</option><option value="plain">Solo la marca</option><option value="none">Sin reverso</option></select></Field>
+                        <Field v-if="state.back !== 'none'" v-slot="{ id }" label="Texto del reverso" class="col-sm-6"><input :id="id" v-model="state.caption" type="text" class="form-control" maxlength="80" /></Field>
+                    </div>
+                </MoreOptions>
             </Panel>
         </div>
         <template #result>
-            <Panel title="Tu tarjeta">
+            <Panel :step="3" result title="Descarga tu tarjeta">
                 <div class="card-face" role="img" aria-label="Frente de la tarjeta" v-html="front"></div>
                 <div v-if="back" class="card-face mt-3" role="img" aria-label="Reverso de la tarjeta" v-html="back"></div>
-                <div class="row g-2 mt-3 align-items-end">
+                <button type="button" class="btn btn-primary btn-main mt-3" :disabled="busy" @click="sheet().then(() => (used = true))">PDF con {{ perSheet }} tarjetas para imprimir</button>
+                <div class="row g-2 mt-1 align-items-end">
                     <Field v-slot="{ id }" label="Imprimir en casa" class="col-6"><select :id="id" v-model="state.paper" class="form-select" data-share-skip><option value="letter">Hoja carta</option><option value="a4">Hoja A4</option></select></Field>
-                    <div class="col-6"><button type="button" class="btn btn-primary w-100" :disabled="busy" @click="sheet">PDF con {{ perSheet }}</button></div>
+                    <div class="col-6"><button type="button" class="btn btn-outline-primary w-100" :disabled="busy" @click="press().then(() => (used = true))">PDF para imprenta</button></div>
                 </div>
-                <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-sm btn-outline-primary" :disabled="busy" @click="press">PDF para imprenta</button><button type="button" class="btn btn-sm btn-outline-primary" :disabled="busy" @click="image">Imagen PNG</button><button type="button" class="btn btn-sm btn-outline-primary" :disabled="!contact" @click="saveContact">Contacto (.vcf)</button></div>
+                <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-sm btn-outline-primary" :disabled="busy" @click="image().then(() => (used = true))">Imagen PNG</button><button type="button" class="btn btn-sm btn-outline-primary" :disabled="!contact" @click="saveContact">Contacto (.vcf)</button></div>
                 <p class="small text-muted mt-3 mb-0">El PDF para imprenta agrega 3 mm de sangrado por lado. Al imprimir en casa, usa el tamaño real (100 %) y dos caras.</p>
                 <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
             </Panel>

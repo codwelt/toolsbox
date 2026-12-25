@@ -157,6 +157,7 @@ class ToolCatalog
                 ->all(),
             'guides' => self::toolGuides($tool['path']),
             'cta' => $tool['cta'],
+            'preset' => $tool['preset'] ?? null,
         ];
     }
 

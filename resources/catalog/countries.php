@@ -29,7 +29,7 @@ return [
             ['question' => '¿Los cálculos ya usan los valores de 2027?', 'answer' => 'Sí. Puedes elegir 2026 o 2027 donde el año cambia el resultado. Usamos el salario mínimo decretado para 2027 y la Ley 2646 de 2026. Cuando un dato todavía no es definitivo, como la UVT, la herramienta lo dice junto al resultado para que lo confirmes.'],
             ['question' => '¿Puedo usar estas herramientas desde otro país?', 'answer' => 'Puedes abrirlas desde cualquier lugar, pero los resultados siguen las leyes de Colombia. Si tu empresa o tu contrato son de Ecuador, entra a la página de ese país. Las herramientas de documentos, imágenes, PDF y códigos QR no dependen del país y sirven en todos.'],
         ],
-        'general' => ['quote_generator', 'payment_request', 'vat_calculator', 'qr_generator', 'whatsapp_link_generator', 'pdf_merge'],
+        'general' => ['quote_generator', 'payment_request', 'vat_calculator', 'qr_generator', 'whatsapp_link_generator', 'pdf_for_forms', 'pdf_merge'],
         'updated_at' => '2026-12-25',
     ],
     'ec' => [
@@ -54,7 +54,7 @@ return [
             ['question' => '¿Los décimos van a pagar aporte al IESS?', 'answer' => 'La Asamblea aprobó el 23 de diciembre de 2026 una ley que lo ordena para los décimos ganados desde enero de 2027. Falta la sanción del Presidente. Mientras tanto, las calculadoras muestran los décimos completos y tienen una casilla para ver el descuento si la ley entra en vigor.'],
             ['question' => '¿Sirven para empleados del sector público?', 'answer' => 'No del todo. Los cálculos de trabajo siguen el Código del Trabajo, que aplica al sector privado. Los servidores públicos tienen otra ley, con reglas distintas para horas extras, vacaciones y salida. El impuesto a la renta, el validador de RUC y cédula y los feriados sí sirven para todos.'],
         ],
-        'general' => ['quote_generator', 'receipt_generator', 'purchase_order', 'vat_calculator', 'whatsapp_link_generator', 'qr_generator', 'digital_catalog', 'pdf_merge'],
+        'general' => ['quote_generator', 'receipt_generator', 'purchase_order', 'vat_calculator', 'whatsapp_link_generator', 'qr_generator', 'digital_catalog', 'pdf_for_forms', 'pdf_merge'],
         'updated_at' => '2026-12-25',
     ],
 ];

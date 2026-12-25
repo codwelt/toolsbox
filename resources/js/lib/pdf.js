@@ -232,6 +232,79 @@ export async function compressPdf(pdf, level, onProgress) {
     return blob.size < pdf.bytes.length ? blob : null;
 }
 
+// -------------------- Peso exacto --------------------
+const STEPS = 12;
+const between = (from, to, step) => from * (to / from) ** (step / (STEPS - 1));
+// De casi igual al original hasta el mínimo que todavía se lee.
+const imageSteps = Array.from({ length: STEPS }, (_, step) => ({ side: Math.round(between(2800, 900, step)), quality: between(0.86, 0.48, step) }));
+const flatSteps = Array.from({ length: STEPS }, (_, step) => ({ dpi: Math.round(between(200, 82, step)), quality: between(0.75, 0.42, step) }));
+/** Desde este paso conviene revisar que el documento se lea bien. */
+const LOW_STEP = 8;
+
+/** Calcula cuánto pesaría el documento convertido en imágenes, midiendo unas pocas páginas repartidas. */
+async function estimateFlat(pdf, settings) {
+    const count = Math.min(4, pdf.pages);
+    let total = 0;
+    for (let index = 0; index < count; index++) {
+        const { canvas } = await renderPage(pdf, 1 + Math.floor((index * pdf.pages) / count), { scale: settings.dpi / 72 });
+        total += (await exportCanvas(canvas, 'image/jpeg', settings.quality)).blob.size + 300;
+    }
+    return (total / count) * pdf.pages;
+}
+
+/**
+ * Baja el PDF hasta maxBytes con la mejor calidad que quepa.
+ * Primero reduce solo las fotos; si no alcanza y allowFlat lo permite, convierte cada página en una imagen.
+ * Devuelve { blob, fits, flat, low }. blob es null si el original no se pudo reducir. fits indica si el resultado cumple.
+ */
+export async function compressToSize(pdf, maxBytes, { allowFlat = true } = {}, onProgress) {
+    const original = pdf.bytes.length;
+    if (original <= maxBytes) return { blob: null, fits: true, flat: false, low: false };
+    let smallest = { blob: null, fits: false, flat: false, low: false };
+    const keep = (blob, flat, step) => {
+        const result = { blob, fits: blob.size <= maxBytes, flat, low: step >= LOW_STEP };
+        if (blob.size < (smallest.blob?.size ?? original)) smallest = result;
+        return result;
+    };
+
+    // Guardar de nuevo a veces basta y no toca la calidad.
+    const saved = keep(await toBlob(await editable(pdf)), false, 0);
+    if (saved.fits) return saved;
+
+    // Cuatro intentos encuentran el mejor de los doce pasos. Si el más fuerte no alcanza, no se prueban los demás.
+    const attempts = 5;
+    let done = 0;
+    const attempt = async (step) => {
+        const result = keep(await shrinkImages(pdf, imageSteps[step], (value) => onProgress?.(((done + value) / attempts) * (allowFlat ? 0.6 : 1))), false, step);
+        done++;
+        return result;
+    };
+    let best = await attempt(STEPS - 1);
+    if (best.fits) {
+        for (let low = 0, high = STEPS - 2; low <= high; ) {
+            const middle = (low + high) >> 1;
+            const result = await attempt(middle);
+            if (result.fits) [best, high] = [result, middle - 1];
+            else low = middle + 1;
+        }
+        return best;
+    }
+    if (!allowFlat) return smallest;
+
+    let step = 0;
+    for (let low = 0, high = STEPS - 1; low <= high; ) {
+        const middle = (low + high) >> 1;
+        if ((await estimateFlat(pdf, flatSteps[middle])) <= maxBytes) high = middle - 1;
+        else low = middle + 1;
+        step = Math.min(low, STEPS - 1);
+    }
+    for (; step < STEPS; step++) {
+        const result = keep(await flattenPages(pdf, flatSteps[step], (value) => onProgress?.(0.6 + value * 0.4)), true, step);
+        if (result.fits) return result;
+    }
+    return smallest;
+}
+
 // -------------------- Firmar --------------------
 /** items: [{ page, x, y, width, height, image }] con medidas de 0 a 1 sobre la página tal como se ve. */
 export async function stampPdf(pdf, items) {

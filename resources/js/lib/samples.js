@@ -184,6 +184,33 @@ export async function samplePdf(name = 'documento-de-ejemplo.pdf', count = 3) {
     return new File([await pdf.save()], name, { type: 'application/pdf' });
 }
 
+/** Certificado inventado con el aspecto y el peso de un escaneo del celular: para mostrar cuánto se puede reducir. */
+export async function sampleScan(name = 'certificado-escaneado.pdf') {
+    const { PDFDocument } = await import('@cantoo/pdf-lib');
+    const { canvas, context } = createCanvas(1700, 2200);
+    context.fillStyle = '#f3f0e8';
+    context.fillRect(0, 0, 1700, 2200);
+    context.fillStyle = '#0b4f5c';
+    context.font = 'bold 60px sans-serif';
+    context.fillText('Certificado de ejemplo', 170, 260);
+    context.fillStyle = '#2b2b30';
+    context.font = '34px sans-serif';
+    const lines = ['Este documento es inventado y sirve para probar la herramienta.', 'Imita una hoja escaneada con el teléfono: parece simple, pero pesa', 'mucho, porque guarda cada mancha y cada sombra del papel.', '', 'Al comprimirla, el texto debe seguir viéndose claro. Si se lee bien', 'aquí, también se leerá en el formulario donde la vas a subir.'];
+    lines.forEach((line, row) => context.fillText(line, 170, 420 + row * 62));
+    context.fillText('Firma: ______________________________', 170, 1900);
+    // El grano del papel es lo que hace pesado un escaneo.
+    const paper = context.getImageData(0, 0, 1700, 2200);
+    for (let index = 0; index < paper.data.length; index += 4) {
+        const grain = (Math.random() - 0.5) * 22;
+        for (let channel = 0; channel < 3; channel++) paper.data[index + channel] += grain;
+    }
+    context.putImageData(paper, 0, 0);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    const pdf = await PDFDocument.create();
+    pdf.addPage([612, 792]).drawImage(await pdf.embedJpg(await blob.arrayBuffer()), { x: 0, y: 0, width: 612, height: 792 });
+    return new File([await pdf.save()], name, { type: 'application/pdf' });
+}
+
 /** Negocio inventado para los ejemplos. No reemplaza los datos que la persona ya guardó. */
 export function fillSampleBusiness(profile) {
     if (profile.name) return;

@@ -17,7 +17,7 @@ $catalog = require __DIR__.'/../resources/catalog/business.php';
 return [
     'home' => [
         'canonical' => 'https://toolsbox.codwelt.com/',
-        'title' => 'Herramientas gratis en línea: QR, códigos de barras, convertidores | ToolsBox',
+        'title' => 'Herramientas gratis en línea: PDF, QR e imágenes | ToolsBox',
         'description' => 'Une y firma PDF, haz cotizaciones, calcula precios, crea códigos QR y edita imágenes. Herramientas gratis y sin registro.',
         'h1' => 'Herramientas gratis en línea',
         'updated_at' => '2026-12-25',

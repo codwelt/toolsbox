@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
+import AdSlot from '@/Components/AdSlot.vue';
 import ToolIcon from '@/Components/ToolIcon.vue';
 import { normalizeText } from '@/lib/text';
 import mascotUrl from '../../../images/mascot.webp';
@@ -92,6 +93,8 @@ const visibleCategories = computed(() => {
                 </section>
             </div>
         </section>
+
+        <AdSlot name="content" />
 
         <section class="home-about">
             <div class="container home-about-grid">

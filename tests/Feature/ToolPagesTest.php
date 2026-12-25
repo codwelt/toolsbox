@@ -112,6 +112,27 @@ class ToolPagesTest extends TestCase
         $this->assertStringNotContainsString('/ver-menu', $this->get('/sitemap.xml')->getContent());
     }
 
+    public function test_ads_need_a_valid_account_and_only_appear_with_content(): void
+    {
+        config(['adsense.client' => '', 'adsense.slots' => ['tool' => '123', 'content' => '456']]);
+        $this->get('/unir-pdf')->assertOk()->assertDontSee('google-adsense-account')->assertInertia(fn ($page) => $page->where('ads', null));
+        $this->get('/publicidad-y-cookies')->assertNotFound();
+
+        config(['adsense.client' => 'ca-pub-1234567890123456']);
+        foreach (['/', '/unir-pdf'] as $path) {
+            $this->get($path)->assertOk()
+                ->assertSee('<meta name="google-adsense-account" content="ca-pub-1234567890123456">', false)
+                ->assertInertia(fn ($page) => $page->where('ads.slots.content', '456')->where('ads.test', true));
+        }
+        $this->get('/ver-menu')->assertOk()->assertInertia(fn ($page) => $page->where('ads', null));
+        $this->get('/no-existe')->assertNotFound()->assertInertia(fn ($page) => $page->where('ads', null));
+        $this->get('/publicidad-y-cookies')->assertOk()->assertSee('content="noindex"', false);
+        $this->assertStringNotContainsString('/publicidad-y-cookies', $this->get('/sitemap.xml')->getContent());
+
+        config(['adsense.enabled' => false]);
+        $this->get('/unir-pdf')->assertDontSee('google-adsense-account');
+    }
+
     public function test_unknown_url_is_a_real_404(): void
     {
         $this->get('/herramienta-que-no-existe')

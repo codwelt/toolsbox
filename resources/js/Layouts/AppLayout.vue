@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 
+import AdSlot from '@/Components/AdSlot.vue';
 import ToolContent from '@/Components/ToolContent.vue';
 import ToolHero from '@/Components/ToolHero.vue';
 import ToolIcon from '@/Components/ToolIcon.vue';
@@ -470,7 +471,11 @@ const submitFeedback = async () => {
                 @share="shareCurrentReport"
             />
             <slot />
-            <ToolContent v-if="page.props.toolContent" :content="page.props.toolContent" />
+            <template v-if="page.props.toolContent">
+                <AdSlot :key="`tool${currentPath}`" name="tool" />
+                <ToolContent :content="page.props.toolContent" />
+                <AdSlot :key="`content${currentPath}`" name="content" />
+            </template>
         </main>
 
         <footer class="site-footer">
@@ -487,6 +492,7 @@ const submitFeedback = async () => {
                     <li><a href="https://codwelt.com/empresa-de-paginas-web-tiendas-virtuales-aplicaciones/">Quiénes somos</a></li>
                     <li><a href="https://codwelt.com/categorias/tutoriales/">Blog</a></li>
                     <li><a href="https://codwelt.com/politica-privacidad/">Política de privacidad</a></li>
+                    <li v-if="page.props.hasAdsPolicy"><Link href="/publicidad-y-cookies">Publicidad y cookies</Link></li>
                 </ul>
             </div>
             <div class="container site-footer-legal">© {{ new Date().getFullYear() }} Codwelt S.A.S.</div>

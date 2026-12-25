@@ -6,7 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 
 // Tras un despliegue, las cachés anteriores al código nuevo romperían el sitio: se descartan solas.
 $sources = array_map('filemtime', array_filter([
-    __DIR__.'/../config/tools.php',
+    ...glob(__DIR__.'/../config/*.php'),
     __DIR__.'/../resources/catalog/business.php',
     __DIR__.'/../routes/web.php',
     __FILE__,

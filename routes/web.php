@@ -36,6 +36,7 @@ use App\Http\Controllers\Web\QrGeneratorController;
 use App\Http\Controllers\Web\BarcodeGeneratorController;
 use App\Http\Controllers\Web\OrthographyCheckerController;
 use App\Http\Controllers\Web\TextAnalyzerController;
+use App\Http\Controllers\Web\AdsPolicyController;
 use App\Http\Controllers\Web\AiWebsiteDetectorController;
 use App\Http\Controllers\Web\SeoOptimizerCheckerController;
 use App\Http\Controllers\Web\PageNotFoundController;
@@ -99,6 +100,7 @@ foreach (App\Support\ToolCatalog::all() as $tool) {
         Route::get($tool['path'], ToolPageController::class)->name($tool['route']);
     }
 }
+Route::get('/publicidad-y-cookies', AdsPolicyController::class)->name('ads.policy');
 Route::get('/ver-menu', MenuViewerController::class)->name('menu.viewer');
 
 Route::fallback([PageNotFoundController::class, '__invoke']);

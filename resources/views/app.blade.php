@@ -13,6 +13,9 @@
     @else
         <meta name="robots" content="noindex">
     @endif
+    @if ($adsClient = \App\Support\Ads::client())
+        <meta name="google-adsense-account" content="{{ $adsClient }}">
+    @endif
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ToolsBox de Codwelt">
     <meta property="og:locale" content="es_CO">

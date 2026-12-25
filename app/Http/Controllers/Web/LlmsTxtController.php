@@ -24,6 +24,13 @@ class LlmsTxtController extends Controller
             array_push($lines, '### '.$item['question'], '', $item['answer'], '');
         }
 
+        array_push($lines, '## Guías de Codwelt', '');
+        foreach (ToolCatalog::homeGuides() as $group) {
+            foreach ($group['guides'] as $guide) {
+                $lines[] = "- [{$guide['title']}]({$guide['url']})";
+            }
+        }
+
         return response(implode("\n", $lines), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

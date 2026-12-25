@@ -16,6 +16,7 @@ const props = defineProps({
     about: { type: String, required: true },
     faq: { type: Array, required: true },
     popular: { type: Array, required: true },
+    guides: { type: Array, required: true },
 });
 
 const page = usePage();
@@ -95,6 +96,27 @@ const visibleCategories = computed(() => {
         </section>
 
         <AdSlot name="content" />
+
+        <section class="home-guides">
+            <div class="container">
+                <h2>Guías para hacer crecer tu negocio</h2>
+                <div class="home-guides-grid">
+                    <div v-for="group in guides" :key="group.title">
+                        <h3><ToolIcon :name="group.icon" class="home-tool-icon" />{{ group.title }}</h3>
+                        <ul>
+                            <li v-for="guide in group.guides" :key="guide.url">
+                                <a :href="guide.url">{{ guide.title }}</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="home-guides-more">
+                    <a href="https://codwelt.com/categorias/tutoriales/" class="btn btn-outline-primary">Ver todos los tutoriales</a>
+                    <a href="https://codwelt.com/portafolio/" class="btn btn-outline-primary">Ver proyectos de Codwelt</a>
+                    <a href="https://codwelt.com/cotiza-tu-pagina-web-y-tienda-virtual/" class="btn btn-primary">Cotizar mi proyecto</a>
+                </div>
+            </div>
+        </section>
 
         <section class="home-about">
             <div class="container home-about-grid">
@@ -270,6 +292,60 @@ h2 {
     flex-wrap: wrap;
     gap: 1rem;
     align-items: center;
+}
+
+.home-guides {
+    background: var(--tb-ground);
+    padding: clamp(2rem, 4vw, 3.5rem) 0;
+}
+
+.home-guides-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 2rem;
+}
+
+.home-guides h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.home-guides .home-tool-icon {
+    align-self: auto;
+    font-size: 1.1rem;
+}
+
+.home-guides ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.home-guides li a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.4rem 0;
+    line-height: 1.35;
+    text-underline-offset: 0.25em;
+}
+
+.home-guides-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+}
+
+.home-guides-more .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
 }
 
 .home-about {

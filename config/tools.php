@@ -15,6 +15,7 @@
 $catalog = require __DIR__.'/../resources/catalog/business.php';
 
 return [
+    'guides' => require __DIR__.'/../resources/catalog/guides.php',
     'home' => [
         'canonical' => 'https://toolsbox.codwelt.com/',
         'title' => 'Herramientas gratis en línea: PDF, QR e imágenes | ToolsBox',

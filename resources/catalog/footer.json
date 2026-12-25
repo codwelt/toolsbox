@@ -1,0 +1,35 @@
+[
+    {
+        "title": "Guías y tutoriales",
+        "links": [
+            { "label": "Tutoriales", "url": "https://codwelt.com/categorias/tutoriales/" },
+            { "label": "Tutoriales de WordPress", "url": "https://codwelt.com/categorias/tutoriales/wordpress/" },
+            { "label": "Tutoriales de WooCommerce", "url": "https://codwelt.com/categorias/tutoriales/wordpress/woocommerce/" },
+            { "label": "Blog", "url": "https://codwelt.com/categorias/blog/" },
+            { "label": "Cuánto cuesta una página web", "url": "https://codwelt.com/cuanto-cuesta-una-pagina-web-colombia/" },
+            { "label": "Cómo crear una tienda virtual", "url": "https://codwelt.com/como-crear-una-tienda-virtual-en-colombia/" }
+        ]
+    },
+    {
+        "title": "Servicios",
+        "links": [
+            { "label": "Páginas web", "url": "https://codwelt.com/diseno-de-paginas-web-desarrollo-de-sitios-web/" },
+            { "label": "Tiendas virtuales", "url": "https://codwelt.com/diseno-de-tiendas-virtuales-e-commerce/" },
+            { "label": "Páginas para inmobiliarias", "url": "https://codwelt.com/diseno-de-paginas-web-para-inmobiliarias-avanzadas/" },
+            { "label": "Aplicaciones y software", "url": "https://codwelt.com/creacion-de-aplicaciones-web-software-web/" },
+            { "label": "Landing pages", "url": "https://codwelt.com/diseno-de-landing-pages-profesionales/" },
+            { "label": "Logos y diseño gráfico", "url": "https://codwelt.com/diseno-de-logos-marcas-redes-sociales-y-mas/" }
+        ]
+    },
+    {
+        "title": "Codwelt",
+        "links": [
+            { "label": "Cotiza tu proyecto", "url": "https://codwelt.com/cotiza-tu-pagina-web-y-tienda-virtual/" },
+            { "label": "Portafolio", "url": "https://codwelt.com/portafolio/" },
+            { "label": "Quiénes somos", "url": "https://codwelt.com/empresa-de-paginas-web-tiendas-virtuales-aplicaciones/" },
+            { "label": "Preguntas frecuentes", "url": "https://codwelt.com/preguntas-frecuentes-desarrollo-web/" },
+            { "label": "Refiérenos y gana", "url": "https://codwelt.com/refierenos-y-gana-con-nosotros/" },
+            { "label": "Contacto", "url": "https://codwelt.com/empresa-paginas-web-confiable-contactanos/" }
+        ]
+    }
+]

@@ -133,6 +133,41 @@ class ToolPagesTest extends TestCase
         $this->get('/unir-pdf')->assertDontSee('google-adsense-account');
     }
 
+    public function test_social_networks_are_linked_in_header_and_footer(): void
+    {
+        $networks = json_decode(file_get_contents(resource_path('catalog/social.json')), true);
+        $this->assertCount(6, $networks);
+
+        foreach (['/', '/unir-pdf'] as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $xpath = $this->xpath($html);
+            foreach ($networks as $network) {
+                $this->assertSame(2, $xpath->query("//a[@href='{$network['url']}']")->length, $network['name']);
+                $this->assertStringContainsString($network['url'], str_replace('\\/', '/', $xpath->evaluate('string(//script[@type="application/ld+json"][1])')));
+            }
+        }
+    }
+
+    public function test_guides_are_linked_from_home_and_every_tool(): void
+    {
+        $known = config('tools.guides.guides');
+        $used = array_merge(...array_values(config('tools.guides.topics')), ...array_values(config('tools.guides.tools')), ...array_column(config('tools.guides.home'), 'guides'));
+        $this->assertSame([], array_values(array_diff($used, array_keys($known))), 'Guías que no existen');
+        $this->assertSame([], array_values(array_diff(array_keys($known), $used)), 'Guías sin usar');
+        $this->assertSame([], array_values(array_diff(array_keys(config('tools.guides.tools')), array_keys(ToolCatalog::all()))), 'Herramientas que no existen');
+
+        foreach (ToolCatalog::all() as $tool) {
+            $urls = array_column(ToolCatalog::content($tool['path'])['guides'], 'url');
+            $this->assertCount(3, array_unique($urls), $tool['path']);
+        }
+
+        foreach (['/', '/calculadora-peso-volumetrico'] as $path) {
+            $xpath = $this->xpath($this->get($path)->assertOk()->getContent());
+            $this->assertGreaterThan(0, $xpath->query("//main//a[contains(@href,'como-crear-una-tienda-virtual-en-colombia')]")->length, $path);
+            $this->assertGreaterThan(0, $xpath->query("//footer//a[contains(@href,'/portafolio/')]")->length, $path);
+        }
+    }
+
     public function test_unknown_url_is_a_real_404(): void
     {
         $this->get('/herramienta-que-no-existe')

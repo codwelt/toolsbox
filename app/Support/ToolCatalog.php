@@ -13,6 +13,15 @@ class ToolCatalog
         'url' => 'https://codwelt.com',
     ];
 
+    /** Codwelt con sus redes oficiales: la lista es la misma del encabezado y del pie. */
+    private static function organization(): array
+    {
+        static $networks = null;
+        $networks ??= json_decode(file_get_contents(resource_path('catalog/social.json')), true, flags: JSON_THROW_ON_ERROR);
+
+        return self::ORGANIZATION + ['sameAs' => array_column($networks, 'url')];
+    }
+
     /** Dónde ocurre el trabajo de cada herramienta: se muestra en la página y en llms.txt. */
     public const PROCESSING = [
         'browser' => 'Se procesa en tu navegador',
@@ -64,8 +73,37 @@ class ToolCatalog
             'related' => collect($tool['related'])
                 ->map(fn (string $key) => ['name' => $all[$key]['name'], 'path' => $all[$key]['path'], 'icon' => $all[$key]['icon']])
                 ->all(),
+            'guides' => self::toolGuides($tool['path']),
             'cta' => $tool['cta'],
         ];
+    }
+
+    /** Guías de la portada, por tema. */
+    public static function homeGuides(): array
+    {
+        return array_map(fn (array $group) => [...$group, 'guides' => self::guides($group['guides'])], config('tools.guides.home'));
+    }
+
+    private static function toolGuides(string $path): array
+    {
+        foreach (config('tools.categories') as $topic => $category) {
+            foreach ($category['items'] as $key => $tool) {
+                if ($tool['path'] === $path) {
+                    return self::guides(config("tools.guides.tools.$key") ?? config("tools.guides.topics.$topic"));
+                }
+            }
+        }
+
+        return [];
+    }
+
+    private static function guides(array $keys): array
+    {
+        return array_map(function (string $key) {
+            [$slug, $title] = config("tools.guides.guides.$key");
+
+            return ['title' => $title, 'url' => "https://codwelt.com/$slug/"];
+        }, $keys);
     }
 
     /** Título, descripción, canonical, imagen y datos estructurados de la página. */
@@ -113,7 +151,7 @@ class ToolCatalog
                 'name' => 'ToolsBox de Codwelt',
                 'url' => $home['canonical'],
                 'inLanguage' => 'es',
-                'publisher' => self::ORGANIZATION,
+                'publisher' => self::organization(),
             ],
             [
                 '@context' => 'https://schema.org',
@@ -158,7 +196,7 @@ class ToolCatalog
                 'isAccessibleForFree' => true,
                 'dateModified' => $tool['updated_at'],
                 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'COP'],
-                'publisher' => self::ORGANIZATION,
+                'publisher' => self::organization(),
             ],
             self::faqJsonLd($tool['faq']),
             [

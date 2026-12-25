@@ -1,0 +1,8 @@
+[
+    { "icon": "instagram", "name": "Instagram", "url": "https://www.instagram.com/codwelt/" },
+    { "icon": "facebook", "name": "Facebook", "url": "https://www.facebook.com/codwelt" },
+    { "icon": "tiktok", "name": "TikTok", "url": "https://www.tiktok.com/@codwelt" },
+    { "icon": "youtube", "name": "YouTube", "url": "https://www.youtube.com/@codwelt" },
+    { "icon": "linkedin", "name": "LinkedIn", "url": "https://www.linkedin.com/company/codwelt/" },
+    { "icon": "twitter-x", "name": "X", "url": "https://x.com/codwelt" }
+]

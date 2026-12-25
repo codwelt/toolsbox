@@ -4,10 +4,12 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 
 import AdSlot from '@/Components/AdSlot.vue';
+import SocialLinks from '@/Components/SocialLinks.vue';
 import ToolContent from '@/Components/ToolContent.vue';
 import ToolHero from '@/Components/ToolHero.vue';
 import ToolIcon from '@/Components/ToolIcon.vue';
 import { normalizeText } from '@/lib/text';
+import footerColumns from '../../catalog/footer.json';
 import logoUrl from '../../images/logo.webp';
 
 const page = usePage();
@@ -406,6 +408,13 @@ const submitFeedback = async () => {
     <div class="min-vh-100 d-flex flex-column">
         <a href="#contenido" class="visually-hidden-focusable skip-link">Saltar al contenido</a>
 
+        <section class="site-social" aria-label="Redes sociales de Codwelt">
+            <div class="container site-social-bar">
+                <p>Síguenos</p>
+                <SocialLinks />
+            </div>
+        </section>
+
         <div class="site-header" @keydown.esc="closeMenu(true)">
             <div class="container site-header-bar">
                 <Link href="/" class="site-brand">
@@ -493,13 +502,27 @@ const submitFeedback = async () => {
                         Enviar sugerencia o pedir ayuda
                     </button>
                 </div>
-                <ul>
-                    <li><Link href="/">Todas las herramientas</Link></li>
-                    <li><a href="https://codwelt.com/empresa-de-paginas-web-tiendas-virtuales-aplicaciones/">Quiénes somos</a></li>
-                    <li><a href="https://codwelt.com/categorias/tutoriales/">Blog</a></li>
-                    <li><a href="https://codwelt.com/politica-privacidad/">Política de privacidad</a></li>
-                    <li v-if="page.props.hasAdsPolicy"><Link href="/publicidad-y-cookies">Publicidad y cookies</Link></li>
-                </ul>
+                <div class="site-footer-community">
+                    <p class="site-footer-title">Únete a la comunidad de Codwelt</p>
+                    <p>Síguenos en nuestras redes y cuéntanos qué herramienta te hace falta.</p>
+                    <SocialLinks labels />
+                </div>
+            </div>
+            <div class="container site-footer-columns">
+                <div v-for="column in footerColumns" :key="column.title">
+                    <p class="site-footer-title">{{ column.title }}</p>
+                    <ul class="site-footer-links">
+                        <li v-for="link in column.links" :key="link.url"><a :href="link.url">{{ link.label }}</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="site-footer-title">ToolsBox</p>
+                    <ul class="site-footer-links">
+                        <li><Link href="/">Todas las herramientas</Link></li>
+                        <li><a href="https://codwelt.com/politica-privacidad/">Política de privacidad</a></li>
+                        <li v-if="page.props.hasAdsPolicy"><Link href="/publicidad-y-cookies">Publicidad y cookies</Link></li>
+                    </ul>
+                </div>
             </div>
             <div class="container site-footer-legal">© {{ new Date().getFullYear() }} Codwelt S.A.S.</div>
         </footer>
@@ -585,6 +608,25 @@ const submitFeedback = async () => {
     z-index: 1100;
     padding: 0.75rem 1rem;
     background: #fff;
+}
+
+.site-social {
+    background: var(--tb-deep);
+    color: #fff;
+}
+
+.site-social-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-height: 40px;
+}
+
+.site-social-bar p {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
 .site-header {
@@ -687,7 +729,7 @@ const submitFeedback = async () => {
     left: 0;
     right: 0;
     top: 100%;
-    max-height: calc(100vh - 68px);
+    max-height: calc(100vh - 108px);
     overflow: auto;
     background: #fff;
     border-bottom: 1px solid var(--tb-line);
@@ -711,7 +753,7 @@ const submitFeedback = async () => {
 }
 
 .site-menu ul,
-.site-footer ul {
+.site-footer-links {
     list-style: none;
     padding: 0;
     margin: 0;
@@ -742,6 +784,16 @@ const submitFeedback = async () => {
     padding: 2.5rem 0 1.5rem;
 }
 
+.site-footer-title {
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 0.25rem;
+}
+
+.site-footer-community {
+    flex: 0 1 25rem;
+}
+
 .site-footer a {
     color: #fff;
 }
@@ -753,6 +805,15 @@ const submitFeedback = async () => {
     gap: 2rem;
 }
 
+.site-footer-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 1.75rem 2rem;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
 .site-footer-name {
     font-size: 1.3rem;
     font-weight: 800;
@@ -760,10 +821,19 @@ const submitFeedback = async () => {
     margin-bottom: 0.25rem;
 }
 
-.site-footer li a {
+.site-footer-links a {
+    text-decoration: none;
+    padding: 0.3rem 0;
+    line-height: 1.3;
     display: inline-flex;
     align-items: center;
     min-height: 36px;
+}
+
+.site-footer-links a:hover,
+.site-footer-links a:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
 }
 
 .site-footer-button {
@@ -781,6 +851,23 @@ const submitFeedback = async () => {
 }
 
 @media (max-width: 767.98px) {
+    .site-social-bar {
+        justify-content: space-between;
+    }
+
+    .site-footer-community {
+        flex-basis: 100%;
+    }
+
+    .site-footer-links a {
+        min-height: 44px;
+    }
+
+    .site-footer-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.75rem 1rem;
+    }
+
     .site-header-bar {
         flex-wrap: wrap;
         gap: 0.4rem 0.75rem;
@@ -803,6 +890,16 @@ const submitFeedback = async () => {
 
     .site-menu a {
         min-height: 44px;
+    }
+}
+
+@media (max-width: 349.98px) {
+    .site-social-bar {
+        justify-content: center;
+    }
+
+    .site-social-bar p {
+        display: none;
     }
 }
 </style>

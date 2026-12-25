@@ -55,6 +55,22 @@ const formatDate = (date) =>
                     </p>
                 </aside>
             </div>
+
+            <div v-if="content.guides.length" class="tool-content-guides">
+                <h2>Guías que te pueden servir</h2>
+                <ul>
+                    <li v-for="guide in content.guides" :key="guide.url">
+                        <a :href="guide.url" target="_blank" rel="noopener">
+                            <span>{{ guide.title }}<span class="visually-hidden"> (se abre en otra pestaña)</span></span>
+                            <ToolIcon name="arrow-right" />
+                        </a>
+                    </li>
+                </ul>
+                <p>
+                    Hay más en los <a href="https://codwelt.com/categorias/tutoriales/">tutoriales</a> y el
+                    <a href="https://codwelt.com/categorias/blog/">blog de Codwelt</a>.
+                </p>
+            </div>
         </div>
     </section>
 </template>
@@ -163,6 +179,44 @@ h3 {
     margin: 1.75rem 0 0;
     padding-top: 1.25rem;
     border-top: 1px solid var(--tb-line);
+}
+
+.tool-content-guides {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--tb-line);
+}
+
+.tool-content-guides ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+}
+
+.tool-content-guides li a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 100%;
+    min-height: 44px;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--tb-line);
+    border-radius: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.tool-content-guides li a:hover {
+    border-color: var(--bs-primary);
+    background: #f8fdfd;
+}
+
+.tool-content-guides p {
+    margin: 0;
 }
 
 @media (max-width: 991.98px) {

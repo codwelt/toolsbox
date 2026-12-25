@@ -18,7 +18,8 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    // Nunca en base de datos: con varias visitas a la vez el hosting rechaza conexiones y la página falla.
+    'driver' => env('SESSION_DRIVER') === 'database' ? 'file' : env('SESSION_DRIVER', 'file'),
 
     /*
     |--------------------------------------------------------------------------

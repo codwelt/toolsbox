@@ -15,7 +15,8 @@ return [
     |
     */
 
-    'default' => env('CACHE_STORE', 'database'),
+    // Igual que las sesiones: la aplicación no debe depender de la base de datos.
+    'default' => env('CACHE_STORE') === 'database' ? 'file' : env('CACHE_STORE', 'file'),
 
     /*
     |--------------------------------------------------------------------------

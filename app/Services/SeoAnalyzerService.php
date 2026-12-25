@@ -2,15 +2,17 @@
 
 namespace App\Services;
 
+use App\Services\Concerns\ReadsWebPages;
 use DOMDocument;
 use DOMXPath;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use function e;
 use SimpleXMLElement;
 
 class SeoAnalyzerService
 {
+    use ReadsWebPages;
+
     public function analyze(string $url): array
     {
         $normalized = $this->normalizeUrl($url);
@@ -18,7 +20,10 @@ class SeoAnalyzerService
             throw new \InvalidArgumentException('URL inválida.');
         }
 
-        [$html, $usedFallback] = $this->fetchHtml($normalized);
+        [$html, $usedFallback] = $this->readPage($normalized, 'Toolsbox-SEO-Checker/1.0');
+        if ($usedFallback) {
+            $html = $this->buildHtmlFromFallback($html, $normalized);
+        }
         $doc = $this->loadDocument($html);
         $xpath = new DOMXPath($doc);
         $host = parse_url($normalized, PHP_URL_HOST) ?? '';
@@ -56,48 +61,6 @@ class SeoAnalyzerService
             'robots_txt' => $robotsData['robots'] ?? null,
             'sitemap' => $robotsData['sitemap'] ?? null,
         ];
-    }
-
-    private function normalizeUrl(string $url): ?string
-    {
-        $url = trim($url);
-        if (!$url) {
-            return null;
-        }
-        if (!preg_match('#^https?://#i', $url)) {
-            $url = 'https://' . $url;
-        }
-        return filter_var($url, FILTER_VALIDATE_URL) ?: null;
-    }
-
-    private function fetchHtml(string $url): array
-    {
-        $headers = [
-            'Accept' => 'text/html,application/xhtml+xml',
-            'User-Agent' => 'Toolsbox-SEO-Checker/1.0',
-        ];
-
-        try {
-            $response = Http::withHeaders($headers)->timeout(10)->get($url);
-            if ($response->successful()) {
-                return [$response->body(), false];
-            }
-        } catch (\Throwable $e) {
-            // ignore and try fallback
-        }
-
-        $fallbackUrl = 'https://r.jina.ai/' . $url;
-        $fallbackText = Http::withHeaders($headers)->timeout(10)->get($fallbackUrl)->body();
-        return [$this->buildHtmlFromFallback($fallbackText, $url), true];
-    }
-
-    private function loadDocument(string $html): DOMDocument
-    {
-        libxml_use_internal_errors(true);
-        $doc = new DOMDocument();
-        $doc->loadHTML($html);
-        libxml_clear_errors();
-        return $doc;
     }
 
     private function extractMeta(DOMDocument $doc, DOMXPath $xpath): array
@@ -146,6 +109,8 @@ class SeoAnalyzerService
             'hreflangs' => $hreflangs,
             'viewport' => $viewport,
             'charset' => $charset,
+            'og_title' => $this->getMetaProperty($xpath, 'og:title'),
+            'og_description' => $this->getMetaProperty($xpath, 'og:description'),
         ];
     }
 
@@ -232,8 +197,8 @@ class SeoAnalyzerService
 
     private function extractContent(DOMDocument $doc): array
     {
-        $text = trim(preg_replace('/\s+/', ' ', $doc->textContent ?? ''));
-        $words = $text ? preg_split('/\s+/', $text) : [];
+        $text = $this->visibleText($doc);
+        $words = $text !== '' ? preg_split('/\s+/u', $text) : [];
         return [
             'word_count' => $words ? count($words) : 0,
         ];
@@ -261,7 +226,7 @@ class SeoAnalyzerService
             $origin = ($base['scheme'] ?? 'https') . '://' . ($base['host'] ?? '');
             $robotsUrl = $origin . '/robots.txt';
             $robotsInfo['url'] = $robotsUrl;
-            $resp = Http::timeout(6)->get($robotsUrl);
+            $resp = app(SafeHttpClient::class)->get($robotsUrl, [], 6);
             $robotsInfo['status'] = $resp->status();
             if ($resp->successful()) {
                 $lines = preg_split('/\r?\n/', $resp->body());
@@ -328,7 +293,7 @@ class SeoAnalyzerService
         ];
 
         try {
-            $resp = Http::timeout(8)->get($sitemapUrl);
+            $resp = app(SafeHttpClient::class)->get($sitemapUrl, [], 8);
             $info['status'] = $resp->status();
             if (!$resp->successful()) {
                 return $info;
@@ -378,8 +343,8 @@ class SeoAnalyzerService
             $checks[] = ['label' => $label, 'ok' => (bool) $ok, 'detail' => $detail, 'weight' => $weight];
         };
 
-        $add('Título (50-60 caracteres)', strlen($meta['title']) >= 30 && strlen($meta['title']) <= 65, $meta['title'] ?: 'Sin título', 2);
-        $add('Meta descripción (110-160 caracteres)', strlen($meta['description']) >= 80 && strlen($meta['description']) <= 170, $meta['description'] ?: 'Sin meta description', 2);
+        $add('Título (30-65 caracteres)', mb_strlen($meta['title']) >= 30 && mb_strlen($meta['title']) <= 65, $meta['title'] ?: 'Sin título', 2);
+        $add('Meta descripción (80-170 caracteres)', mb_strlen($meta['description']) >= 80 && mb_strlen($meta['description']) <= 170, $meta['description'] ?: 'Sin meta description', 2);
         $add('Canonical presente', !empty($meta['canonical']), $meta['canonical'] ?: 'Sin canonical', 2);
         $add('Meta robots permite indexar', $meta['robots'] ? !str_contains($meta['robots'], 'noindex') : true, $meta['robots'] ?: 'No especificado', 1.5);
         $add('H1 presente y único', count($structure['h1s']) === 1, $structure['h1s'] ? implode(' | ', $structure['h1s']) : 'Sin H1', 1.5);
@@ -388,7 +353,7 @@ class SeoAnalyzerService
         $add('Imágenes presentes (alt no evaluado)', $structure['images'] > 0, $structure['images'] . ' imágenes', 0.5);
         $add('Enlaces internos (>=5)', $links['internal'] >= 5, $links['internal'] . ' enlaces internos', 1);
         $add('Enlaces externos presentes', $links['external'] >= 1, $links['external'] . ' enlaces externos', 0.5);
-        $add('Open Graph básico', $meta['title'] && $meta['description'], $meta['title'] ? 'OG puede generarse desde title/description' : 'Faltan OG', 1);
+        $add('Open Graph básico', $meta['og_title'] && $meta['og_description'], $meta['og_title'] ?: 'Falta og:title u og:description', 1);
         $add('Meta viewport móvil', Str::contains(strtolower($meta['viewport']), 'width=device-width'), $meta['viewport'] ?: 'Sin viewport', 1);
         $add('Meta charset declarada', !empty($meta['charset']), $meta['charset'] ?: 'Sin charset', 0.5);
         $add('Atributo lang en <html>', !empty($meta['lang']), $meta['lang'] ?: 'Sin lang', 0.5);

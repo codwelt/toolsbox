@@ -1,103 +1,37 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
+import mascotUrl from '../../../images/mascot.webp';
+
 defineOptions({
     layout: AppLayout,
 });
 
-const props = defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-    categories: {
-        type: Array,
-        required: true,
-    },
-    toolCount: {
-        type: Number,
-        required: true,
-    },
+defineProps({
+    heading: { type: String, required: true },
 });
 
-const { ogImageUrl } = useOgImage(props.seo);
-
-// Flatten de todas las herramientas (para JSON-LD)
-const allTools = computed(() =>
-    (props.categories || []).flatMap((category) => category.items || [])
-);
-
-const heroTitle = computed(() => `Toolsbox · ${props.toolCount} herramientas publicadas`);
-
-// JSON-LD ItemList de herramientas
-const jsonLd = computed(() => {
-    const items = allTools.value.map((tool, index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        url: tool.canonical,
-        name: tool.title,
-        description: tool.description,
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'ItemList',
-        name: 'Toolbsox Codwelt - Herramientas online',
-        itemListElement: items,
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
+const page = usePage();
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <Head :title="seo.title">
-            <meta name="description" :content="seo.description" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="seo.title" />
-            <meta property="og:description" :content="seo.description" />
-            <meta property="og:url" :content="seo.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="seo.title" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="seo.title" />
-            <meta name="twitter:description" :content="seo.description" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seo.canonical" />
-        </Head>
 
         <div class="container py-5">
             <!-- HERO -->
             <div class="row mb-4">
                 <div class="col-lg-10 mx-auto text-center">
                     <h1 class="display-5 fw-bold mb-3">
-                        {{ heroTitle }}
-                        <img src="/public/toolsbox-2.png" alt="Toolsbox codwelt" style="width: 150px; margin-top: -30px;">
+                        {{ heading }}
+                        <img :src="mascotUrl" alt="" width="150" height="150" style="margin-top: -30px;">
                     </h1>
                     <p class="lead text-muted mb-2">
-                        Suite de herramientas online para optimizar imágenes y recursos digitales,
-                        desarrolladas por Codwelt.
+                        Genera códigos QR y de barras, comprime y convierte imágenes, ordena código y revisa textos
+                        desde el navegador, sin crear una cuenta.
                     </p>
                     <p class="text-secondary">
-                        Centraliza en un solo lugar todo lo que necesitas para preparar imágenes para web,
-                        tiendas virtuales y redes sociales. Muy pronto, también herramientas para desarrollo y finanzas.
+                        ToolsBox es un proyecto de <a href="https://codwelt.com/">Codwelt</a>. Elige una herramienta
+                        por categoría o búscala en el menú superior.
                     </p>
                 </div>
             </div>
@@ -107,7 +41,7 @@ onBeforeUnmount(() => {
                 <div class="col-lg-10 mx-auto">
 
                     <div
-                        v-for="category in categories"
+                        v-for="category in page.props.toolCategories"
                         :key="category.key"
                         class="mb-4"
                     >
@@ -125,7 +59,7 @@ onBeforeUnmount(() => {
                                     <div class="card shadow-sm border-0 h-100 tool-card">
                                         <div class="card-body">
                                             <h3 class="h6 fw-bold mb-2">
-                                                {{ tool.title }}
+                                                {{ tool.name }}
                                             </h3>
                                             <p class="small text-muted mb-0">
                                                 {{ tool.description }}
@@ -142,10 +76,6 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <p class="small text-muted mt-4">
-                        Seguiremos sumando nuevas herramientas a Toolsbox Codwelt para facilitar el día a día
-                        de desarrolladores, diseñadores, equipos de marketing y áreas financieras.
-                    </p>
                 </div>
             </div>
         </div>

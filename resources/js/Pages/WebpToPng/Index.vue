@@ -1,9 +1,8 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref, onBeforeUnmount } from 'vue';
 import axios from 'axios';
+import { serverErrorMessage } from '@/lib/httpError';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 defineOptions({
     layout: AppLayout,
 });
@@ -15,24 +14,7 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const displayTitle = computed(() =>
-    seoData.value.h1?.toLowerCase().includes('webp') && seoData.value.h1?.toLowerCase().includes('png')
-        ? 'Convertir imágenes a cualquier formato online'
-        : seoData.value.h1
-);
-const displayDescription = computed(() =>
-    seoData.value.description?.toLowerCase().includes('webp') && seoData.value.description?.toLowerCase().includes('png')
-        ? 'Convierte imágenes entre formatos (PNG, JPG, WEBP, GIF, BMP o TIFF), subiendo varias a la vez, seleccionando cuáles procesar y descargando cada resultado por separado.'
-        : seoData.value.description
-);
-const displayHeadTitle = computed(() =>
-    seoData.value.title?.toLowerCase().includes('webp') && seoData.value.title?.toLowerCase().includes('png')
-        ? 'Convertir imágenes a cualquier formato online gratis | Toolsbox Codwelt'
-        : seoData.value.title
-);
-const pageTitle = computed(() => displayHeadTitle.value || seoData.value.title);
-const pageDescription = computed(() => displayDescription.value || seoData.value.description);
-const { ogImageUrl } = useOgImage(seoData.value);
+const pageDescription = computed(() => seoData.value.description);
 const availableFormats = [
     { value: 'png', label: 'PNG', helper: 'Mantiene transparencia y alta compatibilidad.' },
     { value: 'jpg', label: 'JPG', helper: 'Ideal para fotos y menor peso.' },
@@ -181,11 +163,7 @@ async function convert() {
         }
     } catch (error) {
         console.error(error);
-        if (error.response?.data?.message) {
-            errorMessage.value = error.response.data.message;
-        } else {
-            errorMessage.value = 'Ocurrió un error al convertir la imagen.';
-        }
+        errorMessage.value = await serverErrorMessage(error, 'Ocurrió un error al convertir la imagen.');
     } finally {
         isProcessing.value = false;
     }
@@ -215,54 +193,7 @@ function removeFile(id) {
 }
 
 // -------------------- JSON-LD SEO --------------------
-const jsonLd = computed(() => {
-    const faqStructured = (seoData.value.faq || []).map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.url,
-        applicationCategory: 'Multimedia',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        description: pageDescription.value,
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.url,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-
     files.value.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
     results.value.forEach((r) => r.url && URL.revokeObjectURL(r.url));
 });
@@ -270,37 +201,18 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
                     <div class="col-lg-10">
                         <p class="text-uppercase small mb-2 text-info fw-semibold">Conversor de imágenes</p>
-                        <h1 class="display-5 fw-bold mb-3">{{ displayTitle }}</h1>
+                        <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
                         <p class="lead text-white-50 mb-3">
                             {{ pageDescription }}
                         </p>
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Varios formatos</span>
                             <span class="badge bg-info text-dark">Procesa múltiples archivos</span>
-                            <span class="badge bg-info text-dark">Optimizado SEO</span>
                         </div>
                     </div>
                 </div>
@@ -515,77 +427,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- CONTENIDO SEO: CÓMO FUNCIONA + FAQ + ENLACES INTERNOS -->
-            <div class="row gy-4 mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="how-it-works">
-                        <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                            ¿Cómo funciona el conversor de imágenes de Toolsbox Codwelt?
-                        </h2>
-                        <p class="text-muted small mb-2">
-                            La herramienta recibe tus imágenes (subidas en bloque o desde una URL), las procesa en el
-                            servidor y genera versiones equivalentes en el formato que elijas.
-                        </p>
-                        <p class="text-muted small mb-0">
-                            Sube varias imágenes, marca las que quieras convertir, elige el formato de salida (PNG, JPG,
-                            WEBP, GIF, BMP o TIFF) y descarga cada resultado por separado manteniendo la mejor calidad
-                            posible para cada formato.
-                        </p>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row gy-4 mb-5">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="faq">
-                        <h2 id="faq" class="h4 fw-bold mb-3">
-                            Preguntas frecuentes sobre convertir imágenes online
-                        </h2>
-
-                        <div class="accordion" id="accordionFaqImageConverter">
-                            <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                <h2 class="accordion-header" :id="`heading-image-converter-${index}`">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                        :data-bs-target="`#collapse-image-converter-${index}`" aria-expanded="false"
-                                        :aria-controls="`collapse-image-converter-${index}`">
-                                        <span class="small fw-semibold">
-                                            {{ item.question }}
-                                        </span>
-                                    </button>
-                                </h2>
-                                <div :id="`collapse-image-converter-${index}`" class="accordion-collapse collapse"
-                                    :aria-labelledby="`heading-image-converter-${index}`"
-                                    data-bs-parent="#accordionFaqImageConverter">
-                                    <div class="accordion-body small text-muted">
-                                        {{ item.answer }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-label="otras-herramientas">
-                        <p class="small text-muted">
-                            Explora otras herramientas gratuitas de Toolsbox Codwelt como
-                            <a href="/comprimir-imagenes-online-gratis" class="link-primary">
-                                comprimir imágenes online
-                            </a>,
-                            <a href="/redimensionar-imagenes-online-gratis" class="link-primary">
-                                redimensionar imágenes
-                            </a>
-                            y
-                            <a href="/quitar-fondo-imagen-gratis" class="link-primary">
-                                quitar el fondo de tus imágenes
-                            </a>
-                            en cuestión de segundos.
-                        </p>
-                    </section>
-                </div>
-            </div>
         </div>
     </div>
 </template>

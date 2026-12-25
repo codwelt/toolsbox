@@ -121,7 +121,7 @@ La idea es que **toda la comunidad de desarrolladores** pueda sumar sus propias 
 
 | | Requisito | Notas |
 |:-:|---|---|
-| 🐘 | **PHP 8.2+** | Con la extensión **Imagick** (quitar fondo y favicons) |
+| 🐘 | **PHP 8.2+** | Con la extensión **Imagick** (quitar fondo, convertidor, marca de agua y favicons) |
 | 🎼 | **Composer** | [getcomposer.org](https://getcomposer.org) |
 | 🟢 | **Node.js 20.19+ o 22.12+** y npm | Para compilar el frontend con Vite |
 | 🌱 | **Git** | Para clonar y contribuir |
@@ -163,7 +163,7 @@ php artisan serve    # en otra terminal
 |---|---|
 | `composer dev` | Servidor Laravel + cola + logs (Pail) + Vite en paralelo |
 | `composer test` | Ejecuta la suite de pruebas |
-| `npm run build` | Compila los assets para producción |
+| `npm run build` | Compila los assets y genera el HTML de cada página (`resources/prerender`). Necesita `php` en el PATH |
 | `npm run build:emoji-library` | Regenera la biblioteca de emojis (`resources/js/emoji`) |
 | `npm run generate:countries` | Regenera el listado de países (`resources/js/countries`) |
 | `./vendor/bin/pint` | Formatea el código PHP con Laravel Pint |
@@ -195,7 +195,8 @@ flowchart LR
 > **`config/tools.php` es la fuente de verdad.** El menú (compartido desde [`AppServiceProvider`](app/Providers/AppServiceProvider.php)), la página de inicio y el [`sitemap.xml`](app/Http/Controllers/Web/SitemapController.php) se construyen automáticamente a partir de ese archivo.
 
 - 🔒 **Privacidad primero:** siempre que sea posible, el procesamiento se hace **en el navegador** y no se suben archivos al servidor.
-- 🔎 **SEO de serie:** cada herramienta tiene URL en español, `title`, `description`, `canonical`, `keywords` y preguntas frecuentes para datos estructurados.
+- 🔎 **SEO de serie:** título, descripción, canonical, datos estructurados, pasos, preguntas frecuentes y enlaces relacionados salen de `config/tools.php` a través de [`ToolCatalog`](app/Support/ToolCatalog.php).
+- 📄 **HTML sin esperar a JavaScript:** `npm run build` guarda el HTML de cada página en `resources/prerender` y el servidor lo entrega directamente. No hace falta Node en producción, pero **hay que volver a ejecutar el build y subir `public/build` y `resources/prerender`** al cambiar textos o vistas.
 
 ## 🤝 ¿Cómo contribuir?
 
@@ -251,14 +252,20 @@ Dentro de la categoría que corresponda:
     'route' => 'tools.svg-to-png',
     'slug' => 'convertir-svg-a-png-online',
     'path' => '/convertir-svg-a-png-online',
-    'title' => 'Convertir SVG a PNG online gratis | Toolsbox Codwelt',
-    'description' => 'Convierte tus archivos SVG a PNG en segundos, directamente en tu navegador.',
-    'h1' => '🖼️ Convertir SVG a PNG online',
-    'keywords' => ['svg a png', 'convertir svg', 'svg to png'],
     'canonical' => 'https://toolsbox.codwelt.com/convertir-svg-a-png-online',
+    'updated_at' => '2026-12-24',                       // lastmod del sitemap
+    'name' => 'Convertir SVG a PNG',                    // menú, inicio y enlaces
+    'title' => 'Convertir SVG a PNG gratis en línea | ToolsBox',   // máx. 60 caracteres
+    'description' => 'Convierte tus archivos SVG a PNG en segundos. Gratis, sin registro y desde tu navegador.', // máx. 155
+    'h1' => 'Convertir SVG a PNG',
+    'keywords' => ['svg a png', 'convertir svg', 'svg to png'],
+    'how_title' => 'Cómo convertir SVG a PNG',
+    'steps' => ['Sube tu archivo SVG.', 'Elige el tamaño de salida.', 'Descarga el PNG.'],
     'faq' => [
-        ['question' => '¿Mis archivos se suben al servidor?', 'answer' => 'No, la conversión se hace en tu navegador.'],
+        ['question' => '¿Mis archivos se suben al servidor?', 'answer' => 'No, la conversión se hace en tu navegador…'],
     ],
+    'related' => ['webp_to_png', 'image_compressor', 'favicons_generator'],
+    'cta' => null,                                      // o ['text' => …, 'label' => …, 'url' => …]
 ],
 ```
 
@@ -304,7 +311,7 @@ Route::get('/convertir-svg-a-png-online', [SvgToPngController::class, 'index'])-
 <details open>
 <summary><b>4️⃣ Crea la vista</b></summary>
 
-`resources/js/Pages/SvgToPng/Index.vue`, usando `AppLayout` y la prop `seo`. Toma como referencia cualquier página existente, por ejemplo [`WordCounter/Index.vue`](resources/js/Pages/WordCounter/Index.vue).
+`resources/js/Pages/SvgToPng/Index.vue`, usando `AppLayout` y la prop `seo`. Incluye solo la herramienta: los pasos, las preguntas y los enlaces los agrega `AppLayout` debajo. Toma como referencia cualquier página existente, por ejemplo [`WordCounter/Index.vue`](resources/js/Pages/WordCounter/Index.vue).
 
 </details>
 
@@ -316,7 +323,7 @@ Si necesitas procesar en el servidor, crea `app/Http/Controllers/Api/SvgToPngApi
 </details>
 
 > [!IMPORTANT]
-> ¡Listo! La herramienta aparecerá **automáticamente** en el menú, en la página de inicio y en el sitemap.
+> ¡Listo! Ejecuta `npm run build` y la herramienta aparecerá **automáticamente** en el menú, en la página de inicio y en el sitemap.
 
 ### ✅ Buenas prácticas
 

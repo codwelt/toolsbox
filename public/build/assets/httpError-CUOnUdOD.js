@@ -1,0 +1,1 @@
+async function a(s,e){let r=s?.response?.data;if(r instanceof Blob)try{r=JSON.parse(await r.text())}catch{return e}return(r?.errors?Object.values(r.errors)[0]?.[0]:null)||r?.message||e}export{a as s};

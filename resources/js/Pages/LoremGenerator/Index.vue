@@ -1,8 +1,6 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,13 +14,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Generador de texto Lorem Ipsum');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Genera texto Lorem Ipsum según palabras, párrafos, bytes o listas. Copia y descarga tu contenido en segundos.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const presets = {
     default: [
@@ -49,46 +45,8 @@ const form = ref({
 const output = ref(presets.default.join('\n\n'));
 const copied = ref(false);
 const downloadUrl = ref('');
-const jsonLdScriptEl = ref(null);
-
 const loremWords = `lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim id est laborum`;
 const loremList = loremWords.split(' ');
-
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'DeveloperApplication',
-        description: pageDescription.value,
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.canonical,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured.value,
-        },
-    })
-);
 
 function randomWord() {
     return loremList[Math.floor(Math.random() * loremList.length)] || 'lorem';
@@ -184,17 +142,9 @@ function downloadFile() {
 onMounted(() => {
     buildDownloadUrl(output.value);
 
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
     if (downloadUrl.value) {
         URL.revokeObjectURL(downloadUrl.value);
     }
@@ -203,22 +153,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -355,57 +289,6 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">¿Cómo usar esta herramienta?</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">1) Elige si quieres párrafos, palabras, bytes o lista.</li>
-                                    <li class="list-group-item small">2) Define la cantidad y, si deseas, títulos para los párrafos.</li>
-                                    <li class="list-group-item small">3) Genera, copia o descarga tu Lorem Ipsum.</li>
-                                    <li class="list-group-item small">4) Perfecto para maquetas, tests y diseño.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionLorem">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-lorem-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-lorem-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-lorem-${index}`"
-                                            >
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-lorem-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-lorem-${index}`"
-                                            data-bs-parent="#accordionLorem"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
     </div>

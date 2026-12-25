@@ -1,9 +1,8 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed } from 'vue';
 import { emojiCategories } from '@/emoji/emojiLibrary';
+import { normalizeText } from '@/lib/text';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,8 +15,6 @@ const props = defineProps({
     },
 });
 
-const { ogImageUrl } = useOgImage(props.seo);
-
 // ---- Estado de filtros / selección ----
 const search = ref('');
 const activeCategoryId = ref(emojiCategories[0]?.id || null);
@@ -28,7 +25,7 @@ const history = ref([]); // historial de emojis copiados
 
 // ---- Cálculos ----
 const visibleCategories = computed(() => {
-    const term = search.value.toLowerCase().trim();
+    const term = normalizeText(search.value);
 
     return emojiCategories.map((cat) => {
         let emojis = cat.emojis;
@@ -40,7 +37,7 @@ const visibleCategories = computed(() => {
                 const shortcode = e.shortcode || '';
                 const keywords = (e.keywords || []).join(' ');
                 const base = `${name} ${nameEs} ${shortcode} ${keywords}`;
-                return base.toLowerCase().includes(term);
+                return normalizeText(base).includes(term);
             });
         }
 
@@ -50,7 +47,6 @@ const visibleCategories = computed(() => {
         };
     });
 });
-
 
 // ---- Historial: insertamos emoji al frente, sin duplicar, máx N ----
 function pushToHistory(emoji) {
@@ -103,67 +99,10 @@ function scrollToCategory(catId) {
 }
 
 // ---- JSON-LD SEO ----
-const jsonLd = computed(() => {
-    const faqStructured = (props.seo.faq || []).map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: props.seo.title,
-        url: props.seo.url,
-        applicationCategory: 'Utility',
-        description: props.seo.description,
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-
-        <Head :title="seo.title">
-            <meta name="description" :content="seo.description" />
-            <meta v-if="seo.keywords && seo.keywords.length" name="keywords" :content="seo.keywords.join(', ')" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="seo.title" />
-            <meta property="og:description" :content="seo.description" />
-            <meta property="og:url" :content="seo.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="seo.title" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="seo.title" />
-            <meta name="twitter:description" :content="seo.description" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seo.canonical" />
-        </Head>
-
         <div class="container py-5">
             <!-- HERO -->
             <div class="row mb-4">
@@ -213,7 +152,6 @@ onBeforeUnmount(() => {
                                             </ul>
                                         </div>
                                     </div>
-
 
                                     <!-- Listado completo de categorías + emojis -->
                                     <div class="emoji-categories-list mt-3">
@@ -305,107 +243,12 @@ onBeforeUnmount(() => {
                                             </p>
                                         </section>
 
-                                        <!-- Cómo usar -->
-                                        <section class="mb-3">
-                                            <h3 class="h6 fw-bold mb-2">
-                                                ¿Cómo usar esta biblioteca?
-                                            </h3>
-                                            <p class="small text-muted mb-1">
-                                                1. Usa el buscador y los filtros de estilo para encontrar el emoji
-                                                ideal.
-                                            </p>
-                                            <p class="small text-muted mb-1">
-                                                2. Navega por las categorías con la barra superior fija: al hacer clic,
-                                                te
-                                                desplazarás directamente a cada sección.
-                                            </p>
-                                            <p class="small text-muted mb-0">
-                                                3. Haz clic sobre cualquier emoji para copiarlo al portapapeles y se
-                                                guardará
-                                                automáticamente en tu historial reciente.
-                                            </p>
-                                        </section>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- SEO text + FAQ -->
-                    <div class="row gy-4 mb-4">
-                        <div class="col-12">
-                            <section aria-labelledby="how-it-works">
-                                <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                                    Biblioteca de emojis estilo WhatsApp para copiar y pegar
-                                </h2>
-                                <p class="text-muted small mb-2">
-                                    Esta herramienta organiza los emojis en categorías similares a WhatsApp para que
-                                    encuentres rápidamente el icono que necesitas. Puedes navegar por las pestañas,
-                                    filtrar por estilo de emoji y utilizar el buscador avanzado para localizar
-                                    emojis
-                                    específicos mientras ves todo el catálogo en una sola vista.
-                                </p>
-                                <p class="text-muted small mb-0">
-                                    Es ideal para community managers, diseñadores, equipos de marketing y cualquier
-                                    persona que quiera enriquecer sus mensajes, publicaciones y páginas web con
-                                    emojis
-                                    de forma rápida y ordenada.
-                                </p>
-                            </section>
-                        </div>
-                    </div>
-
-                    <div class="row gy-4 mb-5">
-                        <div class="col-12">
-                            <section aria-labelledby="faq">
-                                <h2 id="faq" class="h4 fw-bold mb-3">
-                                    Preguntas frecuentes sobre la biblioteca de emojis
-                                </h2>
-
-                                <div class="accordion" id="accordionFaqEmoji">
-                                    <div class="accordion-item" v-for="(item, index) in seo.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-emoji-${index}`">
-                                            <button class="accordion-button collapsed" type="button"
-                                                data-bs-toggle="collapse" :data-bs-target="`#collapse-emoji-${index}`"
-                                                aria-expanded="false" :aria-controls="`collapse-emoji-${index}`">
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div :id="`collapse-emoji-${index}`" class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-emoji-${index}`"
-                                            data-bs-parent="#accordionFaqEmoji">
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
-                    </div>
-
-                    <div class="row mb-4">
-                        <div class="col-12">
-                            <section aria-label="otras-herramientas">
-                                <p class="small text-muted">
-                                    En Toolsbox Codwelt también encuentras herramientas gratuitas para
-                                    <a href="/generador-links-whatsapp" class="link-primary">
-                                        generar enlaces de WhatsApp
-                                    </a>,
-                                    <a href="/comprimir-imagenes-online-gratis" class="link-primary">
-                                        comprimir imágenes
-                                    </a>
-                                    y
-                                    <a href="/quitar-fondo-imagen" class="link-primary">
-                                        quitar el fondo de tus fotos
-                                    </a>
-                                    para optimizar toda tu comunicación digital.
-                                </p>
-                            </section>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

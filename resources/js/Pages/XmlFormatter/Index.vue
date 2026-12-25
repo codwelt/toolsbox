@@ -1,8 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { formatXmlText } from '@/lib/formatters';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,13 +15,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Formatear y validar XML online');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Pega tu XML, detecta errores de estructura y obtén una versión formateada lista para copiar o descargar.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const xmlInput = ref(`<?xml version="1.0" encoding="UTF-8"?>
 <note><to>Alice</to><from>Bob</from><body>Recuerda revisar el proyecto</body></note>`);
@@ -57,44 +54,6 @@ const stats = computed(() => ({
     formattedLength: formattedXml.value.length,
 }));
 
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'DeveloperApplication',
-        description: pageDescription.value,
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.canonical,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured.value,
-        },
-    })
-);
-
-const jsonLdScriptEl = ref(null);
-
 function lineColumnToIndex(text, line, column) {
     const lines = text.split(/\r?\n/);
     let index = 0;
@@ -118,8 +77,12 @@ function getErrorLocation(message, text) {
 function translateXmlError(message, location) {
     if (!message) return 'Error al parsear XML.';
     let friendly = message;
-    if (/mismatched tag/i.test(message)) {
+    if (/mismatch(ed tag)?/i.test(message)) {
         friendly = 'Las etiquetas no coinciden o falta un cierre.';
+    } else if (/entity .* not defined|undefined entity/i.test(message)) {
+        friendly = 'Se usa una entidad que XML no define.';
+    } else if (/extra content|junk after/i.test(message)) {
+        friendly = 'Hay contenido fuera del elemento principal.';
     } else if (/invalid document/i.test(message)) {
         friendly = 'Documento XML inválido.';
     } else if (/attribute/i.test(message) && /value/i.test(message)) {
@@ -147,57 +110,6 @@ function detectXmlErrors(xmlText) {
     return { messages: [], location: null };
 }
 
-function beautifyXml(xmlText) {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(xmlText, 'application/xml');
-    const serializer = new XMLSerializer();
-    const raw = serializer.serializeToString(doc);
-
-    // pretty print
-    const reg = /(>)(<)(\/*)/g;
-    let xml = raw.replace(reg, '$1\n$2$3');
-    const pad = 4;
-    let formatted = '';
-    let indent = 0;
-    xml.split('\n').forEach((node) => {
-        if (!node.trim()) return;
-        let padding = '';
-        if (node.match(/^<\/\w/)) {
-            indent = Math.max(indent - 1, 0);
-        }
-        padding = ' '.repeat(indent * pad);
-        formatted += padding + node.trim() + '\n';
-        if (node.match(/^<[^!?][^>]*[^/]>$/)) {
-            indent += 1;
-        }
-    });
-
-    return formatted.trim();
-}
-
-function formatPartialXml(xmlText, stopIndex) {
-    const target = xmlText.slice(0, Math.max(0, stopIndex ?? 0));
-    const reg = /(>)(<)(\/*)/g;
-    let xml = target.replace(reg, '$1\n$2$3');
-    const pad = 4;
-    let formatted = '';
-    let indent = 0;
-    xml.split('\n').forEach((node) => {
-        if (!node.trim()) return;
-        let padding = '';
-        if (node.match(/^<\/\w/)) {
-            indent = Math.max(indent - 1, 0);
-        }
-        padding = ' '.repeat(indent * pad);
-        formatted += padding + node.trim() + '\n';
-        if (node.match(/^<[^!?][^>]*[^/]>$/)) {
-            indent += 1;
-        }
-    });
-
-    return formatted.trimEnd();
-}
-
 function formatXml() {
     copied.value = false;
     errors.value = [];
@@ -217,14 +129,11 @@ function formatXml() {
         errorLocation.value = location;
 
         if (messages.length) {
-            if (location?.index != null) {
-                formattedXml.value = formatPartialXml(input, location.index);
-            }
             downloadUrl.value = '';
             return;
         }
 
-        const pretty = beautifyXml(input);
+        const pretty = formatXmlText(input.trim());
         formattedXml.value = pretty;
         setDownloadUrl(pretty);
         addToHistory({ input, output: pretty, timestamp: Date.now() });
@@ -329,17 +238,9 @@ onMounted(() => {
     loadHistory();
     formatXml();
 
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
     if (downloadUrl.value) {
         URL.revokeObjectURL(downloadUrl.value);
     }
@@ -348,22 +249,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -480,66 +365,6 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Cómo usar esta herramienta</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">
-                                        1) Pega tu XML y haz clic en “Formatear y validar”.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        2) Si el parser detecta errores (etiquetas sin cerrar, caracteres inválidos), verás el mensaje devuelto.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        3) Copia o descarga el XML formateado para usarlo en tu proyecto.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        4) Todo sucede en el navegador: tu código no se envía a servidores externos.
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionXmlFormatter">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-xml-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-xml-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-xml-${index}`"
-                                            >
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-xml-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-xml-${index}`"
-                                            data-bs-parent="#accordionXmlFormatter"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-4 mt-4">
                     <div class="col-12">
                         <div class="card shadow-sm border-0">
                             <div class="card-body">
@@ -556,7 +381,7 @@ onBeforeUnmount(() => {
 
                                 <ul v-else class="list-group list-group-flush">
                                     <li v-for="(item, idx) in history" :key="idx" class="list-group-item small d-flex">
-                                        <div class="flex-grow-1">
+                                        <div class="flex-grow-1 overflow-hidden">
                                             <div class="fw-semibold mb-1">
                                                 {{ formatTimestamp(item.timestamp) || 'Hace un momento' }}
                                             </div>

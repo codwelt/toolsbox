@@ -5,7 +5,7 @@ namespace App\Services;
 class SimpleBackgroundRemover
 {
     /**
-     * Elimina el fondo a partir del color de una esquina
+     * Elimina el fondo de color uniforme conectado con los bordes
      * y redimensiona según el modo indicado.
      *
      * @param string $inputPath   Ruta absoluta al archivo original
@@ -34,22 +34,11 @@ class SimpleBackgroundRemover
         // Aseguramos canal alfa
         $imagick->setImageAlphaChannel(\Imagick::ALPHACHANNEL_SET);
 
-        // Tomamos el color de la esquina superior izquierda como color de fondo
-        $bgColor = $imagick->getImagePixelColor(1, 1);
-
-        // Tolerancia de color (fuzz). Ajustable según resultados.
-        $fuzz = 0.10 * \Imagick::getQuantum(); // ~10%
-
-        // Hacemos transparente todo lo cercano a ese color de fondo
-        $imagick->transparentPaintImage(
-            $bgColor,
-            0.0,     // opacidad objetivo (0 = transparente)
-            $fuzz,   // tolerancia
-            false    // no invertir
-        );
+        $this->clearBackground($imagick);
 
         // Recortamos bordes transparentes para ajustar el sujeto
         $imagick->trimImage(0);
+        $imagick->setImagePage(0, 0, 0, 0);
 
         // Redimensionar según size_mode
         $this->resize($imagick, $sizeMode, $preset, $customWidth, $customHeight);
@@ -59,6 +48,30 @@ class SimpleBackgroundRemover
         $imagick->writeImage($outputPath);
 
         $imagick->destroy();
+    }
+
+    /**
+     * Borra el fondo entrando desde los bordes, para no perforar las zonas del
+     * objeto que tienen el mismo color que el fondo.
+     */
+    protected function clearBackground(\Imagick $imagick): void
+    {
+        $fuzz = 0.10 * \Imagick::getQuantum(); // tolerancia ~10%
+        $right = $imagick->getImageWidth() - 1;
+        $bottom = $imagick->getImageHeight() - 1;
+        $background = $imagick->getImagePixelColor(0, 0);
+        $points = [
+            [0, 0], [$right, 0], [0, $bottom], [$right, $bottom],
+            [intdiv($right, 2), 0], [intdiv($right, 2), $bottom], [0, intdiv($bottom, 2)], [$right, intdiv($bottom, 2)],
+        ];
+
+        foreach ($points as [$x, $y]) {
+            $color = $imagick->getImagePixelColor($x, $y);
+            if ($color->getColorValue(\Imagick::COLOR_ALPHA) < 0.01 || ! $color->isPixelSimilar($background, 0.10)) {
+                continue;
+            }
+            $imagick->floodFillPaintImage('transparent', $fuzz, $color, $x, $y, false, \Imagick::CHANNEL_ALL);
+        }
     }
 
     protected function resize(

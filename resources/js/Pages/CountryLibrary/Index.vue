@@ -1,9 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { countries } from '@/countries/countries.generated';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 defineOptions({
     layout: AppLayout,
 });
@@ -16,13 +14,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Biblioteca de países del mundo');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Consulta países con código ISO, indicativo telefónico, bandera y moneda en un solo lugar.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const search = ref('');
 const copyFeedback = ref('');
@@ -93,67 +89,11 @@ async function copyDialCode(country) {
     }
 }
 
-// JSON-LD SEO
-const jsonLdScriptEl = ref(null);
 
-onMounted(() => {
-    const faqStructured = (seoData.value.faq || []).map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    const jsonLdObj = {
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical || seoData.value.path || '',
-        applicationCategory: 'Utility',
-        description: pageDescription.value,
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    };
-
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = JSON.stringify(jsonLdObj);
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
-
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
@@ -166,7 +106,6 @@ onBeforeUnmount(() => {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Indicativos</span>
                             <span class="badge bg-info text-dark">ISO y monedas</span>
-                            <span class="badge bg-info text-dark">Optimizado SEO</span>
                         </div>
                     </div>
                 </div>
@@ -273,49 +212,6 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <!-- FAQ SEO -->
-                    <div class="row gy-4 mb-5">
-                        <div class="col-12">
-                            <section aria-labelledby="faq">
-                                <h2 id="faq" class="h4 fw-bold mb-3">
-                                    Preguntas frecuentes sobre la biblioteca de países
-                                </h2>
-
-                                <div class="accordion" id="accordionFaqCountry">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-country-${index}`">
-                                            <button class="accordion-button collapsed" type="button"
-                                                data-bs-toggle="collapse" :data-bs-target="`#collapse-country-${index}`"
-                                                aria-expanded="false" :aria-controls="`collapse-country-${index}`">
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div :id="`collapse-country-${index}`" class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-country-${index}`"
-                                            data-bs-parent="#accordionFaqCountry">
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
-                    </div>
-
-                    <div class="row mb-4">
-                        <div class="col-12">
-                            <section aria-label="otras-herramientas">
-                                <p class="small text-muted">
-                                    En Toolsbox Codwelt también encuentras herramientas gratuitas
-                                    para generar enlaces de WhatsApp, comprimir imágenes y gestionar
-                                    emojis, para centralizar toda la operación digital de tu marca.
-                                </p>
-                            </section>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

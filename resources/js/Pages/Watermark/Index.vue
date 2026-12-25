@@ -1,9 +1,8 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref } from 'vue';
 import axios from 'axios';
+import { serverErrorMessage } from '@/lib/httpError';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 defineOptions({
     layout: AppLayout,
 });
@@ -15,13 +14,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Poner marca de agua a imágenes online');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Sube tu imagen y tu logo para aplicar una marca de agua ajustando opacidad, posición y tamaño en tu navegador.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 // -------------------- ESTADO --------------------
 const baseFile = ref(null);
@@ -128,11 +125,7 @@ async function applyWatermark() {
         resultPreview.value = url;
     } catch (error) {
         console.error(error);
-        if (error.response?.data?.message) {
-            errorMessage.value = error.response.data.message;
-        } else {
-            errorMessage.value = 'Ocurrió un error al aplicar la marca de agua.';
-        }
+        errorMessage.value = await serverErrorMessage(error, 'Ocurrió un error al aplicar la marca de agua.');
     } finally {
         isProcessing.value = false;
     }
@@ -157,80 +150,10 @@ function downloadResult() {
 }
 
 // -------------------- JSON-LD SEO --------------------
-const jsonLd = computed(() => {
-    const faqStructured = (seoData.value.faq || []).map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.url,
-        applicationCategory: 'Multimedia',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        description: pageDescription.value,
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.url,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta
-                v-if="seoData.keywords && seoData.keywords.length"
-                name="keywords"
-                :content="seoData.keywords.join(', ')"
-            />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
-
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
@@ -243,7 +166,6 @@ onBeforeUnmount(() => {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Controla opacidad</span>
                             <span class="badge bg-info text-dark">Elige posición</span>
-                            <span class="badge bg-info text-dark">Optimizado SEO</span>
                         </div>
                     </div>
                 </div>
@@ -493,83 +415,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- CONTENIDO SEO: CÓMO FUNCIONA + FAQ + ENLACES INTERNOS -->
-            <div class="row gy-4 mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="how-it-works">
-                        <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                            ¿Cómo funciona la herramienta para poner marca de agua a tus imágenes?
-                        </h2>
-                        <p class="text-muted small mb-2">
-                            La herramienta combina tu imagen base con tu logo o marca de agua aplicando un nivel de
-                            opacidad, tamaño y posición configurable. De esta forma, puedes unificar el look & feel de
-                            tus piezas visuales sin recurrir a programas de edición avanzados.
-                        </p>
-                        <p class="text-muted small mb-0">
-                            Es ideal para fotógrafos, diseñadores, agencias y marcas que desean proteger y firmar su
-                            contenido visual antes de publicarlo en sitios web, tiendas virtuales o redes sociales.
-                        </p>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row gy-4 mb-5">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="faq">
-                        <h2 id="faq" class="h4 fw-bold mb-3">
-                            Preguntas frecuentes sobre marcas de agua en imágenes
-                        </h2>
-
-                        <div class="accordion" id="accordionFaqWatermark">
-                            <div
-                                class="accordion-item"
-                                v-for="(item, index) in seoData.faq"
-                                :key="index"
-                            >
-                                <h2 class="accordion-header" :id="`heading-watermark-${index}`">
-                                    <button
-                                        class="accordion-button collapsed"
-                                        type="button"
-                                        data-bs-toggle="collapse"
-                                        :data-bs-target="`#collapse-watermark-${index}`"
-                                        aria-expanded="false"
-                                        :aria-controls="`collapse-watermark-${index}`"
-                                    >
-                                        <span class="small fw-semibold">
-                                            {{ item.question }}
-                                        </span>
-                                    </button>
-                                </h2>
-                                <div
-                                    :id="`collapse-watermark-${index}`"
-                                    class="accordion-collapse collapse"
-                                    :aria-labelledby="`heading-watermark-${index}`"
-                                    data-bs-parent="#accordionFaqWatermark"
-                                >
-                                    <div class="accordion-body small text-muted">
-                                        {{ item.answer }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-label="otras-herramientas">
-                        <p class="small text-muted">
-                            Complementa esta herramienta con
-                            <a href="/comprimir-imagenes-online-gratis" class="link-primary">comprimir imágenes online</a>,
-                            <a href="/redimensionar-imagenes-online-gratis" class="link-primary">redimensionar imágenes</a>
-                            y
-                            <a href="/quitar-fondo-imagen-gratis" class="link-primary">quitar fondos de imágenes</a>
-                            para optimizar todo tu contenido visual en Toolsbox Codwelt.
-                        </p>
-                    </section>
-                </div>
-            </div>
         </div>
     </div>
 </template>

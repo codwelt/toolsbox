@@ -1,9 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({ layout: AppLayout });
 
@@ -16,37 +14,11 @@ const pageDescription = computed(
         seoData.value.description ||
         'Pega una URL y obtén un porcentaje de optimización SEO: títulos, meta descripciones, canónico, H1/H2 y texto alternativo.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const urlInput = ref('');
 const loading = ref(false);
 const error = ref('');
 const result = ref(null);
-const jsonLdScriptEl = ref(null);
-
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'Utility',
-        description: pageDescription.value,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        potentialAction: { '@type': 'UseAction', target: seoData.value.canonical },
-        mainEntity: { '@type': 'FAQPage', mainEntity: faqStructured.value },
-    })
-);
-
 const scoreVariant = computed(() => {
     if (!result.value) return 'bg-secondary';
     if (result.value.score >= 85) return 'bg-success';
@@ -87,37 +59,10 @@ async function analyzeUrl() {
     }
 }
 
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-});
 </script>
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -310,37 +255,6 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body p-4">
-                            <h3 class="h6 fw-bold mb-3">Preguntas frecuentes</h3>
-                            <div class="accordion" id="accordionFaqSeo">
-                                <div v-for="(faq, idx) in seoData.faq" :key="idx" class="accordion-item">
-                                    <h2 :id="`heading-seo-${idx}`" class="accordion-header">
-                                        <button
-                                            class="accordion-button collapsed"
-                                            type="button"
-                                            data-bs-toggle="collapse"
-                                            :data-bs-target="`#collapse-seo-${idx}`"
-                                            aria-expanded="false"
-                                            :aria-controls="`collapse-seo-${idx}`"
-                                        >
-                                            <span class="small fw-semibold">{{ faq.question }}</span>
-                                        </button>
-                                    </h2>
-                                    <div
-                                        :id="`collapse-seo-${idx}`"
-                                        class="accordion-collapse collapse"
-                                        :aria-labelledby="`heading-seo-${idx}`"
-                                        data-bs-parent="#accordionFaqSeo"
-                                    >
-                                        <div class="accordion-body small text-muted">
-                                            {{ faq.answer }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

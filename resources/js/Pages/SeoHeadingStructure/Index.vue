@@ -1,9 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({ layout: AppLayout });
 
@@ -16,13 +14,11 @@ const pageDescription = computed(
         seoData.value.description ||
         'Analiza los encabezados H1-H6 de una URL, valida la jerarquía y recibe consejos claros para mejorar tu estructura de títulos.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const urlInput = ref('');
 const loading = ref(false);
 const error = ref('');
 const result = ref(null);
-const jsonLdScriptEl = ref(null);
 const copyStatus = ref('');
 
 const scoreVariant = computed(() => {
@@ -31,29 +27,6 @@ const scoreVariant = computed(() => {
     if (result.value.score >= 65) return 'bg-warning text-dark';
     return 'bg-danger';
 });
-
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'Utility',
-        description: pageDescription.value,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        potentialAction: { '@type': 'UseAction', target: seoData.value.canonical },
-        mainEntity: { '@type': 'FAQPage', mainEntity: faqStructured.value },
-    })
-);
 
 async function analyzeUrl() {
     error.value = '';
@@ -120,39 +93,10 @@ async function copyHeadings() {
     }
 }
 
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-});
 </script>
 
 <template>
     <div class="bg-light">
-
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords"
-                :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -305,28 +249,6 @@ onBeforeUnmount(() => {
                                     </li>
                                 </ul>
                                 <p v-else class="small text-muted mb-0">Sin recomendaciones adicionales.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div v-if="seoData.faq && seoData.faq.length" class="row mt-5">
-                <div class="col-lg-10 mx-auto">
-                    <h2 class="h4 fw-bold mb-4 text-center">Preguntas frecuentes</h2>
-                    <div class="accordion" id="accordionFaqHeadingStructure">
-                        <div v-for="(item, index) in seoData.faq" :key="item.question" class="accordion-item">
-                            <h3 class="accordion-header" :id="`headingFaq-${index}`">
-                                <button class="accordion-button" :class="{ collapsed: index !== 0 }" type="button"
-                                    data-bs-toggle="collapse" :data-bs-target="`#collapseFaq-${index}`"
-                                    :aria-expanded="index === 0 ? 'true' : 'false'"
-                                    :aria-controls="`collapseFaq-${index}`">
-                                    {{ item.question }}
-                                </button>
-                            </h3>
-                            <div :id="`collapseFaq-${index}`" class="accordion-collapse collapse"
-                                :class="{ show: index === 0 }" :aria-labelledby="`headingFaq-${index}`"
-                                data-bs-parent="#accordionFaqHeadingStructure">
-                                <div class="accordion-body">{{ item.answer }}</div>
                             </div>
                         </div>
                     </div>

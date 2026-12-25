@@ -1,8 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { beautify, findHtmlError } from '@/lib/formatters';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,13 +15,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Formatear y validar HTML online');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Pega tu HTML, detecta errores comunes y obtén una versión bonita lista para copiar o descargar.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const htmlInput = ref(`<!DOCTYPE html>
 <html>
@@ -60,153 +57,7 @@ const stats = computed(() => ({
     formattedLength: formattedHtml.value.length,
 }));
 
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'DeveloperApplication',
-        description: pageDescription.value,
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.canonical,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured.value,
-        },
-    })
-);
-
-const jsonLdScriptEl = ref(null);
-
-function lineColumnToIndex(text, line, column) {
-    const lines = text.split(/\r?\n/);
-    let index = 0;
-    for (let i = 0; i < line - 1 && i < lines.length; i++) {
-        index += lines[i].length + 1; // +1 for newline
-    }
-    index += Math.max(0, (column || 1) - 1);
-    return Math.min(index, text.length);
-}
-
-function getErrorLocation(message, text) {
-    const match = message?.match(/line\s+(\d+)\s+(?:at\s+)?column\s+(\d+)/i) || message?.match(/line\s+(\d+).*column\s+(\d+)/i);
-    if (!match) return null;
-    const line = Number(match[1]) || 0;
-    const column = Number(match[2]) || 0;
-    if (!line) return null;
-    const index = lineColumnToIndex(text, line, column || 1);
-    return { line, column: column || 1, index };
-}
-
-function translateHtmlError(message, location) {
-    if (!message) return 'Error al parsear HTML.';
-    let friendly = message;
-    if (/tag name mismatch/i.test(message)) {
-        friendly = 'Las etiquetas no coinciden o falta un cierre.';
-    } else if (/end tag for element/i.test(message)) {
-        friendly = 'Hay una etiqueta de cierre inesperada.';
-    } else if (/attribute name/i.test(message)) {
-        friendly = 'Hay un nombre de atributo inválido.';
-    } else if (/entity name must immediately follow/i.test(message)) {
-        friendly = 'Entidad HTML mal escrita (&amp;, &lt;, etc.).';
-    }
-
-    if (location?.line && location?.column) {
-        return `${friendly} (línea ${location.line}, columna ${location.column}).`;
-    }
-    return friendly;
-}
-
-function detectErrors(html) {
-    const parser = new DOMParser();
-    const xmlDoc = parser.parseFromString(html, 'application/xhtml+xml');
-    const parserError = xmlDoc.getElementsByTagName('parsererror')[0];
-
-    if (parserError) {
-        const message = parserError.textContent || 'Error de análisis en el HTML.';
-        const cleaned = message.replace(/\s+/g, ' ').trim();
-        return { messages: [translateHtmlError(cleaned, getErrorLocation(cleaned, html))], location: getErrorLocation(cleaned, html) };
-    }
-
-    return { messages: [], location: null };
-}
-
-function beautifyHtml(html) {
-    const tokens = html
-        .replace(/>\s+</g, '><')
-        .replace(/</g, '~::~<')
-        .replace(/\s*style="\s*"/g, '')
-        .split('~::~');
-
-    const formatted = [];
-    let indent = 0;
-    const indentChar = '    ';
-
-    tokens.forEach((token) => {
-        if (!token) return;
-
-        if (token.match(/^<\/\w/)) {
-            indent = Math.max(indent - 1, 0);
-        }
-
-        const line = `${indentChar.repeat(indent)}${token.trim()}`;
-        formatted.push(line);
-
-        if (token.match(/^<[^!/?][^>]*[^/]?>$/)) {
-            indent += 1;
-        }
-    });
-
-    return formatted.join('\n').replace(/\n{3,}/g, '\n\n');
-}
-
-function formatPartialHtml(html, stopIndex) {
-    const target = html.slice(0, Math.max(0, stopIndex ?? 0));
-    const tokens = target.replace(/>\s+</g, '><').replace(/</g, '~::~<').split('~::~');
-    const formatted = [];
-    let indent = 0;
-    const indentChar = '    ';
-
-    tokens.forEach((token) => {
-        if (!token) return;
-        const trimmed = token.trim();
-
-        if (/^<\/\w/.test(trimmed)) {
-            indent = Math.max(indent - 1, 0);
-        }
-
-        const line = `${indentChar.repeat(indent)}${trimmed}`;
-        formatted.push(line);
-
-        if (/^<[^!/?][^>]*[^/]?>$/.test(trimmed)) {
-            indent += 1;
-        }
-    });
-
-    return formatted.join('\n').trimEnd();
-}
-
-function formatHtml() {
+async function formatHtml() {
     copied.value = false;
     errors.value = [];
     formattedHtml.value = '';
@@ -219,25 +70,19 @@ function formatHtml() {
         return;
     }
 
+    const error = findHtmlError(input);
+    if (error) {
+        errorLocation.value = error;
+        errors.value = [`${error.message} (línea ${error.line}, columna ${error.column}).`];
+    }
+
     try {
-        const { messages, location } = detectErrors(input);
-        errors.value = messages;
-        errorLocation.value = location;
-
-        if (messages.length) {
-            if (location?.index != null) {
-                formattedHtml.value = formatPartialHtml(input, location.index);
-            }
-            downloadUrl.value = '';
-            return;
-        }
-
-        const pretty = beautifyHtml(input);
+        const pretty = await beautify('html', input);
         formattedHtml.value = pretty;
         setDownloadUrl(pretty);
-        addToHistory({ input, output: pretty, timestamp: Date.now() });
-    } catch (error) {
-        console.error(error);
+        if (!error) addToHistory({ input, output: pretty, timestamp: Date.now() });
+    } catch (exception) {
+        console.error(exception);
         errors.value = ['No pudimos procesar el HTML. Revisa que esté completo.'];
     }
 }
@@ -337,17 +182,9 @@ onMounted(() => {
     loadHistory();
     formatHtml();
 
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
     if (downloadUrl.value) {
         URL.revokeObjectURL(downloadUrl.value);
     }
@@ -356,22 +193,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -488,66 +309,6 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Cómo usar esta herramienta</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">
-                                        1) Pega tu HTML en el área izquierda y haz clic en “Formatear y validar”.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        2) Si hay problemas de estructura (etiquetas sin cerrar, atributos mal formados), los verás listados arriba del botón.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        3) Copia el resultado o descárgalo en un archivo listo para compartir o usar en tu proyecto.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        4) Todo sucede en el navegador: tu código no se envía a servidores externos.
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionHtmlFormatter">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-html-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-html-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-html-${index}`"
-                                            >
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-html-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-html-${index}`"
-                                            data-bs-parent="#accordionHtmlFormatter"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-4 mt-4">
                     <div class="col-12">
                         <div class="card shadow-sm border-0">
                             <div class="card-body">
@@ -564,7 +325,7 @@ onBeforeUnmount(() => {
 
                                 <ul v-else class="list-group list-group-flush">
                                     <li v-for="(item, idx) in history" :key="idx" class="list-group-item small d-flex">
-                                        <div class="flex-grow-1">
+                                        <div class="flex-grow-1 overflow-hidden">
                                             <div class="fw-semibold mb-1">
                                                 {{ formatTimestamp(item.timestamp) || 'Hace un momento' }}
                                             </div>

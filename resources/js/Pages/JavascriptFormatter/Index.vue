@@ -1,8 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { beautify, findJsError } from '@/lib/formatters';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,13 +15,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Formatear y validar JavaScript online');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Pega tu JavaScript, detecta errores de sintaxis y obtén una versión formateada lista para copiar o descargar.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const jsInput = ref(`function greet(name){const msg="Hola "+name;console.log(msg);return msg;}`);
 const formattedJs = ref('');
@@ -56,173 +53,15 @@ const stats = computed(() => ({
     formattedLength: formattedJs.value.length,
 }));
 
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'DeveloperApplication',
-        description: pageDescription.value,
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.canonical,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured.value,
-        },
-    })
-);
-
-const jsonLdScriptEl = ref(null);
-
-function lineColumnToIndex(text, line, column) {
-    const lines = text.split(/\r?\n/);
-    let index = 0;
-    for (let i = 0; i < line - 1 && i < lines.length; i++) {
-        index += lines[i].length + 1;
-    }
-    index += Math.max(0, (column || 1) - 1);
-    return Math.min(index, text.length);
-}
-
-function getJsErrorLocation(err, text) {
-    const stack = (err && err.stack) || '';
-    const stackMatch = stack.match(/<anonymous>:(\d+):(\d+)/);
-    if (stackMatch) {
-        const line = Number(stackMatch[1]) || 0;
-        const column = Number(stackMatch[2]) || 0;
-        if (line) {
-            return { line, column: column || 1, index: lineColumnToIndex(text, line, column || 1) };
-        }
-    }
-
-    const msgMatch = (err?.message || '').match(/line (\d+)(?: column (\d+))?/i);
-    if (msgMatch) {
-        const line = Number(msgMatch[1]) || 0;
-        const column = Number(msgMatch[2]) || 1;
-        if (line) {
-            return { line, column: column || 1, index: lineColumnToIndex(text, line, column || 1) };
-        }
-    }
-
-    return null;
-}
-
-function translateJsError(message, location) {
-    if (!message) return 'Error de sintaxis en JavaScript.';
+function translateJsError({ message, line, column }) {
     let friendly = message;
-
-    if (/unexpected token/i.test(message)) {
-        friendly = 'Token inesperado en el código.';
-    } else if (/unexpected end of input/i.test(message)) {
-        friendly = 'El código está incompleto o falta cerrar llaves/paréntesis.';
-    } else if (/invalid or unexpected token/i.test(message)) {
-        friendly = 'Caracter inválido encontrado en el código.';
-    } else if (/missing \)/i.test(message)) {
-        friendly = 'Falta cerrar un paréntesis.';
-    }
-
-    if (location?.line && location?.column) {
-        return `${friendly} (línea ${location.line}, columna ${location.column}).`;
-    }
-    return friendly;
+    if (/unexpected token/i.test(message)) friendly = 'Hay un símbolo inesperado o falta cerrar una llave o un paréntesis';
+    else if (/unterminated (string|template|regular)/i.test(message)) friendly = 'Hay un texto, plantilla o expresión regular sin cerrar';
+    else if (/already been declared/i.test(message)) friendly = 'Se declara dos veces la misma variable';
+    return `${friendly} (línea ${line}, columna ${column}).`;
 }
 
-function detectJsErrors(code) {
-    try {
-        // eslint-disable-next-line no-new-func
-        new Function(code);
-        return { messages: [], location: null };
-    } catch (err) {
-        const location = getJsErrorLocation(err, code);
-        return { messages: [translateJsError(err.message, location)], location };
-    }
-}
-
-function beautifyJs(code) {
-    let indent = 0;
-    const indentChar = '    ';
-    const tokens = code
-        .replace(/;/g, ';\n')
-        .replace(/{/g, '{\n')
-        .replace(/}/g, '}\n')
-        .split('\n')
-        .map((t) => t.trim())
-        .filter((t) => t.length > 0);
-
-    const lines = [];
-    tokens.forEach((token) => {
-        if (token.startsWith('}')) {
-            indent = Math.max(indent - 1, 0);
-        }
-
-        const padded = `${indentChar.repeat(indent)}${token}`;
-        lines.push(padded);
-
-        if (token.endsWith('{')) {
-            indent += 1;
-        }
-    });
-
-    return lines.join('\n').replace(/\n{3,}/g, '\n\n');
-}
-
-function formatPartialJs(code, stopIndex) {
-    const target = code.slice(0, Math.max(0, stopIndex ?? 0));
-    let indent = 0;
-    const indentChar = '    ';
-    const lines = [];
-    let buffer = '';
-
-    const pushBuffer = () => {
-        const trimmed = buffer.trim();
-        if (!trimmed) {
-            buffer = '';
-            return;
-        }
-        const token = trimmed;
-        if (token.startsWith('}')) {
-            indent = Math.max(indent - 1, 0);
-        }
-        lines.push(`${indentChar.repeat(indent)}${token}`);
-        if (token.endsWith('{')) {
-            indent += 1;
-        }
-        buffer = '';
-    };
-
-    for (let i = 0; i < target.length; i++) {
-        const ch = target[i];
-        buffer += ch;
-        if (ch === ';' || ch === '\n' || ch === '{' || ch === '}') {
-            pushBuffer();
-        }
-    }
-    pushBuffer();
-
-    return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
-}
-
-function formatJs() {
+async function formatJs() {
     copied.value = false;
     errors.value = [];
     formattedJs.value = '';
@@ -235,19 +74,15 @@ function formatJs() {
         return;
     }
 
-    const { messages, location } = detectJsErrors(input);
-    errors.value = messages;
-    errorLocation.value = location;
-    if (messages.length) {
-        if (location?.index != null) {
-            formattedJs.value = formatPartialJs(input, location.index);
-        }
-        downloadUrl.value = '';
-        return;
-    }
-
     try {
-        const pretty = beautifyJs(input);
+        const error = await findJsError(input);
+        if (error) {
+            errors.value = [translateJsError(error)];
+            errorLocation.value = error;
+            return;
+        }
+
+        const pretty = await beautify('js', input);
         formattedJs.value = pretty;
         setDownloadUrl(pretty);
         addToHistory({ input, output: pretty, timestamp: Date.now() });
@@ -352,17 +187,9 @@ onMounted(() => {
     loadHistory();
     formatJs();
 
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
     if (downloadUrl.value) {
         URL.revokeObjectURL(downloadUrl.value);
     }
@@ -371,22 +198,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -503,66 +314,6 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Cómo usar esta herramienta</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">
-                                        1) Pega tu JavaScript y haz clic en “Formatear y validar”.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        2) Si hay errores de sintaxis (llaves, comas, paréntesis), verás el mensaje del parser.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        3) Copia o descarga el JS formateado para usarlo en tu proyecto.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        4) Todo sucede en el navegador: tu código no se envía a servidores externos.
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionJsFormatter">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-js-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-js-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-js-${index}`"
-                                            >
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-js-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-js-${index}`"
-                                            data-bs-parent="#accordionJsFormatter"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-4 mt-4">
                     <div class="col-12">
                         <div class="card shadow-sm border-0">
                             <div class="card-body">
@@ -579,7 +330,7 @@ onBeforeUnmount(() => {
 
                                 <ul v-else class="list-group list-group-flush">
                                     <li v-for="(item, idx) in history" :key="idx" class="list-group-item small d-flex">
-                                        <div class="flex-grow-1">
+                                        <div class="flex-grow-1 overflow-hidden">
                                             <div class="fw-semibold mb-1">
                                                 {{ formatTimestamp(item.timestamp) || 'Hace un momento' }}
                                             </div>

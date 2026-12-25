@@ -1,9 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({ layout: AppLayout });
 
@@ -16,7 +14,6 @@ const pageDescription = computed(
         seoData.value.description ||
         'Corrige faltas de ortografía de páginas y textos en segundos con un motor que sugiere alternativas y explica el fallo.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const initialText = `La analisis ortográfico detecta errores y los muestra con sugerencias claras. Pega tu texto o una URL y descubre cómo mejorar tu redacción.`;
 const textInput = ref(initialText);
@@ -24,31 +21,6 @@ const urlInput = ref('');
 const analysis = ref(null);
 const loading = ref(false);
 const error = ref('');
-const jsonLdScriptEl = ref(null);
-
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'Utility',
-        description: pageDescription.value,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        potentialAction: { '@type': 'UseAction', target: seoData.value.canonical },
-        mainEntity: { '@type': 'FAQPage', mainEntity: faqStructured.value },
-    })
-);
-
 const highlightedTextHtml = computed(() => {
     if (!analysis.value) return '';
 
@@ -157,39 +129,10 @@ function analyzeUrl() {
     runAnalysis({ url }, true);
 }
 
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">

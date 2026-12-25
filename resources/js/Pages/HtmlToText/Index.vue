@@ -1,8 +1,6 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,13 +14,6 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Convertir HTML a texto plano online');
-const pageDescription = computed(
-    () =>
-        seoData.value.description ||
-        'Convierte código HTML en texto plano sin etiquetas ni estilos directamente en tu navegador.'
-);
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const htmlInput = ref(`<section>
     <h1>Hola mundo</h1>
@@ -43,44 +34,6 @@ const stats = computed(() => ({
     characters: plainText.value.length,
 }));
 
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'UtilitiesApplication',
-        description: pageDescription.value,
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.canonical,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured.value,
-        },
-    })
-);
-
-const jsonLdScriptEl = ref(null);
-
 function normalizeHtml(html) {
     let normalized = html;
 
@@ -90,9 +43,10 @@ function normalizeHtml(html) {
             .replace(/<(\/p|\/div|\/li|\/tr|\/h[1-6])>/gi, '$&\n');
     }
 
-    const container = document.createElement('div');
-    container.innerHTML = normalized;
-    let text = container.textContent || container.innerText || '';
+    // DOMParser no ejecuta scripts ni carga imágenes del código pegado.
+    const parsed = new DOMParser().parseFromString(normalized, 'text/html');
+    parsed.querySelectorAll('script, style, noscript, template, head').forEach((node) => node.remove());
+    let text = parsed.body.textContent || '';
 
     if (collapseWhitespace.value) {
         text = text.replace(/[ \t]+/g, ' ');
@@ -148,38 +102,12 @@ const previewText = computed(
 onMounted(() => {
     convertHtml();
 
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -193,7 +121,6 @@ onBeforeUnmount(() => {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Elimina etiquetas</span>
                             <span class="badge bg-info text-dark">Respeta saltos de línea</span>
-                            <span class="badge bg-info text-dark">Optimizado para SEO</span>
                         </div>
                     </div>
                 </div>

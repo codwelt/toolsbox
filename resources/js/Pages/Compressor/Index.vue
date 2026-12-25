@@ -1,8 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, nextTick, ref, onBeforeUnmount, watch } from 'vue';
+import { exportCanvas, loadImage } from '@/lib/images';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,7 +15,6 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Comprimir imágenes online gratis');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
@@ -128,6 +126,7 @@ function clearFiles() {
 function handleFileChange(e) {
     const selected = Array.from(e.target.files || []);
     processFiles(selected, { append: true });
+    e.target.value = '';
 }
 
 function removeFile(id) {
@@ -172,7 +171,7 @@ watch(maxWidth, (newVal) => {
     if (!newVal || newVal <= 0) return;
     isAdjustingSize.value = true;
     maxHeight.value = Math.round(newVal / originalAspectRatio.value);
-    isAdjustingSize.value = false;
+    nextTick(() => (isAdjustingSize.value = false));
 });
 
 watch(maxHeight, (newVal) => {
@@ -180,7 +179,7 @@ watch(maxHeight, (newVal) => {
     if (!newVal || newVal <= 0) return;
     isAdjustingSize.value = true;
     maxWidth.value = Math.round(newVal * originalAspectRatio.value);
-    isAdjustingSize.value = false;
+    nextTick(() => (isAdjustingSize.value = false));
 });
 
 // -------------------- COMPRESIÓN --------------------
@@ -197,8 +196,8 @@ function createCanvas(img) {
             maxHeight.value / img.height || 1,
             1
         );
-        width = img.width * ratio;
-        height = img.height * ratio;
+        width = Math.max(1, Math.round(img.width * ratio));
+        height = Math.max(1, Math.round(img.height * ratio));
     } else {
         width = maxWidth.value > 0 ? maxWidth.value : img.width;
         height = maxHeight.value > 0 ? maxHeight.value : img.height;
@@ -210,38 +209,27 @@ function createCanvas(img) {
     return { canvas, ctx };
 }
 
-function compressSingle(file, newName = null) {
-    return new Promise((resolve) => {
-        const reader = new FileReader();
+async function compressSingle(file, index) {
+    const { image, release } = await loadImage(file);
+    try {
+        const { canvas, ctx } = createCanvas(image);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const { blob, extension } = await exportCanvas(canvas, file.type, quality.value);
 
-        reader.onload = (event) => {
-            const img = new Image();
-            img.onload = () => {
-                const { canvas, ctx } = createCanvas(img);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        // Si no se redujo el tamaño en píxeles y el resultado pesa más, el original ya era la mejor opción.
+        const sameSize = canvas.width === image.width && canvas.height === image.height;
+        const keepOriginal = sameSize && blob.size >= file.size;
+        const originalExtension = file.name.includes('.') ? file.name.split('.').pop() : extension;
 
-                canvas.toBlob(
-                    (blob) => {
-                        if (!blob) {
-                            return resolve(null);
-                        }
-                        const url = URL.createObjectURL(blob);
-                        resolve({
-                            name: newName || file.name,
-                            originalSize: file.size,
-                            newSize: blob.size,
-                            url,
-                        });
-                    },
-                    file.type || 'image/jpeg',
-                    quality.value
-                );
-            };
-            img.src = event.target.result;
+        return {
+            name: `toolsbox-compress-${index}.${keepOriginal ? originalExtension : extension}`,
+            originalSize: file.size,
+            newSize: keepOriginal ? file.size : blob.size,
+            url: URL.createObjectURL(keepOriginal ? file : blob),
         };
-
-        reader.readAsDataURL(file);
-    });
+    } finally {
+        release();
+    }
 }
 
 async function compressImages() {
@@ -254,24 +242,16 @@ async function compressImages() {
     const total = files.value.length;
     const queue = [...files.value];
     let processed = 0;
+    const failed = [];
 
     for (const item of queue) {
-        const nameExtension = (() => {
-            const nameParts = item.file.name.split('.');
-            if (nameParts.length > 1) {
-                return nameParts.pop();
-            }
-            const mimeExtensionMap = {
-                'image/jpeg': 'jpg',
-                'image/png': 'png',
-                'image/webp': 'webp',
-            };
-            return mimeExtensionMap[item.file.type] || 'jpg';
-        })();
-
-        const newName = `toolsbox-compress-${processed + 1}.${nameExtension}`;
-
-        const result = await compressSingle(item.file, newName);
+        let result = null;
+        try {
+            result = await compressSingle(item.file, processed + 1);
+        } catch (error) {
+            console.error(error);
+            failed.push(item.name);
+        }
         if (result) {
             compressed.value.push(result);
         }
@@ -291,7 +271,9 @@ async function compressImages() {
     }
 
     isProcessing.value = false;
-    uploadMessage.value = 'Proceso de compresión finalizado correctamente.';
+    uploadMessage.value = failed.length
+        ? `No pudimos leer: ${failed.join(', ')}. El archivo puede estar dañado.`
+        : 'Proceso de compresión finalizado correctamente.';
 }
 
 // -------------------- DESCARGAS --------------------
@@ -311,47 +293,8 @@ function downloadAll() {
 }
 
 // -------------------- JSON-LD / SEO --------------------
-const jsonLd = computed(() => {
-    const faqStructured = Array.isArray(seoData.value.faq)
-        ? seoData.value.faq.map((item) => ({
-            '@type': 'Question',
-            name: item.question,
-            acceptedAnswer: {
-                '@type': 'Answer',
-                text: item.answer,
-            },
-        }))
-        : [];
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.url,
-        applicationCategory: 'Multimedia',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        description: pageDescription.value,
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.url,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
 // Drag & drop
 const isDragging = ref(false);
-
-const { ogImageUrl } = useOgImage(seoData.value);
 
 function processFiles(selected, { append = false } = {}) {
     const valid = selected.filter((f) => f.type.startsWith('image/'));
@@ -409,56 +352,20 @@ function handleDragLeave() {
     isDragging.value = false;
 }
 
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
 onBeforeUnmount(() => {
     clearCompressed();
     clearFiles();
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
 });
 </script>
 
 <template>
-        <!-- HEAD SEO -->
-
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-
-            <!-- Open Graph -->
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-
-            <!-- Twitter Cards -->
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-
-            <!-- Canonical -->
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
-
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
                     <div class="col-lg-10">
                         <p class="text-uppercase small mb-2 text-info fw-semibold">Compresor de imágenes</p>
                         <h1 class="display-5 fw-bold mb-3">
-                            {{ seoData.h1 }} 💻
+                            {{ seoData.h1 }}
                         </h1>
                         <p class="lead text-white-50 mb-3">
                             {{ pageDescription }}
@@ -466,7 +373,6 @@ onBeforeUnmount(() => {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Controla calidad</span>
                             <span class="badge bg-info text-dark">Ajusta dimensiones</span>
-                            <span class="badge bg-info text-dark">Optimizado SEO</span>
                         </div>
                     </div>
                 </div>
@@ -695,81 +601,15 @@ onBeforeUnmount(() => {
             <!-- Recomendaciones rápidas -->
             <div class="row gy-4 mb-4">
                 <div class="col-lg-8 mx-auto">
-                    <section aria-labelledby="how-it-works">
-                        <h2 id="how-it-works" class="h4 fw-bold mb-3">Recomendaciones rápidas de tamaño y peso:</h2>
+                    <section aria-labelledby="recomendaciones">
+                        <h2 id="recomendaciones" class="h4 fw-bold mb-3">Recomendaciones rápidas de tamaño y peso:</h2>
                         <p class="text-muted small mb-2">✅ <strong>Web / Landing:</strong> 1600–1920 px de ancho, &lt; 300 KB para imágenes principales.</p>
                         <p class="text-muted small mb-2">✅ <strong>Blog / Contenido:</strong> ~1200 px de ancho, 100–200 KB por imagen.</p>
                         <p class="text-muted small mb-2">✅ <strong>Aplicaciones:</strong> entre 800 y 1200 px de ancho, priorizando nitidez sin superar 300 KB.</p>
                         <p class="text-muted small mb-2">✅ <strong>Redes sociales:</strong> 1080x1080 (feed) o 1080x1920 (stories/reels), hasta 400 KB por pieza.</p>
                     </section>
                 </div>
-                <!-- CONTENIDO SEO: CÓMO FUNCIONA + FAQ + ENLACES INTERNOS -->
-                <div class="row gy-4 mb-4">
-                    <div class="col-lg-8 mx-auto">
-                        <section aria-labelledby="how-it-works">
-                            <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                                ¿Cómo funciona el compresor de imágenes de Toolsbox Codwelt?
-                            </h2>
-                            <p class="text-muted small mb-2">
-                                La compresión se realiza directamente en tu navegador utilizando
-                                tecnologías modernas de procesamiento de imágenes. Así evitas subir
-                                archivos a servidores externos y mantienes el control de tu
-                                información.
-                            </p>
-                            <p class="text-muted small mb-0">
-                                Ideal para optimizar imágenes antes de subirlas a tu página web,
-                                tienda virtual o campañas de publicidad, mejorando la velocidad de
-                                carga y el rendimiento SEO.
-                            </p>
-                        </section>
-                    </div>
-                </div>
-                <div class="row gy-4 mb-5">
-                    <div class="col-lg-8 mx-auto">
-                        <section aria-labelledby="faq">
-                            <h2 id="faq" class="h4 fw-bold mb-3">
-                                Preguntas frecuentes sobre la compresión de imágenes online
-                            </h2>
-                            <div class="accordion" id="accordionFaq">
-                                <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                    <h2 class="accordion-header" :id="`heading-${index}`">
-                                        <button class="accordion-button collapsed" type="button"
-                                            data-bs-toggle="collapse" :data-bs-target="`#collapse-${index}`"
-                                            aria-expanded="false" :aria-controls="`collapse-${index}`">
-                                            <span class="small fw-semibold">
-                                                {{ item.question }}
-                                            </span>
-                                        </button>
-                                    </h2>
-                                    <div :id="`collapse-${index}`" class="accordion-collapse collapse"
-                                        :aria-labelledby="`heading-${index}`" data-bs-parent="#accordionFaq">
-                                        <div class="accordion-body small text-muted">
-                                            {{ item.answer }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
-                </div>
 
-                <div class="row mb-4">
-                    <div class="col-lg-8 mx-auto">
-                        <section aria-label="otras-herramientas">
-                            <p class="small text-muted">
-                                Próximamente encontrarás en Toolsbox Codwelt otras herramientas
-                                gratuitas como
-                                <a href="/redimensionar-imagenes-online-gratis" class="link-primary">
-                                    redimensionar imágenes online
-                                </a>
-                                y
-                                <a href="/convertir-webp-a-png-gratis" class="link-primary">
-                                    conversores de formato para WebP a Png.
-                                </a>
-                            </p>
-                        </section>
-                    </div>
-                </div>
             </div>
         </div>
 </template>

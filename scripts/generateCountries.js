@@ -2,6 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { countries as countriesList } from 'countries-list';
 import { fileURLToPath } from 'url';
 
 // __dirname emulado en ESM
@@ -22,99 +23,37 @@ function iso2ToFlag(iso2) {
         .join('');
 }
 
-// 2. Mapa país -> continente (por ISO2)
-// Puedes ir completando este mapa poco a poco.
-// Los que no estén aquí quedarán como "Unknown".
-const continentMap = {
-    // América del Sur
-    AR: 'South America',
-    BO: 'South America',
-    BR: 'South America',
-    CL: 'South America',
-    CO: 'South America',
-    EC: 'South America',
-    GY: 'South America',
-    PY: 'South America',
-    PE: 'South America',
-    SR: 'South America',
-    UY: 'South America',
-    VE: 'South America',
-
-    // América del Norte y Central
-    CA: 'North America',
-    US: 'North America',
-    MX: 'North America',
-    CR: 'North America',
-    SV: 'North America',
-    GT: 'North America',
-    HN: 'North America',
-    NI: 'North America',
-    PA: 'North America',
-    DO: 'North America',
-    HT: 'North America',
-    CU: 'North America',
-
-    // Europa (ejemplos, puedes extender)
-    ES: 'Europe',
-    PT: 'Europe',
-    FR: 'Europe',
-    DE: 'Europe',
-    IT: 'Europe',
-    GB: 'Europe',
-    IE: 'Europe',
-    NL: 'Europe',
-    BE: 'Europe',
-    LU: 'Europe',
-    CH: 'Europe',
-    SE: 'Europe',
-    NO: 'Europe',
-    DK: 'Europe',
-    FI: 'Europe',
-    PL: 'Europe',
-    CZ: 'Europe',
-    AT: 'Europe',
-    GR: 'Europe',
-
-    // Asia (ejemplos)
-    CN: 'Asia',
-    JP: 'Asia',
-    KR: 'Asia',
-    KP: 'Asia',
-    IN: 'Asia',
-    ID: 'Asia',
-    SG: 'Asia',
-    TH: 'Asia',
-    MY: 'Asia',
-    PH: 'Asia',
-    SA: 'Asia',
-    AE: 'Asia',
-    QA: 'Asia',
-    TR: 'Asia',
-
-    // África (ejemplos)
-    ZA: 'Africa',
-    NG: 'Africa',
-    EG: 'Africa',
-    MA: 'Africa',
-    DZ: 'Africa',
-    KE: 'Africa',
-    ET: 'Africa',
-    GH: 'Africa',
-    TZ: 'Africa',
-    SN: 'Africa',
-
-    // Oceanía (ejemplos)
-    AU: 'Oceania',
-    NZ: 'Oceania',
-    FJ: 'Oceania',
-    PG: 'Oceania'
-    // 👉 Puedes seguir completando el resto si quieres tener todos 100% mapeados
+// 2. Continente y moneda por ISO2 (datos de countries-list, licencia MIT)
+const continentNames = {
+    AF: 'África',
+    AN: 'Antártida',
+    AS: 'Asia',
+    EU: 'Europa',
+    NA: 'América del Norte y Central',
+    OC: 'Oceanía',
+    SA: 'América del Sur',
 };
+
+// Territorios que countries-list no incluye.
+const overrides = {
+    BV: { continent: 'AN', currency: ['NOK'] },
+    HM: { continent: 'AN', currency: ['AUD'] },
+    UM: { continent: 'OC', currency: ['USD'] },
+};
+
+const currencyNames = new Intl.DisplayNames(['es'], { type: 'currency' });
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // 3. Transformar al formato que va a usar Vue
 const transformed = baseCountries.map((c) => {
     const iso2 = (c.iso2 || '').toUpperCase();
     const iso3 = (c.iso3 || '').toUpperCase();
+
+    const details = countriesList[iso2] || overrides[iso2];
+    if (!details) {
+        throw new Error(`Falta el continente y la moneda de ${iso2} (${c.nameES || c.name}).`);
+    }
+    const currencyCode = details.currency[0] || '';
 
     return {
         nameEn: c.nameEN || c.nameEn || c.name || '',
@@ -122,10 +61,10 @@ const transformed = baseCountries.map((c) => {
         iso2,
         iso3,
         dialCode: c.phoneCode ? '+' + c.phoneCode.replace(/\s+/g, '') : '',
-        currencyCode: c.currencyCode || '',
-        currencyName: c.currencyName || '',
+        currencyCode: currencyCode,
+        currencyName: currencyCode ? capitalize(currencyNames.of(currencyCode)) : '',
         flag: iso2ToFlag(iso2),
-        continent: continentMap[iso2] || 'Unknown'
+        continent: continentNames[details.continent]
     };
 });
 

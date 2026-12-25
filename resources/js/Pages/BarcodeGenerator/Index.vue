@@ -1,21 +1,17 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({ layout: AppLayout });
 
 const props = defineProps({ seo: { type: Object, required: true } });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Generador de códigos de barras online');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Genera códigos de barras Code 39 con colores personalizados, fondo y tamaño ajustable. Descarga en PNG sin salir del navegador.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const form = ref({
     text: 'ABC-12345',
@@ -30,31 +26,6 @@ const form = ref({
 const canvasRef = ref(null);
 const downloadUrl = ref('');
 const copied = ref(false);
-const jsonLdScriptEl = ref(null);
-
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'Utility',
-        description: pageDescription.value,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        potentialAction: { '@type': 'UseAction', target: seoData.value.canonical },
-        mainEntity: { '@type': 'FAQPage', mainEntity: faqStructured.value },
-    })
-);
-
 // Code 39 encoding table
 const code39 = {
     '0': '101001101101',
@@ -116,8 +87,6 @@ function encodeCode39(data) {
         if (!seq) continue;
         sequences.push(seq);
     }
-    // narrow bar = 1, wide bar = 2.5 * moduleWidth approx using pattern digits (1=bar,0=space) with widths 1/2 for 1/0? Actually code39 uses 9 elements (bars/spaces) widths 1 or 2-3.
-    // Here we treat '1' as bar, '0' as space and alternate width 1/2. We'll approximate by single module width and double for wide bits using pairs.
     return { sequences, text: cleaned };
 }
 
@@ -125,10 +94,12 @@ function drawBarcode() {
     const { sequences, text } = encodeCode39(form.value.text);
     const moduleWidth = Math.max(1, Number(form.value.moduleWidth) || 2);
     const height = Math.max(60, Number(form.value.height) || 120);
-    const margin = Math.max(4, Number(form.value.margin) || 4);
+    // Code 39 exige al menos 10 módulos en blanco a cada lado para que el lector lo reconozca.
+    const margin = Math.max(10 * moduleWidth, Number(form.value.margin) || 0);
 
-    // Each character is 12 modules (bars/spaces) in our mapping, using width 1 units each. We'll scale by moduleWidth.
-    const totalModules = sequences.reduce((sum, seq) => sum + seq.length, 0);
+    // Entre caracteres va un módulo en blanco: sin él las barras se pegan y el código no se puede leer.
+    const pattern = sequences.join('0');
+    const totalModules = pattern.length;
     const width = totalModules * moduleWidth + margin * 2;
 
     const canvas = canvasRef.value;
@@ -143,15 +114,10 @@ function drawBarcode() {
 
     ctx.fillStyle = form.value.barColor || '#000000';
     let x = margin;
-    sequences.forEach((seq) => {
-        for (let i = 0; i < seq.length; i++) {
-            const bit = seq[i];
-            if (bit === '1') {
-                ctx.fillRect(x, margin, moduleWidth, height);
-            }
-            x += moduleWidth;
-        }
-    });
+    for (const bit of pattern) {
+        if (bit === '1') ctx.fillRect(x, margin, moduleWidth, height);
+        x += moduleWidth;
+    }
 
     if (form.value.showText) {
         ctx.fillStyle = '#333';
@@ -200,37 +166,15 @@ function copyPng() {
 
 onMounted(() => {
     drawBarcode();
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
     if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
 });
 </script>
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -339,57 +283,6 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">¿Cómo usar esta herramienta?</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">1) Escribe el texto (Code 39) que quieres codificar.</li>
-                                    <li class="list-group-item small">2) Ajusta colores, tamaño, margen y decide si mostrar el texto debajo.</li>
-                                    <li class="list-group-item small">3) Genera y copia o descarga el PNG.</li>
-                                    <li class="list-group-item small">4) Úsalo en etiquetas, envíos o inventario.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionBarcode">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-barcode-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-barcode-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-barcode-${index}`"
-                                            >
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-barcode-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-barcode-${index}`"
-                                            data-bs-parent="#accordionBarcode"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
     </div>

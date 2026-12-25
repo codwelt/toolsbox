@@ -1,35 +1,33 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="es">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    @php
-        $toolsCategories = config('tools.categories', []);
-        $currentPath = '/' . trim(request()->path(), '/');
-        $defaultSeo = [
-            'title' => 'Toolsbox Codwelt | Herramientas online gratuitas para imágenes y recursos digitales',
-            'description' => 'Suite de herramientas online gratuitas de Codwelt para comprimir imágenes, redimensionar, quitar fondo, convertir formatos, poner marcas de agua y más.',
-            'canonical' => url()->current(),
-        ];
-
-        $serverSeo = $defaultSeo;
-
-        foreach ($toolsCategories as $category) {
-            foreach ($category['items'] ?? [] as $tool) {
-                if (($tool['path'] ?? null) === $currentPath) {
-                    $serverSeo = [
-                        'title' => $tool['title'] ?? $defaultSeo['title'],
-                        'description' => $tool['description'] ?? $defaultSeo['description'],
-                        'canonical' => $tool['canonical'] ?? url()->current(),
-                    ];
-                    break 2;
-                }
-            }
-        }
-
-        $ogImage = asset('toolsbox.png');
-    @endphp
+    @php($meta = $page['props']['meta'] ?? \App\Support\ToolCatalog::meta(request()->path()))
+    <title inertia>{{ $meta['title'] }}</title>
+    <meta name="description" content="{{ $meta['description'] }}">
+    @if ($meta['canonical'])
+        <link rel="canonical" href="{{ $meta['canonical'] }}">
+        <meta property="og:url" content="{{ $meta['canonical'] }}">
+    @else
+        <meta name="robots" content="noindex">
+    @endif
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ToolsBox de Codwelt">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:title" content="{{ $meta['title'] }}">
+    <meta property="og:description" content="{{ $meta['description'] }}">
+    <meta property="og:image" content="{{ $meta['image'] }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $meta['title'] }}">
+    <meta name="twitter:description" content="{{ $meta['description'] }}">
+    <meta name="twitter:image" content="{{ $meta['image'] }}">
+    @foreach ($meta['jsonLd'] as $schema)
+        <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+    @endforeach
 
     <!-- Favicons generados con Toolsbox Codwelt -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -39,7 +37,6 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180x180.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
-    <title inertia>{{ config('app.name', 'ToolsBox') }}</title>
     {{-- Google Tag Manager --}}
     @if (app()->environment('production') && config('services.gtm.id'))
         <!-- Google Tag Manager -->
@@ -60,29 +57,11 @@
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
     <!-- Scripts -->
-    @routes
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @inertiaHead
-
-    @if($serverSeo)
-        <meta name="description" content="{{ $serverSeo['description'] }}">
-        <link rel="canonical" href="{{ $serverSeo['canonical'] }}">
-
-        <!-- Open Graph / WhatsApp -->
-        <meta property="og:type" content="website">
-        <meta property="og:title" content="{{ $serverSeo['title'] }}">
-        <meta property="og:description" content="{{ $serverSeo['description'] }}">
-        <meta property="og:url" content="{{ $serverSeo['canonical'] }}">
-        <meta property="og:image" content="{{ $ogImage }}">
-        <meta property="og:image:alt" content="{{ $serverSeo['title'] }}">
-
-        <!-- Twitter -->
-        <meta name="twitter:card" content="summary_large_image">
-        <meta name="twitter:title" content="{{ $serverSeo['title'] }}">
-        <meta name="twitter:description" content="{{ $serverSeo['description'] }}">
-        <meta name="twitter:image" content="{{ $ogImage }}">
+    @if (Route::has('login'))
+        @routes
     @endif
-
+    @vite(['resources/css/app.css', 'resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
+    @inertiaHead
 </head>
 
 <body class="font-sans antialiased">
@@ -96,7 +75,8 @@
         <!-- End Google Tag Manager (noscript) -->
     @endif
 
-    @inertia
+    {{-- El HTML generado en el build se ve antes de cargar JavaScript; Vue lo reemplaza por la misma página ya interactiva. --}}
+    <div id="app" data-page="{{ json_encode($page) }}">{!! \App\Support\ToolCatalog::prerendered(request()->path()) !!}</div>
 </body>
 
 </html>

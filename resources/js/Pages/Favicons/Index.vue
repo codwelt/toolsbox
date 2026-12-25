@@ -1,9 +1,8 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref } from 'vue';
 import axios from 'axios';
+import { serverErrorMessage } from '@/lib/httpError';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 defineOptions({
     layout: AppLayout,
 });
@@ -16,13 +15,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Generador de favicons online gratis');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Sube una imagen y obtén favicon.ico, iconos PNG y el código HTML listo para tu sitio web.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 // ESTADO
 const selectedFile = ref(null);
@@ -110,11 +107,7 @@ async function generateFavicons() {
         zipUrl.value = response.data.zip_url;
     } catch (error) {
         console.error(error);
-        if (error.response?.data?.message) {
-            errorMessage.value = error.response.data.message;
-        } else {
-            errorMessage.value = 'Ocurrió un error al generar los favicons.';
-        }
+        errorMessage.value = await serverErrorMessage(error, 'Ocurrió un error al generar los favicons.');
     } finally {
         isProcessing.value = false;
     }
@@ -122,81 +115,19 @@ async function generateFavicons() {
 
 function downloadZip() {
     if (!zipUrl.value) return;
-    window.location.href = zipUrl.value;
+    const a = document.createElement('a');
+    a.href = zipUrl.value;
+    a.download = 'favicons.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
 }
 
 // JSON-LD
-const jsonLd = computed(() => {
-    const faqStructured = (seoData.value.faq || []).map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.url,
-        applicationCategory: 'Multimedia',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        description: pageDescription.value,
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.url,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
-
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
@@ -209,7 +140,6 @@ onBeforeUnmount(() => {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">favicon.ico + PNG</span>
                             <span class="badge bg-info text-dark">Snippet HTML listo</span>
-                            <span class="badge bg-info text-dark">Optimizado SEO</span>
                         </div>
                     </div>
                 </div>
@@ -355,89 +285,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- CONTENIDO SEO / EDUCACIÓN -->
-            <div class="row gy-4 mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="how-it-works">
-                        <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                            ¿Dónde se pone el código del favicon y cómo usarlo correctamente?
-                        </h2>
-                        <p class="text-muted small mb-2">
-                            El snippet HTML que genera esta herramienta debe ir dentro de la
-                            etiqueta <code>&lt;head&gt;</code> de tu sitio. Esto garantiza que
-                            navegadores, sistemas operativos y motores de búsqueda detecten
-                            correctamente tu favicon.
-                        </p>
-                        <p class="text-muted small mb-2">
-                            En proyectos Laravel, lo habitual es tener una vista de layout
-                            principal (por ejemplo <code>app.blade.php</code>) donde defines
-                            los metadatos globales. El bloque de favicons debe incluirse ahí
-                            para que aplique a todas las páginas.
-                        </p>
-                        <p class="text-muted small mb-0">
-                            En WordPress, puedes pegar el código en <code>header.php</code>, o
-                            utilizar las opciones del tema si permite configurar la imagen del
-                            sitio. Si optas por subir las imágenes manualmente, puedes seguir
-                            usando las rutas generadas por esta herramienta y mantener un
-                            control más preciso de tus favicons.
-                        </p>
-                    </section>
-                </div>
-            </div>
-
-            <!-- FAQ SEO -->
-            <div class="row gy-4 mb-5">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="faq">
-                        <h2 id="faq" class="h4 fw-bold mb-3">
-                            Preguntas frecuentes sobre favicons para sitios web
-                        </h2>
-
-                        <div class="accordion" id="accordionFaqFavicons">
-                            <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                <h2 class="accordion-header" :id="`heading-favicon-${index}`">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                        :data-bs-target="`#collapse-favicon-${index}`" aria-expanded="false"
-                                        :aria-controls="`collapse-favicon-${index}`">
-                                        <span class="small fw-semibold">
-                                            {{ item.question }}
-                                        </span>
-                                    </button>
-                                </h2>
-                                <div :id="`collapse-favicon-${index}`" class="accordion-collapse collapse"
-                                    :aria-labelledby="`heading-favicon-${index}`"
-                                    data-bs-parent="#accordionFaqFavicons">
-                                    <div class="accordion-body small text-muted">
-                                        {{ item.answer }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
-
-            <!-- ENLACES A OTRAS HERRAMIENTAS -->
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-label="otras-herramientas">
-                        <p class="small text-muted">
-                            Complementa tus favicons con otras herramientas gratuitas de
-                            Toolsbox Codwelt, como
-                            <a href="/comprimir-imagenes-online-gratis" class="link-primary">
-                                comprimir imágenes online
-                            </a>,
-                            <a href="/redimensionar-imagenes-online" class="link-primary">
-                                redimensionar imágenes
-                            </a>
-                            y
-                            <a href="/quitar-fondo-imagen" class="link-primary">
-                                quitar el fondo de tus imágenes
-                            </a>.
-                        </p>
-                    </section>
-                </div>
-            </div>
         </div>
     </div>
 </template>

@@ -1,9 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import { emojiCategories } from '@/emoji/emojiLibrary';
+import { computed, ref, shallowRef, onMounted, nextTick } from 'vue';
+import { normalizeText } from '@/lib/text';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 defineOptions({
     layout: AppLayout,
 });
@@ -14,8 +12,6 @@ const props = defineProps({
         required: true,
     },
 });
-
-const { ogImageUrl } = useOgImage(props.seo);
 
 // --------- PAISES / CÓDIGOS ---------
 const countries = [
@@ -95,9 +91,18 @@ const emojiSearch = ref('');
  * filtrando solo los que pertenecen al set "whatsapp".
  * Cada item tendrá al menos: char, name, keywords, categoryId.
  */
+const emojiCategories = shallowRef([]);
+
+async function toggleEmojiPicker() {
+    showEmojiPicker.value = !showEmojiPicker.value;
+    if (showEmojiPicker.value && !emojiCategories.value.length) {
+        emojiCategories.value = (await import('@/emoji/emojiLibrary')).emojiCategories;
+    }
+}
+
 const emojis = computed(() => {
     const list = [];
-    emojiCategories.forEach((category) => {
+    emojiCategories.value.forEach((category) => {
         (category.emojis || []).forEach((emoji) => {
             if (emoji.sets && emoji.sets.includes('whatsapp')) {
                 list.push({
@@ -112,17 +117,16 @@ const emojis = computed(() => {
 });
 
 const filteredEmojis = computed(() => {
-    const q = emojiSearch.value.toLowerCase().trim();
+    const q = normalizeText(emojiSearch.value);
     if (!q) return emojis.value;
     return emojis.value.filter((e) => {
-        const nameMatch = (e.name || '').toLowerCase().includes(q);
+        const nameMatch = normalizeText(e.name).includes(q);
         const kwMatch = (e.keywords || []).some((k) =>
-            k.toLowerCase().includes(q)
+            normalizeText(k).includes(q)
         );
         return nameMatch || kwMatch;
     });
 });
-
 
 // --------- FORMATO (BOTONES B I S CODE) ---------
 function applyFormat(type) {
@@ -209,10 +213,18 @@ function useSuggestion(s) {
 
 // --------- LINKS DE WHATSAPP ---------
 const sanitizedPhone = computed(() => {
-    const digits = phoneNumber.value.replace(/\D/g, '');
+    const raw = phoneNumber.value.trim();
+    const digits = raw.replace(/\D/g, '');
     const cc = currentCountry.value.dialCode;
     if (!digits) return '';
-    return cc + digits;
+
+    // Número pegado en formato internacional: ya trae su indicativo.
+    if (raw.startsWith('+')) return digits;
+    if (digits.startsWith('00')) return digits.slice(2);
+
+    // Los números nacionales llegan a 10 dígitos (11 en Brasil, Argentina y Alemania).
+    const maxNational = ['55', '54', '49'].includes(cc) ? 11 : 10;
+    return digits.startsWith(cc) && digits.length > maxNational ? digits : cc + digits;
 });
 
 const encodedMessage = computed(() =>
@@ -267,79 +279,10 @@ onMounted(() => {
 });
 
 // --------- JSON-LD SEO ---------
-const jsonLd = computed(() => {
-    const faqStructured = (props.seo.faq || []).map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: props.seo.title,
-        url: props.seo.url,
-        applicationCategory: 'CommunicationApplication',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        description: props.seo.description,
-        potentialAction: {
-            '@type': 'UseAction',
-            target: props.seo.url,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-        <Head :title="seo.title">
-            <meta name="description" :content="seo.description" />
-            <meta
-                v-if="seo.keywords && seo.keywords.length"
-                name="keywords"
-                :content="seo.keywords.join(', ')"
-            />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="seo.title" />
-            <meta property="og:description" :content="seo.description" />
-            <meta property="og:url" :content="seo.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="seo.title" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="seo.title" />
-            <meta name="twitter:description" :content="seo.description" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seo.canonical" />
-        </Head>
-
         <div class="container py-5">
             <!-- HERO -->
             <div class="row mb-4">
@@ -544,7 +487,7 @@ onBeforeUnmount(() => {
                                             <button
                                                 type="button"
                                                 class="btn btn-outline-secondary btn-sm"
-                                                @click="showEmojiPicker = !showEmojiPicker"
+                                                @click="toggleEmojiPicker"
                                             >
                                                 😊 Emojis
                                             </button>
@@ -702,91 +645,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- CONTENIDO SEO / FAQ -->
-            <div class="row gy-4 mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="how-it-works">
-                        <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                            ¿Cómo funciona el generador de links de WhatsApp?
-                        </h2>
-                        <p class="text-muted small mb-2">
-                            La herramienta genera automáticamente la URL oficial de WhatsApp a
-                            partir del código de país, el número de teléfono y el mensaje
-                            personalizado que definas. El texto se codifica para que los emojis,
-                            saltos de línea y formatos compatibles se vean correctamente.
-                        </p>
-                        <p class="text-muted small mb-0">
-                            Solo tienes que copiar el enlace y usarlo en botones, banners o
-                            enlaces de texto dentro de tu página web o tienda virtual para
-                            recibir mensajes directos en tu WhatsApp.
-                        </p>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row gy-4 mb-5">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="faq">
-                        <h2 id="faq" class="h4 fw-bold mb-3">
-                            Preguntas frecuentes sobre enlaces de WhatsApp
-                        </h2>
-
-                        <div class="accordion" id="accordionFaqWhatsapp">
-                            <div
-                                class="accordion-item"
-                                v-for="(item, index) in seo.faq"
-                                :key="index"
-                            >
-                                <h2 class="accordion-header" :id="`heading-wa-${index}`">
-                                    <button
-                                        class="accordion-button collapsed"
-                                        type="button"
-                                        data-bs-toggle="collapse"
-                                        :data-bs-target="`#collapse-wa-${index}`"
-                                        aria-expanded="false"
-                                        :aria-controls="`collapse-wa-${index}`"
-                                    >
-                                        <span class="small fw-semibold">
-                                            {{ item.question }}
-                                        </span>
-                                    </button>
-                                </h2>
-                                <div
-                                    :id="`collapse-wa-${index}`"
-                                    class="accordion-collapse collapse"
-                                    :aria-labelledby="`heading-wa-${index}`"
-                                    data-bs-parent="#accordionFaqWhatsapp"
-                                >
-                                    <div class="accordion-body small text-muted">
-                                        {{ item.answer }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-label="otras-herramientas">
-                        <p class="small text-muted">
-                            En Toolsbox Codwelt también encuentras herramientas gratuitas para
-                            <a href="/comprimir-imagenes-online-gratis" class="link-primary">
-                                comprimir imágenes
-                            </a>,
-                            <a href="/redimensionar-imagenes-online-gratis" class="link-primary">
-                                redimensionar fotos
-                            </a>
-                            y
-                            <a href="/quitar-fondo-imagen-gratis" class="link-primary">
-                                quitar el fondo de tus imágenes
-                            </a>
-                            y optimizar toda tu presencia digital.
-                        </p>
-                    </section>
-                </div>
-            </div>
         </div>
     </div>
 </template>

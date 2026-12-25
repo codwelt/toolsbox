@@ -1,8 +1,6 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,30 +14,34 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Decodificar Base64 online gratis');
 const pageDescription = computed(
     () => seoData.value.description || 'Convierte texto Base64 a formato legible sin salir del navegador.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const base64Input = ref('U29wYSB1biBzdHJpbmcgZW4gQmFzZTY0IGFwcm9waWFkby4=');
-const decodedText = computed(() => {
-    if (!base64Input.value) return '';
+const decoded = computed(() => {
+    const input = base64Input.value
+        .trim()
+        .replace(/^data:[^,]*;base64,/i, '')
+        .replace(/\s+/g, '')
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+    if (!input) return { text: '', error: '' };
+
+    let bytes;
     try {
-        const raw = atob(base64Input.value);
-        return decodeURIComponent(
-            raw
-                .split('')
-                .map((char) => {
-                    const code = char.charCodeAt(0);
-                    return '%' + code.toString(16).padStart(2, '0');
-                })
-                .join('')
-        );
-    } catch (error) {
-        return '';
+        bytes = Uint8Array.from(atob(input), (char) => char.charCodeAt(0));
+    } catch {
+        return { text: '', error: 'El texto no es Base64 válido. Revisa que esté completo y sin caracteres extraños.' };
+    }
+
+    try {
+        return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), error: '' };
+    } catch {
+        return { text: '', error: 'El Base64 es válido, pero contiene un archivo (imagen, PDF…) y no texto.' };
     }
 });
+const decodedText = computed(() => decoded.value.text);
 
 const copyFeedback = ref('');
 
@@ -64,22 +66,6 @@ function clearFields() {
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -93,7 +79,6 @@ function clearFields() {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Sin instalar nada</span>
                             <span class="badge bg-info text-dark">Listo para inspectores</span>
-                            <span class="badge bg-info text-dark">Funciona offline</span>
                         </div>
                     </div>
                 </div>
@@ -120,6 +105,7 @@ function clearFields() {
                                 v-model="base64Input"
                                 placeholder="Ingresa tu Base64 aquí..."
                             ></textarea>
+                                <div v-if="decoded.error" class="alert alert-danger small mt-2 mb-0" role="alert">{{ decoded.error }}</div>
                         </div>
                     </div>
                 </div>

@@ -1,21 +1,17 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({ layout: AppLayout });
 
 const props = defineProps({ seo: { type: Object, required: true } });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Analizador de texto con detección IA');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Analiza tu texto, estima similitud con escritura de IA y recibe sugerencias para mejorar la redacción.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const textInput = ref(`La escritura clara transmite ideas de forma concisa y directa. Usar párrafos equilibrados y vocabulario variado ayuda a mantener la atención y a evitar repeticiones. Este analizador ofrece métricas y sugerencias para mejorar tu estilo.`);
 const analysis = ref({
@@ -28,36 +24,12 @@ const analysis = ref({
 });
 const copied = ref(false);
 const downloadUrl = ref('');
-const jsonLdScriptEl = ref(null);
 const aiColor = computed(() => {
     if (analysis.value.aiScore >= 75) return '#dc3545';
     if (analysis.value.aiScore >= 50) return '#fd7e14';
     if (analysis.value.aiScore >= 25) return '#ffc107';
     return '#198754';
 });
-
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'Utility',
-        description: pageDescription.value,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        potentialAction: { '@type': 'UseAction', target: seoData.value.canonical },
-        mainEntity: { '@type': 'FAQPage', mainEntity: faqStructured.value },
-    })
-);
 
 function splitSentences(text) {
     return (text || '')
@@ -169,43 +141,21 @@ function downloadText() {
 
 onMounted(() => {
     analyzeText();
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
     if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
 });
 </script>
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
                     <div class="col-lg-10">
-                        <p class="text-uppercase small mb-2 text-info fw-semibold">Redacción y IA</p>
+                        <p class="text-uppercase small mb-2 text-info fw-semibold">Redacción e IA</p>
                         <h1 class="display-5 fw-bold mb-3">{{ seoData.h1 }}</h1>
                         <p class="lead text-white-50 mb-3">
                             {{ pageDescription }}
@@ -306,57 +256,6 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">¿Cómo usar esta herramienta?</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">1) Pega tu texto y obtén métricas de claridad y variedad.</li>
-                                    <li class="list-group-item small">2) Revisa la estimación de similitud con IA y las sugerencias.</li>
-                                    <li class="list-group-item small">3) Mejora vocabulario, longitud de oraciones y evita repeticiones.</li>
-                                    <li class="list-group-item small">4) Copia o descarga el texto tras editarlo.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionAnalyzer">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-analyzer-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-analyzer-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-analyzer-${index}`"
-                                            >
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-analyzer-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-analyzer-${index}`"
-                                            data-bs-parent="#accordionAnalyzer"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
     </div>

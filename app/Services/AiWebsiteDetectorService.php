@@ -2,22 +2,29 @@
 
 namespace App\Services;
 
-use DOMDocument;
+use App\Services\Concerns\ReadsWebPages;
 use DOMXPath;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class AiWebsiteDetectorService
 {
+    use ReadsWebPages;
+
+    /**
+     * Huellas técnicas de cada constructor. Se buscan solo en la meta generator y en los
+     * dominios desde los que la página carga recursos, nunca en el texto visible.
+     */
     private array $aiBuilders = [
-        ['name' => 'Framer (AI builder)', 'markers' => ['framer.com', 'framer.site', 'data-framer', 'framer-analytics']],
-        ['name' => 'Wix ADI', 'markers' => ['wix-adi', 'wix.com', 'x-wix']],
-        ['name' => 'Durable.co', 'markers' => ['durable.co', 'durable.ai']],
-        ['name' => '10Web', 'markers' => ['10web', 'ai-site', '10web.io']],
-        ['name' => 'Bookmark AiDA', 'markers' => ['aida', 'bookmark.com', 'bookmarkcdn']],
-        ['name' => 'Hostinger Website Builder', 'markers' => ['hostinger', 'hbuilder', 'zyro.com']],
-        ['name' => 'GoDaddy Airo', 'markers' => ['godaddy', 'airo']],
-        ['name' => 'Webflow AI', 'markers' => ['webflow.io', 'webflow.com', 'w-nav', 'w-slider']],
+        ['name' => 'Lovable', 'generator' => ['lovable'], 'domains' => ['lovable.app', 'lovable.dev', 'gpteng.co']],
+        ['name' => 'v0 (Vercel)', 'generator' => ['v0.app', 'v0.dev'], 'domains' => ['v0.app', 'v0.dev']],
+        ['name' => 'Bolt', 'generator' => ['bolt.new'], 'domains' => ['bolt.new', 'bolt.host']],
+        ['name' => 'Durable', 'generator' => ['durable'], 'domains' => ['durable.co', 'durable.ai']],
+        ['name' => '10Web', 'generator' => ['10web'], 'domains' => ['10web.io', '10web.me']],
+        ['name' => 'Framer', 'generator' => ['framer'], 'domains' => ['framer.com', 'framerusercontent.com', 'framer.website']],
+        ['name' => 'Wix', 'generator' => ['wix.com'], 'domains' => ['wixstatic.com', 'parastorage.com']],
+        ['name' => 'Hostinger Website Builder', 'generator' => ['hostinger website builder', 'zyro'], 'domains' => ['zyrosite.com']],
+        ['name' => 'GoDaddy Website Builder', 'generator' => ['go daddy', 'godaddy'], 'domains' => ['wsimg.com']],
+        ['name' => 'Webflow', 'generator' => ['webflow'], 'domains' => ['website-files.com']],
     ];
 
     public function analyze(string $url): array
@@ -27,7 +34,10 @@ class AiWebsiteDetectorService
             throw new \InvalidArgumentException('URL inválida.');
         }
 
-        [$html, $usedFallback] = $this->fetchHtml($normalized);
+        [$html, $usedFallback] = $this->readPage($normalized, 'Toolsbox-AI-Detector/1.0');
+        if ($usedFallback) {
+            $html = $this->buildHtmlFromFallback($html, $normalized);
+        }
         $analysis = $this->analyzeHtml($html, $normalized);
 
         $analysis['used_fallback'] = $usedFallback;
@@ -35,48 +45,14 @@ class AiWebsiteDetectorService
         return $analysis;
     }
 
-    private function normalizeUrl(string $url): ?string
-    {
-        $url = trim($url);
-        if (!$url) {
-            return null;
-        }
-        if (!preg_match('#^https?://#i', $url)) {
-            $url = 'https://' . $url;
-        }
-        return filter_var($url, FILTER_VALIDATE_URL) ?: null;
-    }
-
-    private function fetchHtml(string $url): array
-    {
-        $headers = [
-            'Accept' => 'text/html,application/xhtml+xml',
-            'User-Agent' => 'Toolsbox-AI-Detector/1.0',
-        ];
-
-        try {
-            $resp = Http::withHeaders($headers)->timeout(10)->get($url);
-            if ($resp->successful()) {
-                return [$resp->body(), false];
-            }
-        } catch (\Throwable $e) {
-            // fall through to fallback
-        }
-
-        $fallbackUrl = 'https://r.jina.ai/' . $url;
-        $fallbackBody = Http::withHeaders($headers)->timeout(10)->get($fallbackUrl)->body();
-        return [$this->buildHtmlFromFallback($fallbackBody, $url), true];
-    }
-
     private function analyzeHtml(string $html, string $targetUrl): array
     {
         $doc = $this->loadDocument($html);
         $xpath = new DOMXPath($doc);
-        $htmlLower = strtolower($html);
-        $text = $this->extractVisibleText($doc);
+        $text = $this->visibleText($doc, preferMain: true);
         $metrics = $this->computeTextMetrics($text);
-        $builderMatches = $this->detectAiBuilders($htmlLower);
-        $metaSignals = $this->detectMetaSignals($xpath, $htmlLower);
+        $builderMatches = $this->detectAiBuilders($xpath);
+        $metaSignals = $this->detectMetaSignals($xpath);
         $aiScore = $this->estimateAiScore($builderMatches, $metaSignals, $metrics);
 
         return [
@@ -88,23 +64,6 @@ class AiWebsiteDetectorService
             'metrics' => $metrics,
             'text_preview' => Str::limit($text, 800, ''),
         ];
-    }
-
-    private function loadDocument(string $html): DOMDocument
-    {
-        libxml_use_internal_errors(true);
-        $doc = new DOMDocument();
-        $doc->loadHTML($html);
-        libxml_clear_errors();
-        return $doc;
-    }
-
-    private function extractVisibleText(DOMDocument $doc): string
-    {
-        $xpath = new DOMXPath($doc);
-        $node = $xpath->query('//main')->item(0) ?: $doc->getElementsByTagName('body')->item(0);
-        $text = $node ? $node->textContent : $doc->textContent;
-        return trim(preg_replace('/\s+/', ' ', $text ?? ''));
     }
 
     private function computeTextMetrics(string $text): array
@@ -119,8 +78,8 @@ class AiWebsiteDetectorService
             ];
         }
 
-        $words = preg_split('/\s+/', $text);
-        $sentences = preg_split('/[.!?¡¿;:]+/', $text);
+        $words = preg_split('/\s+/u', $text);
+        $sentences = preg_split('/[.!?¡¿;:]+/u', $text);
         $words = array_values(array_filter($words));
         $sentences = array_values(array_filter(array_map('trim', $sentences)));
 
@@ -146,19 +105,42 @@ class AiWebsiteDetectorService
         ];
     }
 
-    private function detectAiBuilders(string $htmlLower): array
+    private function detectAiBuilders(DOMXPath $xpath): array
     {
+        $generator = strtolower($this->getMetaByNameOrProperty($xpath, 'generator') ?? '');
+        $hosts = [];
+        foreach ($xpath->query('//script/@src|//link/@href|//img/@src') as $attribute) {
+            $host = parse_url(trim($attribute->nodeValue), PHP_URL_HOST);
+            if ($host) {
+                $hosts[strtolower($host)] = true;
+            }
+        }
+
         $matches = [];
         foreach ($this->aiBuilders as $builder) {
-            $found = array_values(array_filter($builder['markers'], fn($m) => str_contains($htmlLower, $m)));
+            $found = [];
+            foreach ($builder['generator'] as $marker) {
+                if (str_contains($generator, $marker)) {
+                    $found[] = "generator: {$marker}";
+                }
+            }
+            foreach ($builder['domains'] as $domain) {
+                foreach (array_keys($hosts) as $host) {
+                    if ($host === $domain || str_ends_with($host, '.'.$domain)) {
+                        $found[] = $domain;
+                        break;
+                    }
+                }
+            }
             if ($found) {
                 $matches[] = ['name' => $builder['name'], 'markers' => $found];
             }
         }
+
         return $matches;
     }
 
-    private function detectMetaSignals(DOMXPath $xpath, string $htmlLower): array
+    private function detectMetaSignals(DOMXPath $xpath): array
     {
         $signals = [];
         $generator = $this->getMetaByNameOrProperty($xpath, 'generator');
@@ -166,37 +148,26 @@ class AiWebsiteDetectorService
             $signals[] = ['label' => 'Meta generator', 'value' => $generator];
         }
 
-        $metaNodes = $xpath->query('//meta');
-        $added = 0;
-        foreach ($metaNodes as $meta) {
-            $name = strtolower($meta->getAttribute('name') ?? $meta->getAttribute('property'));
-            $content = strtolower($meta->getAttribute('content'));
-            if (($name && str_contains($name, 'ai')) || ($content && str_contains($content, 'ai'))) {
-                if (str_contains($name, 'build') || str_contains($content, 'generated')) {
-                    $signals[] = ['label' => "Meta {$name}", 'value' => $meta->getAttribute('content')];
-                    $added++;
-                }
-            }
-            if ($added >= 3) {
-                break;
+        foreach ($xpath->query('//meta') as $meta) {
+            $name = $meta->getAttribute('name') ?: $meta->getAttribute('property');
+            $content = $meta->getAttribute('content');
+            if (preg_match('/\bai[-_ ]?(generated|built|builder)\b|\bgenerated (by|with) ai\b/i', "{$name} {$content}")) {
+                $signals[] = ['label' => 'Declaración de IA', 'value' => trim("{$name}: {$content}", ': ')];
             }
         }
 
-        if (str_contains($htmlLower, 'ai-generated') || str_contains($htmlLower, 'data-ai')) {
-            $signals[] = ['label' => 'Marcas IA', 'value' => 'Se encontraron atributos o etiquetas con "ai".'];
-        }
-
-        return $signals;
+        return array_slice($signals, 0, 4);
     }
 
     private function estimateAiScore(array $builderMatches, array $metaSignals, array $metrics): int
     {
-        $score = 30;
+        $score = 15;
         if (!empty($builderMatches)) {
-            $score += 30;
+            $score += 45;
         }
-        if (!empty($metaSignals)) {
-            $score += 10;
+        // Tener meta generator es normal (WordPress, Hugo...): solo cuenta una declaración expresa.
+        if (in_array('Declaración de IA', array_column($metaSignals, 'label'), true)) {
+            $score += 20;
         }
         if ($metrics['typeTokenRatio'] < 35) {
             $score += 10;

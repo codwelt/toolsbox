@@ -6,10 +6,10 @@ export const countries = [
         "iso2": "AF",
         "iso3": "AFG",
         "dialCode": "+93",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AFN",
+        "currencyName": "Afgani afgano",
         "flag": "🇦🇫",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Albania",
@@ -17,10 +17,10 @@ export const countries = [
         "iso2": "AL",
         "iso3": "ALB",
         "dialCode": "+355",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ALL",
+        "currencyName": "Lek albanés",
         "flag": "🇦🇱",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Germany",
@@ -28,10 +28,10 @@ export const countries = [
         "iso2": "DE",
         "iso3": "DEU",
         "dialCode": "+49",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇩🇪",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Andorra",
@@ -39,10 +39,10 @@ export const countries = [
         "iso2": "AD",
         "iso3": "AND",
         "dialCode": "+376",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇦🇩",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Angola",
@@ -50,10 +50,10 @@ export const countries = [
         "iso2": "AO",
         "iso3": "AGO",
         "dialCode": "+244",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AOA",
+        "currencyName": "Kuanza angoleño",
         "flag": "🇦🇴",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Anguilla",
@@ -61,10 +61,10 @@ export const countries = [
         "iso2": "AI",
         "iso3": "AIA",
         "dialCode": "+1264",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇦🇮",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Antarctica",
@@ -75,7 +75,7 @@ export const countries = [
         "currencyCode": "",
         "currencyName": "",
         "flag": "🇦🇶",
-        "continent": "Unknown"
+        "continent": "Antártida"
     },
     {
         "nameEn": "Antigua and Barbuda",
@@ -83,10 +83,10 @@ export const countries = [
         "iso2": "AG",
         "iso3": "ATG",
         "dialCode": "+1268",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇦🇬",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Saudi Arabia",
@@ -94,8 +94,8 @@ export const countries = [
         "iso2": "SA",
         "iso3": "SAU",
         "dialCode": "+966",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SAR",
+        "currencyName": "Rial saudí",
         "flag": "🇸🇦",
         "continent": "Asia"
     },
@@ -105,10 +105,10 @@ export const countries = [
         "iso2": "DZ",
         "iso3": "DZA",
         "dialCode": "+213",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "DZD",
+        "currencyName": "Dinar argelino",
         "flag": "🇩🇿",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Argentina",
@@ -116,10 +116,10 @@ export const countries = [
         "iso2": "AR",
         "iso3": "ARG",
         "dialCode": "+54",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ARS",
+        "currencyName": "Peso argentino",
         "flag": "🇦🇷",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Armenia",
@@ -127,10 +127,10 @@ export const countries = [
         "iso2": "AM",
         "iso3": "ARM",
         "dialCode": "+374",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AMD",
+        "currencyName": "Dram armenio",
         "flag": "🇦🇲",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Aruba",
@@ -138,10 +138,10 @@ export const countries = [
         "iso2": "AW",
         "iso3": "ABW",
         "dialCode": "+297",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AWG",
+        "currencyName": "Florín arubeño",
         "flag": "🇦🇼",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Australia",
@@ -149,10 +149,10 @@ export const countries = [
         "iso2": "AU",
         "iso3": "AUS",
         "dialCode": "+61",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇦🇺",
-        "continent": "Oceania"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Austria",
@@ -160,10 +160,10 @@ export const countries = [
         "iso2": "AT",
         "iso3": "AUT",
         "dialCode": "+43",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇦🇹",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Azerbaijan",
@@ -171,10 +171,10 @@ export const countries = [
         "iso2": "AZ",
         "iso3": "AZE",
         "dialCode": "+994",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AZN",
+        "currencyName": "Manat azerbaiyano",
         "flag": "🇦🇿",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Belgium",
@@ -182,10 +182,10 @@ export const countries = [
         "iso2": "BE",
         "iso3": "BEL",
         "dialCode": "+32",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇧🇪",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Bahamas",
@@ -193,10 +193,10 @@ export const countries = [
         "iso2": "BS",
         "iso3": "BHS",
         "dialCode": "+1242",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BSD",
+        "currencyName": "Dólar bahameño",
         "flag": "🇧🇸",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Bahrain",
@@ -204,10 +204,10 @@ export const countries = [
         "iso2": "BH",
         "iso3": "BHR",
         "dialCode": "+973",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BHD",
+        "currencyName": "Dinar bareiní",
         "flag": "🇧🇭",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Bangladesh",
@@ -215,10 +215,10 @@ export const countries = [
         "iso2": "BD",
         "iso3": "BGD",
         "dialCode": "+880",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BDT",
+        "currencyName": "Taka bangladesí",
         "flag": "🇧🇩",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Barbados",
@@ -226,10 +226,10 @@ export const countries = [
         "iso2": "BB",
         "iso3": "BRB",
         "dialCode": "+1246",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BBD",
+        "currencyName": "Dólar barbadense",
         "flag": "🇧🇧",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Belize",
@@ -237,10 +237,10 @@ export const countries = [
         "iso2": "BZ",
         "iso3": "BLZ",
         "dialCode": "+501",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BZD",
+        "currencyName": "Dólar beliceño",
         "flag": "🇧🇿",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Benin",
@@ -248,10 +248,10 @@ export const countries = [
         "iso2": "BJ",
         "iso3": "BEN",
         "dialCode": "+229",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇧🇯",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Bhutan",
@@ -259,10 +259,10 @@ export const countries = [
         "iso2": "BT",
         "iso3": "BTN",
         "dialCode": "+975",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BTN",
+        "currencyName": "Gultrum butanés",
         "flag": "🇧🇹",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Belarus",
@@ -270,10 +270,10 @@ export const countries = [
         "iso2": "BY",
         "iso3": "BLR",
         "dialCode": "+375",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BYN",
+        "currencyName": "Rublo bielorruso",
         "flag": "🇧🇾",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Myanmar",
@@ -281,10 +281,10 @@ export const countries = [
         "iso2": "MM",
         "iso3": "MMR",
         "dialCode": "+95",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MMK",
+        "currencyName": "Kiat de Myanmar",
         "flag": "🇲🇲",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Bolivia",
@@ -292,10 +292,10 @@ export const countries = [
         "iso2": "BO",
         "iso3": "BOL",
         "dialCode": "+591",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BOB",
+        "currencyName": "Boliviano",
         "flag": "🇧🇴",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Bosnia and Herzegovina",
@@ -303,10 +303,10 @@ export const countries = [
         "iso2": "BA",
         "iso3": "BIH",
         "dialCode": "+387",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BAM",
+        "currencyName": "Marco convertible de Bosnia y Herzegovina",
         "flag": "🇧🇦",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Botswana",
@@ -314,10 +314,10 @@ export const countries = [
         "iso2": "BW",
         "iso3": "BWA",
         "dialCode": "+267",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BWP",
+        "currencyName": "Pula botsuano",
         "flag": "🇧🇼",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Brazil",
@@ -325,10 +325,10 @@ export const countries = [
         "iso2": "BR",
         "iso3": "BRA",
         "dialCode": "+55",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BRL",
+        "currencyName": "Real brasileño",
         "flag": "🇧🇷",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Brunei",
@@ -336,10 +336,10 @@ export const countries = [
         "iso2": "BN",
         "iso3": "BRN",
         "dialCode": "+673",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BND",
+        "currencyName": "Dólar bruneano",
         "flag": "🇧🇳",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Bulgaria",
@@ -347,10 +347,10 @@ export const countries = [
         "iso2": "BG",
         "iso3": "BGR",
         "dialCode": "+359",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇧🇬",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Burkina Faso",
@@ -358,10 +358,10 @@ export const countries = [
         "iso2": "BF",
         "iso3": "BFA",
         "dialCode": "+226",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇧🇫",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Burundi",
@@ -369,10 +369,10 @@ export const countries = [
         "iso2": "BI",
         "iso3": "BDI",
         "dialCode": "+257",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BIF",
+        "currencyName": "Franco burundés",
         "flag": "🇧🇮",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Cape Verde",
@@ -380,10 +380,10 @@ export const countries = [
         "iso2": "CV",
         "iso3": "CPV",
         "dialCode": "+238",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CVE",
+        "currencyName": "Escudo de Cabo Verde",
         "flag": "🇨🇻",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Cambodia",
@@ -391,10 +391,10 @@ export const countries = [
         "iso2": "KH",
         "iso3": "KHM",
         "dialCode": "+855",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KHR",
+        "currencyName": "Riel camboyano",
         "flag": "🇰🇭",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Cameroon",
@@ -402,10 +402,10 @@ export const countries = [
         "iso2": "CM",
         "iso3": "CMR",
         "dialCode": "+237",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XAF",
+        "currencyName": "Franco CFA de África Central",
         "flag": "🇨🇲",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Canada",
@@ -413,10 +413,10 @@ export const countries = [
         "iso2": "CA",
         "iso3": "CAN",
         "dialCode": "+1",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CAD",
+        "currencyName": "Dólar canadiense",
         "flag": "🇨🇦",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Chad",
@@ -424,10 +424,10 @@ export const countries = [
         "iso2": "TD",
         "iso3": "TCD",
         "dialCode": "+235",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XAF",
+        "currencyName": "Franco CFA de África Central",
         "flag": "🇹🇩",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Chile",
@@ -435,10 +435,10 @@ export const countries = [
         "iso2": "CL",
         "iso3": "CHL",
         "dialCode": "+56",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CLP",
+        "currencyName": "Peso chileno",
         "flag": "🇨🇱",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "China",
@@ -446,8 +446,8 @@ export const countries = [
         "iso2": "CN",
         "iso3": "CHN",
         "dialCode": "+86",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CNY",
+        "currencyName": "Yuan renminbi",
         "flag": "🇨🇳",
         "continent": "Asia"
     },
@@ -457,10 +457,10 @@ export const countries = [
         "iso2": "CY",
         "iso3": "CYP",
         "dialCode": "+357",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇨🇾",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Vatican City State",
@@ -468,10 +468,10 @@ export const countries = [
         "iso2": "VA",
         "iso3": "VAT",
         "dialCode": "+39",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇻🇦",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Colombia",
@@ -479,10 +479,10 @@ export const countries = [
         "iso2": "CO",
         "iso3": "COL",
         "dialCode": "+57",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "COP",
+        "currencyName": "Peso colombiano",
         "flag": "🇨🇴",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Comoros",
@@ -490,10 +490,10 @@ export const countries = [
         "iso2": "KM",
         "iso3": "COM",
         "dialCode": "+269",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KMF",
+        "currencyName": "Franco comorense",
         "flag": "🇰🇲",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Republic of the Congo",
@@ -501,10 +501,10 @@ export const countries = [
         "iso2": "CG",
         "iso3": "COG",
         "dialCode": "+242",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XAF",
+        "currencyName": "Franco CFA de África Central",
         "flag": "🇨🇬",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Democratic Republic of the Congo",
@@ -512,10 +512,10 @@ export const countries = [
         "iso2": "CD",
         "iso3": "COD",
         "dialCode": "+243",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CDF",
+        "currencyName": "Franco congoleño",
         "flag": "🇨🇩",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "North Korea",
@@ -523,8 +523,8 @@ export const countries = [
         "iso2": "KP",
         "iso3": "PRK",
         "dialCode": "+850",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KPW",
+        "currencyName": "Won norcoreano",
         "flag": "🇰🇵",
         "continent": "Asia"
     },
@@ -534,8 +534,8 @@ export const countries = [
         "iso2": "KR",
         "iso3": "KOR",
         "dialCode": "+82",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KRW",
+        "currencyName": "Won surcoreano",
         "flag": "🇰🇷",
         "continent": "Asia"
     },
@@ -545,10 +545,10 @@ export const countries = [
         "iso2": "CI",
         "iso3": "CIV",
         "dialCode": "+225",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇨🇮",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Costa Rica",
@@ -556,10 +556,10 @@ export const countries = [
         "iso2": "CR",
         "iso3": "CRI",
         "dialCode": "+506",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CRC",
+        "currencyName": "Colón costarricense",
         "flag": "🇨🇷",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Croatia",
@@ -567,10 +567,10 @@ export const countries = [
         "iso2": "HR",
         "iso3": "HRV",
         "dialCode": "+385",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇭🇷",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Cuba",
@@ -578,10 +578,10 @@ export const countries = [
         "iso2": "CU",
         "iso3": "CUB",
         "dialCode": "+53",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CUP",
+        "currencyName": "Peso cubano",
         "flag": "🇨🇺",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Curaçao",
@@ -589,10 +589,10 @@ export const countries = [
         "iso2": "CW",
         "iso3": "CWU",
         "dialCode": "+5999",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCG",
+        "currencyName": "Florín caribeño",
         "flag": "🇨🇼",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Denmark",
@@ -600,10 +600,10 @@ export const countries = [
         "iso2": "DK",
         "iso3": "DNK",
         "dialCode": "+45",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "DKK",
+        "currencyName": "Corona danesa",
         "flag": "🇩🇰",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Dominica",
@@ -611,10 +611,10 @@ export const countries = [
         "iso2": "DM",
         "iso3": "DMA",
         "dialCode": "+1767",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇩🇲",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Ecuador",
@@ -622,10 +622,10 @@ export const countries = [
         "iso2": "EC",
         "iso3": "ECU",
         "dialCode": "+593",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇪🇨",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Egypt",
@@ -633,10 +633,10 @@ export const countries = [
         "iso2": "EG",
         "iso3": "EGY",
         "dialCode": "+20",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EGP",
+        "currencyName": "Libra egipcia",
         "flag": "🇪🇬",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "El Salvador",
@@ -644,10 +644,10 @@ export const countries = [
         "iso2": "SV",
         "iso3": "SLV",
         "dialCode": "+503",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇸🇻",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "United Arab Emirates",
@@ -655,8 +655,8 @@ export const countries = [
         "iso2": "AE",
         "iso3": "ARE",
         "dialCode": "+971",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AED",
+        "currencyName": "Dírham de los Emiratos Árabes Unidos",
         "flag": "🇦🇪",
         "continent": "Asia"
     },
@@ -666,10 +666,10 @@ export const countries = [
         "iso2": "ER",
         "iso3": "ERI",
         "dialCode": "+291",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ERN",
+        "currencyName": "Nakfa eritreo",
         "flag": "🇪🇷",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Slovakia",
@@ -677,10 +677,10 @@ export const countries = [
         "iso2": "SK",
         "iso3": "SVK",
         "dialCode": "+421",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇸🇰",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Slovenia",
@@ -688,10 +688,10 @@ export const countries = [
         "iso2": "SI",
         "iso3": "SVN",
         "dialCode": "+386",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇸🇮",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Spain",
@@ -699,10 +699,10 @@ export const countries = [
         "iso2": "ES",
         "iso3": "ESP",
         "dialCode": "+34",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇪🇸",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "United States of America",
@@ -710,10 +710,10 @@ export const countries = [
         "iso2": "US",
         "iso3": "USA",
         "dialCode": "+1",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇺🇸",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Estonia",
@@ -721,10 +721,10 @@ export const countries = [
         "iso2": "EE",
         "iso3": "EST",
         "dialCode": "+372",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇪🇪",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Ethiopia",
@@ -732,10 +732,10 @@ export const countries = [
         "iso2": "ET",
         "iso3": "ETH",
         "dialCode": "+251",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ETB",
+        "currencyName": "Bir etíope",
         "flag": "🇪🇹",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Philippines",
@@ -743,8 +743,8 @@ export const countries = [
         "iso2": "PH",
         "iso3": "PHL",
         "dialCode": "+63",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "PHP",
+        "currencyName": "Peso filipino",
         "flag": "🇵🇭",
         "continent": "Asia"
     },
@@ -754,10 +754,10 @@ export const countries = [
         "iso2": "FI",
         "iso3": "FIN",
         "dialCode": "+358",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇫🇮",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Fiji",
@@ -765,10 +765,10 @@ export const countries = [
         "iso2": "FJ",
         "iso3": "FJI",
         "dialCode": "+679",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "FJD",
+        "currencyName": "Dólar fiyiano",
         "flag": "🇫🇯",
-        "continent": "Oceania"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "France",
@@ -776,10 +776,10 @@ export const countries = [
         "iso2": "FR",
         "iso3": "FRA",
         "dialCode": "+33",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇫🇷",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Gabon",
@@ -787,10 +787,10 @@ export const countries = [
         "iso2": "GA",
         "iso3": "GAB",
         "dialCode": "+241",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XAF",
+        "currencyName": "Franco CFA de África Central",
         "flag": "🇬🇦",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Gambia",
@@ -798,10 +798,10 @@ export const countries = [
         "iso2": "GM",
         "iso3": "GMB",
         "dialCode": "+220",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GMD",
+        "currencyName": "Dalasi gambiano",
         "flag": "🇬🇲",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Georgia",
@@ -809,10 +809,10 @@ export const countries = [
         "iso2": "GE",
         "iso3": "GEO",
         "dialCode": "+995",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GEL",
+        "currencyName": "Lari georgiano",
         "flag": "🇬🇪",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Ghana",
@@ -820,10 +820,10 @@ export const countries = [
         "iso2": "GH",
         "iso3": "GHA",
         "dialCode": "+233",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GHS",
+        "currencyName": "Cedi ghanés",
         "flag": "🇬🇭",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Gibraltar",
@@ -831,10 +831,10 @@ export const countries = [
         "iso2": "GI",
         "iso3": "GIB",
         "dialCode": "+350",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GIP",
+        "currencyName": "Libra gibraltareña",
         "flag": "🇬🇮",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Grenada",
@@ -842,10 +842,10 @@ export const countries = [
         "iso2": "GD",
         "iso3": "GRD",
         "dialCode": "+1473",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇬🇩",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Greece",
@@ -853,10 +853,10 @@ export const countries = [
         "iso2": "GR",
         "iso3": "GRC",
         "dialCode": "+30",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇬🇷",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Greenland",
@@ -864,10 +864,10 @@ export const countries = [
         "iso2": "GL",
         "iso3": "GRL",
         "dialCode": "+299",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "DKK",
+        "currencyName": "Corona danesa",
         "flag": "🇬🇱",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Guadeloupe",
@@ -875,10 +875,10 @@ export const countries = [
         "iso2": "GP",
         "iso3": "GLP",
         "dialCode": "+590",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇬🇵",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Guam",
@@ -886,10 +886,10 @@ export const countries = [
         "iso2": "GU",
         "iso3": "GUM",
         "dialCode": "+1671",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇬🇺",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Guatemala",
@@ -897,10 +897,10 @@ export const countries = [
         "iso2": "GT",
         "iso3": "GTM",
         "dialCode": "+502",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GTQ",
+        "currencyName": "Quetzal guatemalteco",
         "flag": "🇬🇹",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "French Guiana",
@@ -908,10 +908,10 @@ export const countries = [
         "iso2": "GF",
         "iso3": "GUF",
         "dialCode": "+594",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇬🇫",
-        "continent": "Unknown"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Guernsey",
@@ -919,10 +919,10 @@ export const countries = [
         "iso2": "GG",
         "iso3": "GGY",
         "dialCode": "+44",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GBP",
+        "currencyName": "Libra esterlina",
         "flag": "🇬🇬",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Guinea",
@@ -930,10 +930,10 @@ export const countries = [
         "iso2": "GN",
         "iso3": "GIN",
         "dialCode": "+224",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GNF",
+        "currencyName": "Franco guineano",
         "flag": "🇬🇳",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Equatorial Guinea",
@@ -941,10 +941,10 @@ export const countries = [
         "iso2": "GQ",
         "iso3": "GNQ",
         "dialCode": "+240",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XAF",
+        "currencyName": "Franco CFA de África Central",
         "flag": "🇬🇶",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Guinea-Bissau",
@@ -952,10 +952,10 @@ export const countries = [
         "iso2": "GW",
         "iso3": "GNB",
         "dialCode": "+245",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇬🇼",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Guyana",
@@ -963,10 +963,10 @@ export const countries = [
         "iso2": "GY",
         "iso3": "GUY",
         "dialCode": "+592",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GYD",
+        "currencyName": "Dólar guyanés",
         "flag": "🇬🇾",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Haiti",
@@ -974,10 +974,10 @@ export const countries = [
         "iso2": "HT",
         "iso3": "HTI",
         "dialCode": "+509",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "HTG",
+        "currencyName": "Gurde haitiano",
         "flag": "🇭🇹",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Honduras",
@@ -985,10 +985,10 @@ export const countries = [
         "iso2": "HN",
         "iso3": "HND",
         "dialCode": "+504",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "HNL",
+        "currencyName": "Lempira hondureño",
         "flag": "🇭🇳",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Hong Kong",
@@ -996,10 +996,10 @@ export const countries = [
         "iso2": "HK",
         "iso3": "HKG",
         "dialCode": "+852",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "HKD",
+        "currencyName": "Dólar hongkonés",
         "flag": "🇭🇰",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Hungary",
@@ -1007,10 +1007,10 @@ export const countries = [
         "iso2": "HU",
         "iso3": "HUN",
         "dialCode": "+36",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "HUF",
+        "currencyName": "Forinto húngaro",
         "flag": "🇭🇺",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "India",
@@ -1018,8 +1018,8 @@ export const countries = [
         "iso2": "IN",
         "iso3": "IND",
         "dialCode": "+91",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "INR",
+        "currencyName": "Rupia india",
         "flag": "🇮🇳",
         "continent": "Asia"
     },
@@ -1029,8 +1029,8 @@ export const countries = [
         "iso2": "ID",
         "iso3": "IDN",
         "dialCode": "+62",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "IDR",
+        "currencyName": "Rupia indonesia",
         "flag": "🇮🇩",
         "continent": "Asia"
     },
@@ -1040,10 +1040,10 @@ export const countries = [
         "iso2": "IR",
         "iso3": "IRN",
         "dialCode": "+98",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "IRR",
+        "currencyName": "Rial iraní",
         "flag": "🇮🇷",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Iraq",
@@ -1051,10 +1051,10 @@ export const countries = [
         "iso2": "IQ",
         "iso3": "IRQ",
         "dialCode": "+964",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "IQD",
+        "currencyName": "Dinar iraquí",
         "flag": "🇮🇶",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Ireland",
@@ -1062,10 +1062,10 @@ export const countries = [
         "iso2": "IE",
         "iso3": "IRL",
         "dialCode": "+353",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇮🇪",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Bouvet Island",
@@ -1073,10 +1073,10 @@ export const countries = [
         "iso2": "BV",
         "iso3": "BVT",
         "dialCode": "",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NOK",
+        "currencyName": "Corona noruega",
         "flag": "🇧🇻",
-        "continent": "Unknown"
+        "continent": "Antártida"
     },
     {
         "nameEn": "Isle of Man",
@@ -1084,10 +1084,10 @@ export const countries = [
         "iso2": "IM",
         "iso3": "IMN",
         "dialCode": "+44",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GBP",
+        "currencyName": "Libra esterlina",
         "flag": "🇮🇲",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Christmas Island",
@@ -1095,10 +1095,10 @@ export const countries = [
         "iso2": "CX",
         "iso3": "CXR",
         "dialCode": "+61",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇨🇽",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Norfolk Island",
@@ -1106,10 +1106,10 @@ export const countries = [
         "iso2": "NF",
         "iso3": "NFK",
         "dialCode": "+672",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇳🇫",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Iceland",
@@ -1117,10 +1117,10 @@ export const countries = [
         "iso2": "IS",
         "iso3": "ISL",
         "dialCode": "+354",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ISK",
+        "currencyName": "Corona islandesa",
         "flag": "🇮🇸",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Bermuda Islands",
@@ -1128,10 +1128,10 @@ export const countries = [
         "iso2": "BM",
         "iso3": "BMU",
         "dialCode": "+1441",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "BMD",
+        "currencyName": "Dólar bermudeño",
         "flag": "🇧🇲",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Cayman Islands",
@@ -1139,10 +1139,10 @@ export const countries = [
         "iso2": "KY",
         "iso3": "CYM",
         "dialCode": "+1345",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KYD",
+        "currencyName": "Dólar de las Islas Caimán",
         "flag": "🇰🇾",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Cocos (Keeling) Islands",
@@ -1150,10 +1150,10 @@ export const countries = [
         "iso2": "CC",
         "iso3": "CCK",
         "dialCode": "+61",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇨🇨",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Cook Islands",
@@ -1161,10 +1161,10 @@ export const countries = [
         "iso2": "CK",
         "iso3": "COK",
         "dialCode": "+682",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NZD",
+        "currencyName": "Dólar neozelandés",
         "flag": "🇨🇰",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Åland Islands",
@@ -1172,10 +1172,10 @@ export const countries = [
         "iso2": "AX",
         "iso3": "ALA",
         "dialCode": "+358",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇦🇽",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Faroe Islands",
@@ -1183,10 +1183,10 @@ export const countries = [
         "iso2": "FO",
         "iso3": "FRO",
         "dialCode": "+298",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "DKK",
+        "currencyName": "Corona danesa",
         "flag": "🇫🇴",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "South Georgia and the South Sandwich Islands",
@@ -1194,10 +1194,10 @@ export const countries = [
         "iso2": "GS",
         "iso3": "SGS",
         "dialCode": "+500",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GBP",
+        "currencyName": "Libra esterlina",
         "flag": "🇬🇸",
-        "continent": "Unknown"
+        "continent": "Antártida"
     },
     {
         "nameEn": "Heard Island and McDonald Islands",
@@ -1205,10 +1205,10 @@ export const countries = [
         "iso2": "HM",
         "iso3": "HMD",
         "dialCode": "",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇭🇲",
-        "continent": "Unknown"
+        "continent": "Antártida"
     },
     {
         "nameEn": "Maldives",
@@ -1216,10 +1216,10 @@ export const countries = [
         "iso2": "MV",
         "iso3": "MDV",
         "dialCode": "+960",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MVR",
+        "currencyName": "Rufiya maldiva",
         "flag": "🇲🇻",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Falkland Islands (Malvinas)",
@@ -1227,10 +1227,10 @@ export const countries = [
         "iso2": "FK",
         "iso3": "FLK",
         "dialCode": "+500",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "FKP",
+        "currencyName": "Libra malvinense",
         "flag": "🇫🇰",
-        "continent": "Unknown"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Northern Mariana Islands",
@@ -1238,10 +1238,10 @@ export const countries = [
         "iso2": "MP",
         "iso3": "MNP",
         "dialCode": "+1670",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇲🇵",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Marshall Islands",
@@ -1249,10 +1249,10 @@ export const countries = [
         "iso2": "MH",
         "iso3": "MHL",
         "dialCode": "+692",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇲🇭",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Pitcairn Islands",
@@ -1260,10 +1260,10 @@ export const countries = [
         "iso2": "PN",
         "iso3": "PCN",
         "dialCode": "+870",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NZD",
+        "currencyName": "Dólar neozelandés",
         "flag": "🇵🇳",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Solomon Islands",
@@ -1271,10 +1271,10 @@ export const countries = [
         "iso2": "SB",
         "iso3": "SLB",
         "dialCode": "+677",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SBD",
+        "currencyName": "Dólar salomonense",
         "flag": "🇸🇧",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Turks and Caicos Islands",
@@ -1282,10 +1282,10 @@ export const countries = [
         "iso2": "TC",
         "iso3": "TCA",
         "dialCode": "+1649",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇹🇨",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "United States Minor Outlying Islands",
@@ -1293,10 +1293,10 @@ export const countries = [
         "iso2": "UM",
         "iso3": "UMI",
         "dialCode": "+246",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇺🇲",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Virgin Islands",
@@ -1304,10 +1304,10 @@ export const countries = [
         "iso2": "VG",
         "iso3": "VGB",
         "dialCode": "+1284",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇻🇬",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "United States Virgin Islands",
@@ -1315,10 +1315,10 @@ export const countries = [
         "iso2": "VI",
         "iso3": "VIR",
         "dialCode": "+1340",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇻🇮",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Israel",
@@ -1326,10 +1326,10 @@ export const countries = [
         "iso2": "IL",
         "iso3": "ISR",
         "dialCode": "+972",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ILS",
+        "currencyName": "Nuevo séquel israelí",
         "flag": "🇮🇱",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Italy",
@@ -1337,10 +1337,10 @@ export const countries = [
         "iso2": "IT",
         "iso3": "ITA",
         "dialCode": "+39",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇮🇹",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Jamaica",
@@ -1348,10 +1348,10 @@ export const countries = [
         "iso2": "JM",
         "iso3": "JAM",
         "dialCode": "+1876",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "JMD",
+        "currencyName": "Dólar jamaicano",
         "flag": "🇯🇲",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Japan",
@@ -1359,8 +1359,8 @@ export const countries = [
         "iso2": "JP",
         "iso3": "JPN",
         "dialCode": "+81",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "JPY",
+        "currencyName": "Yen japonés",
         "flag": "🇯🇵",
         "continent": "Asia"
     },
@@ -1370,10 +1370,10 @@ export const countries = [
         "iso2": "JE",
         "iso3": "JEY",
         "dialCode": "+44",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GBP",
+        "currencyName": "Libra esterlina",
         "flag": "🇯🇪",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Jordan",
@@ -1381,10 +1381,10 @@ export const countries = [
         "iso2": "JO",
         "iso3": "JOR",
         "dialCode": "+962",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "JOD",
+        "currencyName": "Dinar jordano",
         "flag": "🇯🇴",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Kazakhstan",
@@ -1392,10 +1392,10 @@ export const countries = [
         "iso2": "KZ",
         "iso3": "KAZ",
         "dialCode": "+7",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KZT",
+        "currencyName": "Tengue kazajo",
         "flag": "🇰🇿",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Kenya",
@@ -1403,10 +1403,10 @@ export const countries = [
         "iso2": "KE",
         "iso3": "KEN",
         "dialCode": "+254",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KES",
+        "currencyName": "Chelín keniano",
         "flag": "🇰🇪",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Kyrgyzstan",
@@ -1414,10 +1414,10 @@ export const countries = [
         "iso2": "KG",
         "iso3": "KGZ",
         "dialCode": "+996",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KGS",
+        "currencyName": "Som kirguís",
         "flag": "🇰🇬",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Kiribati",
@@ -1425,10 +1425,10 @@ export const countries = [
         "iso2": "KI",
         "iso3": "KIR",
         "dialCode": "+686",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇰🇮",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Kuwait",
@@ -1436,10 +1436,10 @@ export const countries = [
         "iso2": "KW",
         "iso3": "KWT",
         "dialCode": "+965",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "KWD",
+        "currencyName": "Dinar kuwaití",
         "flag": "🇰🇼",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Lebanon",
@@ -1447,10 +1447,10 @@ export const countries = [
         "iso2": "LB",
         "iso3": "LBN",
         "dialCode": "+961",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "LBP",
+        "currencyName": "Libra libanesa",
         "flag": "🇱🇧",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Laos",
@@ -1458,10 +1458,10 @@ export const countries = [
         "iso2": "LA",
         "iso3": "LAO",
         "dialCode": "+856",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "LAK",
+        "currencyName": "Kip laosiano",
         "flag": "🇱🇦",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Lesotho",
@@ -1469,10 +1469,10 @@ export const countries = [
         "iso2": "LS",
         "iso3": "LSO",
         "dialCode": "+266",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "LSL",
+        "currencyName": "Loti lesotense",
         "flag": "🇱🇸",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Latvia",
@@ -1480,10 +1480,10 @@ export const countries = [
         "iso2": "LV",
         "iso3": "LVA",
         "dialCode": "+371",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇱🇻",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Liberia",
@@ -1491,10 +1491,10 @@ export const countries = [
         "iso2": "LR",
         "iso3": "LBR",
         "dialCode": "+231",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "LRD",
+        "currencyName": "Dólar liberiano",
         "flag": "🇱🇷",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Libya",
@@ -1502,10 +1502,10 @@ export const countries = [
         "iso2": "LY",
         "iso3": "LBY",
         "dialCode": "+218",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "LYD",
+        "currencyName": "Dinar libio",
         "flag": "🇱🇾",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Liechtenstein",
@@ -1513,10 +1513,10 @@ export const countries = [
         "iso2": "LI",
         "iso3": "LIE",
         "dialCode": "+423",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CHF",
+        "currencyName": "Franco suizo",
         "flag": "🇱🇮",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Lithuania",
@@ -1524,10 +1524,10 @@ export const countries = [
         "iso2": "LT",
         "iso3": "LTU",
         "dialCode": "+370",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇱🇹",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Luxembourg",
@@ -1535,10 +1535,10 @@ export const countries = [
         "iso2": "LU",
         "iso3": "LUX",
         "dialCode": "+352",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇱🇺",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Mexico",
@@ -1546,10 +1546,10 @@ export const countries = [
         "iso2": "MX",
         "iso3": "MEX",
         "dialCode": "+52",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MXN",
+        "currencyName": "Peso mexicano",
         "flag": "🇲🇽",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Monaco",
@@ -1557,10 +1557,10 @@ export const countries = [
         "iso2": "MC",
         "iso3": "MCO",
         "dialCode": "+377",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇲🇨",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Macao",
@@ -1568,10 +1568,10 @@ export const countries = [
         "iso2": "MO",
         "iso3": "MAC",
         "dialCode": "+853",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MOP",
+        "currencyName": "Pataca macaense",
         "flag": "🇲🇴",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Macedonia",
@@ -1579,10 +1579,10 @@ export const countries = [
         "iso2": "MK",
         "iso3": "MKD",
         "dialCode": "+389",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MKD",
+        "currencyName": "Dinar macedonio",
         "flag": "🇲🇰",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Madagascar",
@@ -1590,10 +1590,10 @@ export const countries = [
         "iso2": "MG",
         "iso3": "MDG",
         "dialCode": "+261",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MGA",
+        "currencyName": "Ariari malgache",
         "flag": "🇲🇬",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Malaysia",
@@ -1601,8 +1601,8 @@ export const countries = [
         "iso2": "MY",
         "iso3": "MYS",
         "dialCode": "+60",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MYR",
+        "currencyName": "Ringit malasio",
         "flag": "🇲🇾",
         "continent": "Asia"
     },
@@ -1612,10 +1612,10 @@ export const countries = [
         "iso2": "MW",
         "iso3": "MWI",
         "dialCode": "+265",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MWK",
+        "currencyName": "Kuacha malauí",
         "flag": "🇲🇼",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Mali",
@@ -1623,10 +1623,10 @@ export const countries = [
         "iso2": "ML",
         "iso3": "MLI",
         "dialCode": "+223",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇲🇱",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Malta",
@@ -1634,10 +1634,10 @@ export const countries = [
         "iso2": "MT",
         "iso3": "MLT",
         "dialCode": "+356",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇲🇹",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Morocco",
@@ -1645,10 +1645,10 @@ export const countries = [
         "iso2": "MA",
         "iso3": "MAR",
         "dialCode": "+212",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MAD",
+        "currencyName": "Dírham marroquí",
         "flag": "🇲🇦",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Martinique",
@@ -1656,10 +1656,10 @@ export const countries = [
         "iso2": "MQ",
         "iso3": "MTQ",
         "dialCode": "+596",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇲🇶",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Mauritius",
@@ -1667,10 +1667,10 @@ export const countries = [
         "iso2": "MU",
         "iso3": "MUS",
         "dialCode": "+230",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MUR",
+        "currencyName": "Rupia mauriciana",
         "flag": "🇲🇺",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Mauritania",
@@ -1678,10 +1678,10 @@ export const countries = [
         "iso2": "MR",
         "iso3": "MRT",
         "dialCode": "+222",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MRU",
+        "currencyName": "Uguiya mauritano",
         "flag": "🇲🇷",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Mayotte",
@@ -1689,10 +1689,10 @@ export const countries = [
         "iso2": "YT",
         "iso3": "MYT",
         "dialCode": "+262",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇾🇹",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Estados Federados de",
@@ -1700,10 +1700,10 @@ export const countries = [
         "iso2": "FM",
         "iso3": "FSM",
         "dialCode": "+691",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇫🇲",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Moldova",
@@ -1711,10 +1711,10 @@ export const countries = [
         "iso2": "MD",
         "iso3": "MDA",
         "dialCode": "+373",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MDL",
+        "currencyName": "Leu moldavo",
         "flag": "🇲🇩",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Mongolia",
@@ -1722,10 +1722,10 @@ export const countries = [
         "iso2": "MN",
         "iso3": "MNG",
         "dialCode": "+976",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MNT",
+        "currencyName": "Tugrik mongol",
         "flag": "🇲🇳",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Montenegro",
@@ -1733,10 +1733,10 @@ export const countries = [
         "iso2": "ME",
         "iso3": "MNE",
         "dialCode": "+382",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇲🇪",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Montserrat",
@@ -1744,10 +1744,10 @@ export const countries = [
         "iso2": "MS",
         "iso3": "MSR",
         "dialCode": "+1664",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇲🇸",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Mozambique",
@@ -1755,10 +1755,10 @@ export const countries = [
         "iso2": "MZ",
         "iso3": "MOZ",
         "dialCode": "+258",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MZN",
+        "currencyName": "Metical mozambiqueño",
         "flag": "🇲🇿",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Namibia",
@@ -1766,10 +1766,10 @@ export const countries = [
         "iso2": "NA",
         "iso3": "NAM",
         "dialCode": "+264",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NAD",
+        "currencyName": "Dólar namibio",
         "flag": "🇳🇦",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Nauru",
@@ -1777,10 +1777,10 @@ export const countries = [
         "iso2": "NR",
         "iso3": "NRU",
         "dialCode": "+674",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇳🇷",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Nepal",
@@ -1788,10 +1788,10 @@ export const countries = [
         "iso2": "NP",
         "iso3": "NPL",
         "dialCode": "+977",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NPR",
+        "currencyName": "Rupia nepalí",
         "flag": "🇳🇵",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Nicaragua",
@@ -1799,10 +1799,10 @@ export const countries = [
         "iso2": "NI",
         "iso3": "NIC",
         "dialCode": "+505",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NIO",
+        "currencyName": "Córdoba oro",
         "flag": "🇳🇮",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Niger",
@@ -1810,10 +1810,10 @@ export const countries = [
         "iso2": "NE",
         "iso3": "NER",
         "dialCode": "+227",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇳🇪",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Nigeria",
@@ -1821,10 +1821,10 @@ export const countries = [
         "iso2": "NG",
         "iso3": "NGA",
         "dialCode": "+234",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NGN",
+        "currencyName": "Naira nigeriano",
         "flag": "🇳🇬",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Niue",
@@ -1832,10 +1832,10 @@ export const countries = [
         "iso2": "NU",
         "iso3": "NIU",
         "dialCode": "+683",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NZD",
+        "currencyName": "Dólar neozelandés",
         "flag": "🇳🇺",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Norway",
@@ -1843,10 +1843,10 @@ export const countries = [
         "iso2": "NO",
         "iso3": "NOR",
         "dialCode": "+47",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NOK",
+        "currencyName": "Corona noruega",
         "flag": "🇳🇴",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "New Caledonia",
@@ -1854,10 +1854,10 @@ export const countries = [
         "iso2": "NC",
         "iso3": "NCL",
         "dialCode": "+687",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XPF",
+        "currencyName": "Franco CFP",
         "flag": "🇳🇨",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "New Zealand",
@@ -1865,10 +1865,10 @@ export const countries = [
         "iso2": "NZ",
         "iso3": "NZL",
         "dialCode": "+64",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NZD",
+        "currencyName": "Dólar neozelandés",
         "flag": "🇳🇿",
-        "continent": "Oceania"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Oman",
@@ -1876,10 +1876,10 @@ export const countries = [
         "iso2": "OM",
         "iso3": "OMN",
         "dialCode": "+968",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "OMR",
+        "currencyName": "Rial omaní",
         "flag": "🇴🇲",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Netherlands",
@@ -1887,10 +1887,10 @@ export const countries = [
         "iso2": "NL",
         "iso3": "NLD",
         "dialCode": "+31",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇳🇱",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Pakistan",
@@ -1898,10 +1898,10 @@ export const countries = [
         "iso2": "PK",
         "iso3": "PAK",
         "dialCode": "+92",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "PKR",
+        "currencyName": "Rupia pakistaní",
         "flag": "🇵🇰",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Palau",
@@ -1909,10 +1909,10 @@ export const countries = [
         "iso2": "PW",
         "iso3": "PLW",
         "dialCode": "+680",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇵🇼",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Palestine",
@@ -1920,10 +1920,10 @@ export const countries = [
         "iso2": "PS",
         "iso3": "PSE",
         "dialCode": "+970",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ILS",
+        "currencyName": "Nuevo séquel israelí",
         "flag": "🇵🇸",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Panama",
@@ -1931,10 +1931,10 @@ export const countries = [
         "iso2": "PA",
         "iso3": "PAN",
         "dialCode": "+507",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "PAB",
+        "currencyName": "Balboa panameño",
         "flag": "🇵🇦",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Papua New Guinea",
@@ -1942,10 +1942,10 @@ export const countries = [
         "iso2": "PG",
         "iso3": "PNG",
         "dialCode": "+675",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "PGK",
+        "currencyName": "Kina papú",
         "flag": "🇵🇬",
-        "continent": "Oceania"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Paraguay",
@@ -1953,10 +1953,10 @@ export const countries = [
         "iso2": "PY",
         "iso3": "PRY",
         "dialCode": "+595",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "PYG",
+        "currencyName": "Guaraní paraguayo",
         "flag": "🇵🇾",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Peru",
@@ -1964,10 +1964,10 @@ export const countries = [
         "iso2": "PE",
         "iso3": "PER",
         "dialCode": "+51",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "PEN",
+        "currencyName": "Sol peruano",
         "flag": "🇵🇪",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "French Polynesia",
@@ -1975,10 +1975,10 @@ export const countries = [
         "iso2": "PF",
         "iso3": "PYF",
         "dialCode": "+689",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XPF",
+        "currencyName": "Franco CFP",
         "flag": "🇵🇫",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Poland",
@@ -1986,10 +1986,10 @@ export const countries = [
         "iso2": "PL",
         "iso3": "POL",
         "dialCode": "+48",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "PLN",
+        "currencyName": "Esloti polaco",
         "flag": "🇵🇱",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Portugal",
@@ -1997,10 +1997,10 @@ export const countries = [
         "iso2": "PT",
         "iso3": "PRT",
         "dialCode": "+351",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇵🇹",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Puerto Rico",
@@ -2008,10 +2008,10 @@ export const countries = [
         "iso2": "PR",
         "iso3": "PRI",
         "dialCode": "+1",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇵🇷",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Qatar",
@@ -2019,8 +2019,8 @@ export const countries = [
         "iso2": "QA",
         "iso3": "QAT",
         "dialCode": "+974",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "QAR",
+        "currencyName": "Rial catarí",
         "flag": "🇶🇦",
         "continent": "Asia"
     },
@@ -2030,10 +2030,10 @@ export const countries = [
         "iso2": "GB",
         "iso3": "GBR",
         "dialCode": "+44",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "GBP",
+        "currencyName": "Libra esterlina",
         "flag": "🇬🇧",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Central African Republic",
@@ -2041,10 +2041,10 @@ export const countries = [
         "iso2": "CF",
         "iso3": "CAF",
         "dialCode": "+236",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XAF",
+        "currencyName": "Franco CFA de África Central",
         "flag": "🇨🇫",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Czech Republic",
@@ -2052,10 +2052,10 @@ export const countries = [
         "iso2": "CZ",
         "iso3": "CZE",
         "dialCode": "+420",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CZK",
+        "currencyName": "Corona checa",
         "flag": "🇨🇿",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Dominican Republic",
@@ -2063,10 +2063,10 @@ export const countries = [
         "iso2": "DO",
         "iso3": "DOM",
         "dialCode": "+1809",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "DOP",
+        "currencyName": "Peso dominicano",
         "flag": "🇩🇴",
-        "continent": "North America"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "South Sudan",
@@ -2074,10 +2074,10 @@ export const countries = [
         "iso2": "SS",
         "iso3": "SSD",
         "dialCode": "+211",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SSP",
+        "currencyName": "Libra sursudanesa",
         "flag": "🇸🇸",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Réunion",
@@ -2085,10 +2085,10 @@ export const countries = [
         "iso2": "RE",
         "iso3": "REU",
         "dialCode": "+262",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇷🇪",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Rwanda",
@@ -2096,10 +2096,10 @@ export const countries = [
         "iso2": "RW",
         "iso3": "RWA",
         "dialCode": "+250",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "RWF",
+        "currencyName": "Franco ruandés",
         "flag": "🇷🇼",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Romania",
@@ -2107,10 +2107,10 @@ export const countries = [
         "iso2": "RO",
         "iso3": "ROU",
         "dialCode": "+40",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "RON",
+        "currencyName": "Leu rumano",
         "flag": "🇷🇴",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Russia",
@@ -2118,10 +2118,10 @@ export const countries = [
         "iso2": "RU",
         "iso3": "RUS",
         "dialCode": "+7",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "RUB",
+        "currencyName": "Rublo ruso",
         "flag": "🇷🇺",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Western Sahara",
@@ -2129,10 +2129,10 @@ export const countries = [
         "iso2": "EH",
         "iso3": "ESH",
         "dialCode": "+212",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "MAD",
+        "currencyName": "Dírham marroquí",
         "flag": "🇪🇭",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Samoa",
@@ -2140,10 +2140,10 @@ export const countries = [
         "iso2": "WS",
         "iso3": "WSM",
         "dialCode": "+685",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "WST",
+        "currencyName": "Tala samoano",
         "flag": "🇼🇸",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "American Samoa",
@@ -2151,10 +2151,10 @@ export const countries = [
         "iso2": "AS",
         "iso3": "ASM",
         "dialCode": "+1684",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇦🇸",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Saint Barthélemy",
@@ -2162,10 +2162,10 @@ export const countries = [
         "iso2": "BL",
         "iso3": "BLM",
         "dialCode": "+590",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇧🇱",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Saint Kitts and Nevis",
@@ -2173,10 +2173,10 @@ export const countries = [
         "iso2": "KN",
         "iso3": "KNA",
         "dialCode": "+1869",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇰🇳",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "San Marino",
@@ -2184,10 +2184,10 @@ export const countries = [
         "iso2": "SM",
         "iso3": "SMR",
         "dialCode": "+378",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇸🇲",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Saint Martin (French part)",
@@ -2195,10 +2195,10 @@ export const countries = [
         "iso2": "MF",
         "iso3": "MAF",
         "dialCode": "+1599",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇲🇫",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Saint Pierre and Miquelon",
@@ -2206,10 +2206,10 @@ export const countries = [
         "iso2": "PM",
         "iso3": "SPM",
         "dialCode": "+508",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇵🇲",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Saint Vincent and the Grenadines",
@@ -2217,10 +2217,10 @@ export const countries = [
         "iso2": "VC",
         "iso3": "VCT",
         "dialCode": "+1784",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇻🇨",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Ascensión y Tristán de Acuña",
@@ -2228,10 +2228,10 @@ export const countries = [
         "iso2": "SH",
         "iso3": "SHN",
         "dialCode": "+290",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SHP",
+        "currencyName": "Libra de Santa Elena",
         "flag": "🇸🇭",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Saint Lucia",
@@ -2239,10 +2239,10 @@ export const countries = [
         "iso2": "LC",
         "iso3": "LCA",
         "dialCode": "+1758",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCD",
+        "currencyName": "Dólar del Caribe Oriental",
         "flag": "🇱🇨",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Sao Tome and Principe",
@@ -2250,10 +2250,10 @@ export const countries = [
         "iso2": "ST",
         "iso3": "STP",
         "dialCode": "+239",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "STN",
+        "currencyName": "Dobra santotomense",
         "flag": "🇸🇹",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Senegal",
@@ -2261,10 +2261,10 @@ export const countries = [
         "iso2": "SN",
         "iso3": "SEN",
         "dialCode": "+221",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇸🇳",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Serbia",
@@ -2272,10 +2272,10 @@ export const countries = [
         "iso2": "RS",
         "iso3": "SRB",
         "dialCode": "+381",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "RSD",
+        "currencyName": "Dinar serbio",
         "flag": "🇷🇸",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Seychelles",
@@ -2283,10 +2283,10 @@ export const countries = [
         "iso2": "SC",
         "iso3": "SYC",
         "dialCode": "+248",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SCR",
+        "currencyName": "Rupia seychellense",
         "flag": "🇸🇨",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Sierra Leone",
@@ -2294,10 +2294,10 @@ export const countries = [
         "iso2": "SL",
         "iso3": "SLE",
         "dialCode": "+232",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SLE",
+        "currencyName": "Leona sierraleonesa",
         "flag": "🇸🇱",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Singapore",
@@ -2305,8 +2305,8 @@ export const countries = [
         "iso2": "SG",
         "iso3": "SGP",
         "dialCode": "+65",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SGD",
+        "currencyName": "Dólar singapurense",
         "flag": "🇸🇬",
         "continent": "Asia"
     },
@@ -2316,10 +2316,10 @@ export const countries = [
         "iso2": "SX",
         "iso3": "SMX",
         "dialCode": "+1721",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XCG",
+        "currencyName": "Florín caribeño",
         "flag": "🇸🇽",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Syria",
@@ -2327,10 +2327,10 @@ export const countries = [
         "iso2": "SY",
         "iso3": "SYR",
         "dialCode": "+963",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SYP",
+        "currencyName": "Libra siria",
         "flag": "🇸🇾",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Somalia",
@@ -2338,10 +2338,10 @@ export const countries = [
         "iso2": "SO",
         "iso3": "SOM",
         "dialCode": "+252",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SOS",
+        "currencyName": "Chelín somalí",
         "flag": "🇸🇴",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Sri Lanka",
@@ -2349,10 +2349,10 @@ export const countries = [
         "iso2": "LK",
         "iso3": "LKA",
         "dialCode": "+94",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "LKR",
+        "currencyName": "Rupia esrilanquesa",
         "flag": "🇱🇰",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "South Africa",
@@ -2360,10 +2360,10 @@ export const countries = [
         "iso2": "ZA",
         "iso3": "ZAF",
         "dialCode": "+27",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ZAR",
+        "currencyName": "Rand sudafricano",
         "flag": "🇿🇦",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "Sudan",
@@ -2371,10 +2371,10 @@ export const countries = [
         "iso2": "SD",
         "iso3": "SDN",
         "dialCode": "+249",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SDG",
+        "currencyName": "Libra sudanesa",
         "flag": "🇸🇩",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Sweden",
@@ -2382,10 +2382,10 @@ export const countries = [
         "iso2": "SE",
         "iso3": "SWE",
         "dialCode": "+46",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SEK",
+        "currencyName": "Corona sueca",
         "flag": "🇸🇪",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Switzerland",
@@ -2393,10 +2393,10 @@ export const countries = [
         "iso2": "CH",
         "iso3": "CHE",
         "dialCode": "+41",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "CHF",
+        "currencyName": "Franco suizo",
         "flag": "🇨🇭",
-        "continent": "Europe"
+        "continent": "Europa"
     },
     {
         "nameEn": "Suriname",
@@ -2404,10 +2404,10 @@ export const countries = [
         "iso2": "SR",
         "iso3": "SUR",
         "dialCode": "+597",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SRD",
+        "currencyName": "Dólar surinamés",
         "flag": "🇸🇷",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Svalbard and Jan Mayen",
@@ -2415,10 +2415,10 @@ export const countries = [
         "iso2": "SJ",
         "iso3": "SJM",
         "dialCode": "+47",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NOK",
+        "currencyName": "Corona noruega",
         "flag": "🇸🇯",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Swaziland",
@@ -2426,10 +2426,10 @@ export const countries = [
         "iso2": "SZ",
         "iso3": "SWZ",
         "dialCode": "+268",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "SZL",
+        "currencyName": "Lilangeni esuatiní",
         "flag": "🇸🇿",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Tajikistan",
@@ -2437,10 +2437,10 @@ export const countries = [
         "iso2": "TJ",
         "iso3": "TJK",
         "dialCode": "+992",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TJS",
+        "currencyName": "Somoni tayiko",
         "flag": "🇹🇯",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Thailand",
@@ -2448,8 +2448,8 @@ export const countries = [
         "iso2": "TH",
         "iso3": "THA",
         "dialCode": "+66",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "THB",
+        "currencyName": "Bat tailandés",
         "flag": "🇹🇭",
         "continent": "Asia"
     },
@@ -2459,10 +2459,10 @@ export const countries = [
         "iso2": "TW",
         "iso3": "TWN",
         "dialCode": "+886",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TWD",
+        "currencyName": "Nuevo dólar taiwanés",
         "flag": "🇹🇼",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Tanzania",
@@ -2470,10 +2470,10 @@ export const countries = [
         "iso2": "TZ",
         "iso3": "TZA",
         "dialCode": "+255",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TZS",
+        "currencyName": "Chelín tanzano",
         "flag": "🇹🇿",
-        "continent": "Africa"
+        "continent": "África"
     },
     {
         "nameEn": "British Indian Ocean Territory",
@@ -2481,10 +2481,10 @@ export const countries = [
         "iso2": "IO",
         "iso3": "IOT",
         "dialCode": "+246",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇮🇴",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "French Southern Territories",
@@ -2492,10 +2492,10 @@ export const countries = [
         "iso2": "TF",
         "iso3": "ATF",
         "dialCode": "",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "EUR",
+        "currencyName": "Euro",
         "flag": "🇹🇫",
-        "continent": "Unknown"
+        "continent": "Antártida"
     },
     {
         "nameEn": "East Timor",
@@ -2503,10 +2503,10 @@ export const countries = [
         "iso2": "TL",
         "iso3": "TLS",
         "dialCode": "+670",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "USD",
+        "currencyName": "Dólar estadounidense",
         "flag": "🇹🇱",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Togo",
@@ -2514,10 +2514,10 @@ export const countries = [
         "iso2": "TG",
         "iso3": "TGO",
         "dialCode": "+228",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XOF",
+        "currencyName": "Franco CFA de África Occidental",
         "flag": "🇹🇬",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Tokelau",
@@ -2525,10 +2525,10 @@ export const countries = [
         "iso2": "TK",
         "iso3": "TKL",
         "dialCode": "+690",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "NZD",
+        "currencyName": "Dólar neozelandés",
         "flag": "🇹🇰",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Tonga",
@@ -2536,10 +2536,10 @@ export const countries = [
         "iso2": "TO",
         "iso3": "TON",
         "dialCode": "+676",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TOP",
+        "currencyName": "Paanga tongano",
         "flag": "🇹🇴",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Trinidad and Tobago",
@@ -2547,10 +2547,10 @@ export const countries = [
         "iso2": "TT",
         "iso3": "TTO",
         "dialCode": "+1868",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TTD",
+        "currencyName": "Dólar de Trinidad y Tobago",
         "flag": "🇹🇹",
-        "continent": "Unknown"
+        "continent": "América del Norte y Central"
     },
     {
         "nameEn": "Tunisia",
@@ -2558,10 +2558,10 @@ export const countries = [
         "iso2": "TN",
         "iso3": "TUN",
         "dialCode": "+216",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TND",
+        "currencyName": "Dinar tunecino",
         "flag": "🇹🇳",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Turkmenistan",
@@ -2569,10 +2569,10 @@ export const countries = [
         "iso2": "TM",
         "iso3": "TKM",
         "dialCode": "+993",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TMT",
+        "currencyName": "Manat turcomano",
         "flag": "🇹🇲",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Turkey",
@@ -2580,8 +2580,8 @@ export const countries = [
         "iso2": "TR",
         "iso3": "TUR",
         "dialCode": "+90",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "TRY",
+        "currencyName": "Lira turca",
         "flag": "🇹🇷",
         "continent": "Asia"
     },
@@ -2591,10 +2591,10 @@ export const countries = [
         "iso2": "TV",
         "iso3": "TUV",
         "dialCode": "+688",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "AUD",
+        "currencyName": "Dólar australiano",
         "flag": "🇹🇻",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Ukraine",
@@ -2602,10 +2602,10 @@ export const countries = [
         "iso2": "UA",
         "iso3": "UKR",
         "dialCode": "+380",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "UAH",
+        "currencyName": "Grivna ucraniana",
         "flag": "🇺🇦",
-        "continent": "Unknown"
+        "continent": "Europa"
     },
     {
         "nameEn": "Uganda",
@@ -2613,10 +2613,10 @@ export const countries = [
         "iso2": "UG",
         "iso3": "UGA",
         "dialCode": "+256",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "UGX",
+        "currencyName": "Chelín ugandés",
         "flag": "🇺🇬",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Uruguay",
@@ -2624,10 +2624,10 @@ export const countries = [
         "iso2": "UY",
         "iso3": "URY",
         "dialCode": "+598",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "UYU",
+        "currencyName": "Peso uruguayo",
         "flag": "🇺🇾",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Uzbekistan",
@@ -2635,10 +2635,10 @@ export const countries = [
         "iso2": "UZ",
         "iso3": "UZB",
         "dialCode": "+998",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "UZS",
+        "currencyName": "Sum uzbeko",
         "flag": "🇺🇿",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Vanuatu",
@@ -2646,10 +2646,10 @@ export const countries = [
         "iso2": "VU",
         "iso3": "VUT",
         "dialCode": "+678",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "VUV",
+        "currencyName": "Vatu vanuatense",
         "flag": "🇻🇺",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Venezuela",
@@ -2657,10 +2657,10 @@ export const countries = [
         "iso2": "VE",
         "iso3": "VEN",
         "dialCode": "+58",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "VES",
+        "currencyName": "Bolívar venezolano",
         "flag": "🇻🇪",
-        "continent": "South America"
+        "continent": "América del Sur"
     },
     {
         "nameEn": "Vietnam",
@@ -2668,10 +2668,10 @@ export const countries = [
         "iso2": "VN",
         "iso3": "VNM",
         "dialCode": "+84",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "VND",
+        "currencyName": "Dong vietnamita",
         "flag": "🇻🇳",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Wallis and Futuna",
@@ -2679,10 +2679,10 @@ export const countries = [
         "iso2": "WF",
         "iso3": "WLF",
         "dialCode": "+681",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "XPF",
+        "currencyName": "Franco CFP",
         "flag": "🇼🇫",
-        "continent": "Unknown"
+        "continent": "Oceanía"
     },
     {
         "nameEn": "Yemen",
@@ -2690,10 +2690,10 @@ export const countries = [
         "iso2": "YE",
         "iso3": "YEM",
         "dialCode": "+967",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "YER",
+        "currencyName": "Rial yemení",
         "flag": "🇾🇪",
-        "continent": "Unknown"
+        "continent": "Asia"
     },
     {
         "nameEn": "Djibouti",
@@ -2701,10 +2701,10 @@ export const countries = [
         "iso2": "DJ",
         "iso3": "DJI",
         "dialCode": "+253",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "DJF",
+        "currencyName": "Franco yibutiano",
         "flag": "🇩🇯",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Zambia",
@@ -2712,10 +2712,10 @@ export const countries = [
         "iso2": "ZM",
         "iso3": "ZMB",
         "dialCode": "+260",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ZMW",
+        "currencyName": "Kuacha zambiano",
         "flag": "🇿🇲",
-        "continent": "Unknown"
+        "continent": "África"
     },
     {
         "nameEn": "Zimbabwe",
@@ -2723,9 +2723,9 @@ export const countries = [
         "iso2": "ZW",
         "iso3": "ZWE",
         "dialCode": "+263",
-        "currencyCode": "",
-        "currencyName": "",
+        "currencyCode": "ZWG",
+        "currencyName": "ZWG",
         "flag": "🇿🇼",
-        "continent": "Unknown"
+        "continent": "África"
     }
 ];

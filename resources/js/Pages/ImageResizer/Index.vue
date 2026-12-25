@@ -1,8 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref } from 'vue';
+import { exportCanvas, loadImage } from '@/lib/images';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 defineOptions({
     layout: AppLayout,
 });
@@ -14,13 +13,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Redimensionar imágenes online gratis');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Ajusta ancho y alto de tus imágenes manteniendo la calidad, listo para web o redes sociales.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 // -------------------- ESTADO --------------------
 const files = ref([]);
@@ -144,48 +141,35 @@ async function resizeImages() {
     resized.value = [];
 
     for (const file of files.value) {
-        const result = await resizeSingle(file);
-        if (result) {
-            resized.value.push(result);
+        try {
+            resized.value.push(await resizeSingle(file));
+        } catch (error) {
+            console.error(error);
+            errorMessage.value = `No pudimos procesar "${file.name}". El archivo puede estar dañado o el tamaño pedido es demasiado grande.`;
         }
     }
 
     isProcessing.value = false;
 }
 
-function resizeSingle(file) {
-    return new Promise((resolve) => {
-        const reader = new FileReader();
+async function resizeSingle(file) {
+    const { image, release } = await loadImage(file);
+    try {
+        const { canvas, ctx, newWidth, newHeight } = createCanvasWithResize(image);
+        ctx.drawImage(image, 0, 0, newWidth, newHeight);
+        const { blob, extension } = await exportCanvas(canvas, file.type, 0.92);
 
-        reader.onload = (event) => {
-            const img = new Image();
-            img.onload = () => {
-                const { canvas, ctx, newWidth, newHeight } = createCanvasWithResize(img);
-                ctx.drawImage(img, 0, 0, newWidth, newHeight);
-
-                canvas.toBlob(
-                    (blob) => {
-                        if (!blob) return resolve(null);
-                        const url = URL.createObjectURL(blob);
-
-                        resolve({
-                            name: file.name,
-                            originalSize: file.size,
-                            newSize: blob.size,
-                            width: newWidth,
-                            height: newHeight,
-                            url,
-                        });
-                    },
-                    file.type || 'image/jpeg',
-                    0.92
-                );
-            };
-            img.src = event.target?.result || '';
+        return {
+            name: `${file.name.replace(/\.[^.]+$/, '')}_resized.${extension}`,
+            originalSize: file.size,
+            newSize: blob.size,
+            width: newWidth,
+            height: newHeight,
+            url: URL.createObjectURL(blob),
         };
-
-        reader.readAsDataURL(file);
-    });
+    } finally {
+        release();
+    }
 }
 
 function createCanvasWithResize(img) {
@@ -235,7 +219,7 @@ function createCanvasWithResize(img) {
 function download(file) {
     const a = document.createElement('a');
     a.href = file.url;
-    a.download = file.name.replace(/\.(\w+)$/, `_resized.$1`);
+    a.download = file.name;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -248,79 +232,10 @@ function downloadAll() {
 }
 
 // -------------------- JSON-LD SEO --------------------
-const faqItems = computed(() => seoData.value.faq || []);
-
-const jsonLd = computed(() => {
-    const faqStructured = faqItems.value.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.url,
-        applicationCategory: 'Multimedia',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        description: pageDescription.value,
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.url,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
-
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
@@ -333,7 +248,6 @@ onBeforeUnmount(() => {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Mantén proporción</span>
                             <span class="badge bg-info text-dark">Preajustes redes</span>
-                            <span class="badge bg-info text-dark">Optimizado para SEO</span>
                         </div>
                     </div>
                 </div>
@@ -534,73 +448,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- CONTENIDO SEO: CÓMO FUNCIONA + FAQ + ENLACES INTERNOS -->
-            <div class="row gy-4 mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="how-it-works">
-                        <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                            ¿Cómo funciona la herramienta para redimensionar imágenes online?
-                        </h2>
-                        <p class="text-muted small mb-2">
-                            La herramienta procesa las imágenes directamente en tu navegador utilizando tecnologías
-                            modernas de canvas. De esta forma, puedes ajustar el tamaño de tus archivos sin necesidad
-                            de instalar programas pesados ni subir tus imágenes a servidores externos.
-                        </p>
-                        <p class="text-muted small mb-0">
-                            Solo seleccionas las imágenes, eliges un tamaño predefinido o personalizado, y descargas los
-                            archivos listos para usar en tu sitio web, tienda virtual o redes sociales.
-                        </p>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row gy-4 mb-5">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="faq">
-                        <h2 id="faq" class="h4 fw-bold mb-3">
-                            Preguntas frecuentes sobre redimensionar imágenes online
-                        </h2>
-
-                        <div class="accordion" id="accordionFaqResizer">
-                            <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                <h2 class="accordion-header" :id="`heading-resizer-${index}`">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                        :data-bs-target="`#collapse-resizer-${index}`" aria-expanded="false"
-                                        :aria-controls="`collapse-resizer-${index}`">
-                                        <span class="small fw-semibold">
-                                            {{ item.question }}
-                                        </span>
-                                    </button>
-                                </h2>
-                                <div :id="`collapse-resizer-${index}`" class="accordion-collapse collapse"
-                                    :aria-labelledby="`heading-resizer-${index}`" data-bs-parent="#accordionFaqResizer">
-                                    <div class="accordion-body small text-muted">
-                                        {{ item.answer }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-label="otras-herramientas">
-                        <p class="small text-muted">
-                            También puedes aprovechar otras herramientas gratuitas de Toolsbox Codwelt, como
-                            <a href="/comprimir-imagenes-online-gratis" class="link-primary">
-                                comprimir imágenes online
-                            </a>
-                            y
-                            <a href="/quitar-fondo-imagen-gratis" class="link-primary">
-                                quitar el fondo de tus imágenes
-                            </a>
-                            de forma automática.
-                        </p>
-                    </section>
-                </div>
-            </div>
         </div>
     </div>
 </template>

@@ -1,9 +1,8 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref } from 'vue';
 import axios from 'axios';
+import { serverErrorMessage } from '@/lib/httpError';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 defineOptions({
     layout: AppLayout,
 });
@@ -16,13 +15,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Quitar fondo de imágenes online gratis');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
-        'Elimina el fondo de tus imágenes con IA y descarga un PNG transparente sin subir archivos a servidores externos.'
+        'Borra el fondo liso de una foto o logo y descarga un PNG transparente.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 // ----------- ESTADO -----------
 const selectedFile = ref(null);
@@ -112,7 +109,7 @@ async function processImage() {
         previewResult.value = url;
     } catch (error) {
         console.error(error);
-        errorMessage.value = 'Ocurrió un error al procesar la imagen. Intenta nuevamente.';
+        errorMessage.value = await serverErrorMessage(error, 'Ocurrió un error al procesar la imagen. Intenta nuevamente.');
     } finally {
         isProcessing.value = false;
     }
@@ -130,80 +127,10 @@ function downloadResult() {
 }
 
 // ----------- JSON-LD -----------
-const jsonLd = computed(() => {
-    const faqStructured = (seoData.value.faq || []).map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-
-    return JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.url,
-        applicationCategory: 'Multimedia',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        description: pageDescription.value,
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.url,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured,
-        },
-    });
-});
-
-const jsonLdScriptEl = ref(null);
-
-onMounted(() => {
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
-});
 </script>
 
 <template>
     <div class="bg-light min-vh-100">
-        <!-- HEAD SEO -->
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta
-                v-if="seoData.keywords && seoData.keywords.length"
-                name="keywords"
-                :content="seoData.keywords.join(', ')"
-            />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
-
         <section class="py-5 bg-dark text-white">
             <div class="container">
                 <div class="row align-items-center">
@@ -214,9 +141,8 @@ onBeforeUnmount(() => {
                             {{ pageDescription }}
                         </p>
                         <div class="d-flex flex-wrap gap-2">
-                            <span class="badge bg-info text-dark">IA en el navegador</span>
+                            <span class="badge bg-info text-dark">Fondos lisos</span>
                             <span class="badge bg-info text-dark">PNG transparente</span>
-                            <span class="badge bg-info text-dark">Optimizado SEO</span>
                         </div>
                     </div>
                 </div>
@@ -463,87 +389,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- CONTENIDO SEO: CÓMO FUNCIONA + FAQ + ENLACES INTERNOS -->
-            <div class="row gy-4 mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="how-it-works">
-                        <h2 id="how-it-works" class="h4 fw-bold mb-3">
-                            ¿Cómo funciona la herramienta para borrar el fondo de una imagen?
-                        </h2>
-                        <p class="text-muted small mb-2">
-                            La herramienta está diseñada para integrarse con servicios de
-                            inteligencia artificial especializados en segmentación de imágenes.
-                            Tú solo subes la foto, eliges el tamaño de salida y obtienes un PNG
-                            transparente listo para usar.
-                        </p>
-                        <p class="text-muted small mb-0">
-                            Es perfecta para catálogos de productos, banners, anuncios y
-                            cualquier pieza donde necesites aislar el sujeto del fondo original.
-                        </p>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row gy-4 mb-5">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-labelledby="faq">
-                        <h2 id="faq" class="h4 fw-bold mb-3">
-                            Preguntas frecuentes sobre quitar el fondo de una imagen online
-                        </h2>
-
-                        <div class="accordion" id="accordionFaq">
-                            <div
-                                class="accordion-item"
-                                v-for="(item, index) in seoData.faq"
-                                :key="index"
-                            >
-                                <h2 class="accordion-header" :id="`heading-${index}`">
-                                    <button
-                                        class="accordion-button collapsed"
-                                        type="button"
-                                        data-bs-toggle="collapse"
-                                        :data-bs-target="`#collapse-${index}`"
-                                        aria-expanded="false"
-                                        :aria-controls="`collapse-${index}`"
-                                    >
-                                        <span class="small fw-semibold">
-                                            {{ item.question }}
-                                        </span>
-                                    </button>
-                                </h2>
-                                <div
-                                    :id="`collapse-${index}`"
-                                    class="accordion-collapse collapse"
-                                    :aria-labelledby="`heading-${index}`"
-                                    data-bs-parent="#accordionFaq"
-                                >
-                                    <div class="accordion-body small text-muted">
-                                        {{ item.answer }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
-
-            <div class="row mb-4">
-                <div class="col-lg-10 mx-auto">
-                    <section aria-label="otras-herramientas">
-                        <p class="small text-muted">
-                            También puedes probar otras herramientas gratuitas de Toolsbox Codwelt,
-                            como
-                            <a href="/comprimir-imagenes-online-gratis" class="link-primary">
-                                comprimir imágenes online
-                            </a>
-                            y
-                            <a href="/redimensionar-imagenes-online-gratis" class="link-primary">
-                                redimensionar imágenes para web y redes sociales.
-                            </a>
-                        </p>
-                    </section>
-                </div>
-            </div>
         </div>
     </div>
 </template>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\ImageConverter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -101,6 +102,7 @@ class WatermarkApiController extends Controller
             // Formato de salida
             $mime = 'image/png';
             if ($outputFormat === 'jpeg') {
+                $base = ImageConverter::flattenOnWhite($base);
                 $base->setImageFormat('jpeg');
                 $base->setImageCompressionQuality(90);
                 $mime = 'image/jpeg';
@@ -108,7 +110,7 @@ class WatermarkApiController extends Controller
                 $base->setImageFormat('png');
             }
 
-            $blob = $base->getImagesBlob();
+            $blob = $base->getImageBlob();
 
             $base->clear();
             $base->destroy();

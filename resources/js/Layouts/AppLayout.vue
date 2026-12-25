@@ -1,7 +1,11 @@
 <script setup>
 import axios from 'axios';
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed, nextTick, ref, watch, watchEffect } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+
+import ToolContent from '@/Components/ToolContent.vue';
+import { normalizeText } from '@/lib/text';
+import logoUrl from '../../images/logo.webp';
 
 const page = usePage();
 
@@ -39,31 +43,6 @@ const activeTool = computed(() => {
     return null;
 });
 
-const rawTitle = computed(() => page.props.seo?.title || page.props.title || activeTool.value?.name || 'Toolsbox');
-const rawDescription = computed(
-    () =>
-        page.props.seo?.description ||
-        page.props.description ||
-        activeTool.value?.description ||
-        'Suite de herramientas online para optimizar imágenes y recursos digitales.'
-);
-const emojiForTitle = (title) => {
-    const t = (title || '').toLowerCase();
-    if (t.includes('imagen')) return '🖼️';
-    if (t.includes('video')) return '🎥';
-    if (t.includes('html')) return '📄';
-    if (t.includes('css')) return '🎨';
-    if (t.includes('javascript') || t.includes('js')) return '💻';
-    if (t.includes('json')) return '🧩';
-    if (t.includes('xml')) return '🧾';
-    if (t.includes('whatsapp')) return '💬';
-    if (t.includes('emoji')) return '😃';
-    if (t.includes('favicon')) return '⭐';
-    if (t.includes('país') || t.includes('pais') || t.includes('country')) return '🌎';
-    return '🛠️';
-};
-const titleWithEmoji = computed(() => `${emojiForTitle(rawTitle.value)} ${rawTitle.value}`);
-
 const allTools = computed(() => {
     return toolCategories.value.flatMap((category) =>
         (category.items || []).map((tool) => ({
@@ -74,13 +53,13 @@ const allTools = computed(() => {
 });
 
 const searchResults = computed(() => {
-    const term = (searchQuery.value || '').trim().toLowerCase();
+    const term = normalizeText(searchQuery.value);
     if (term.length < 4) return [];
 
     return allTools.value
         .filter((tool) => {
-            const name = (tool.name || '').toLowerCase();
-            const desc = (tool.description || '').toLowerCase();
+            const name = normalizeText(tool.name);
+            const desc = normalizeText(tool.description);
             return name.includes(term) || desc.includes(term);
         })
         .slice(0, 10);
@@ -124,7 +103,7 @@ const isShareableField = (field) => {
         return false;
     }
 
-    if (field.disabled) {
+    if (field.disabled || field.hasAttribute('data-share-skip')) {
         return false;
     }
 
@@ -340,21 +319,6 @@ watch(
     { immediate: true }
 );
 
-watchEffect(() => {
-    if (typeof document !== 'undefined') {
-        document.title = titleWithEmoji.value;
-
-        let descriptionMetaTag = document.querySelector('meta[name="description"]');
-        if (!descriptionMetaTag) {
-            descriptionMetaTag = document.createElement('meta');
-            descriptionMetaTag.setAttribute('name', 'description');
-            document.head.appendChild(descriptionMetaTag);
-        }
-
-        descriptionMetaTag.setAttribute('content', rawDescription.value);
-    }
-});
-
 const FEEDBACK_ENDPOINT = '/api/tools/color-feedback';
 const feedbackModalOpen = ref(false);
 const feedbackMessageInput = ref('');
@@ -394,6 +358,7 @@ const submitFeedback = async () => {
     try {
         await axios.post(FEEDBACK_ENDPOINT, {
             message,
+            path: currentPath.value,
             email: feedbackEmailInput.value.trim() || null,
         });
 
@@ -421,7 +386,7 @@ const submitFeedback = async () => {
                 <Link href="/" class="navbar-brand d-flex align-items-center">
 
                 <div class="rounded-circle d-flex align-items-center justify-content-center me-2">
-                    <img src="/public/toolsbox.png" alt="Toolsbox codwelt" style="width: 80px;">
+                    <img :src="logoUrl" alt="" width="80" height="80">
                 </div>
                 <span class="fw-semibold text-dark">
                     Toolsbox
@@ -541,12 +506,16 @@ const submitFeedback = async () => {
         <!-- Contenido -->
         <main class="flex-fill">
             <slot />
+            <ToolContent v-if="page.props.toolContent" :content="page.props.toolContent" />
         </main>
         <!-- Footer -->
         <footer class="border-top bg-white mt-4">
             <div class="container py-3 d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3 small text-muted">
                 <span>© {{ new Date().getFullYear() }} Codwelt SAS - Toolsbox</span>
-                <ul class="footer-nav list-unstyled d-flex mb-0">
+                <ul class="footer-nav list-unstyled d-flex flex-wrap justify-content-center mb-0">
+                    <li>
+                        <Link href="/" class="footer-link">Todas las herramientas</Link>
+                    </li>
                     <li>
                         <a href="https://codwelt.com/empresa-de-paginas-web-tiendas-virtuales-aplicaciones/" class="footer-link" target="_blank">
                             ¿Quiénes somos?
@@ -555,6 +524,11 @@ const submitFeedback = async () => {
                     <li>
                         <a href="https://codwelt.com/categorias/tutoriales/" class="footer-link" target="_blank">
                             Blog
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://codwelt.com/politica-privacidad/" class="footer-link" target="_blank">
+                            Política de privacidad
                         </a>
                     </li>
                 </ul>

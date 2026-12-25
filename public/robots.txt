@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://toolbox.codwelt.com/sitemap.xml
+Sitemap: https://toolsbox.codwelt.com/sitemap.xml

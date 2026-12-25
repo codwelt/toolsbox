@@ -10,6 +10,12 @@ const require = createRequire(import.meta.url);
 // 👉 Cargamos el JSON principal (data-by-emoji.json)
 const dataByEmoji = require('unicode-emoji-json');
 
+// Nombres y etiquetas en español (CLDR, a través de emojibase-data, licencia MIT)
+const stripVariation = (char) => char.replace(/\uFE0F/g, '');
+const spanishByEmoji = new Map(
+    require('emojibase-data/es/data.json').map((item) => [stripVariation(item.emoji), item])
+);
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -216,11 +222,13 @@ for (const [emojiChar, meta] of Object.entries(dataByEmoji)) {
     const esSet = getSpanishKeywordsForEmoji(meta, groupName);
 
     // Mezclamos ambas, SIN duplicados
-    const keywords = Array.from(new Set([...englishTokens, ...esSet])).slice(0, 12);
+    const spanish = spanishByEmoji.get(stripVariation(emojiChar));
+    const spanishTags = (spanish?.tags || []).map((tag) => tag.toLowerCase());
+    const keywords = Array.from(new Set([...spanishTags, ...esSet, ...englishTokens]));
 
     category.emojis.push({
         char: emojiChar,
-        name,                     // nombre en inglés en minúsculas
+        name: spanish ? spanish.label.toLowerCase() : name,
         shortcode: `:${slug}:`,   // estilo :smiling-face-with-hearts:
         keywords,                 // 🔥 mezcla ES + EN
         sets: allSets,
@@ -246,14 +254,14 @@ const output = `export const emojiSets = [
     { id: 'browser', label: 'Estilo Navegador' },
 ];
 
-export const emojiCategories = ${JSON.stringify(categories, null, 4)};
+export const emojiCategories = ${JSON.stringify(categories)};
 `;
 
-const outPath = path.join(__dirname, '..', 'resources', 'js', 'emoji', 'emojiLibrary.generated.js');
+const outPath = path.join(__dirname, '..', 'resources', 'js', 'emoji', 'emojiLibrary.js');
 
 // Aseguramos la carpeta
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
 // Escribimos archivo final
 fs.writeFileSync(outPath, output, 'utf8');
-console.log('✅ emojiLibrary.generated.js creado en', outPath);
+console.log('✅ emojiLibrary.js creado en', outPath);

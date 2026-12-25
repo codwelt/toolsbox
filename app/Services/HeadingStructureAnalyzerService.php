@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Services\Concerns\ReadsWebPages;
 use DOMDocument;
 use DOMXPath;
-use Illuminate\Support\Facades\Http;
 
 class HeadingStructureAnalyzerService
 {
+    use ReadsWebPages;
+
     public function analyze(string $url): array
     {
         $normalized = $this->normalizeUrl($url);
@@ -15,7 +17,10 @@ class HeadingStructureAnalyzerService
             throw new \InvalidArgumentException('URL inválida.');
         }
 
-        [$html, $usedFallback] = $this->fetchHtml($normalized);
+        [$html, $usedFallback] = $this->readPage($normalized, 'Toolsbox-SEO-Headings/1.0');
+        if ($usedFallback) {
+            $html = $this->buildHtmlFromFallback($html);
+        }
         $doc = $this->loadDocument($html);
 
         $headings = $this->extractHeadings($doc);
@@ -34,63 +39,18 @@ class HeadingStructureAnalyzerService
         ];
     }
 
-    private function normalizeUrl(string $url): ?string
-    {
-        $url = trim($url);
-        if (!$url) {
-            return null;
-        }
-        if (!preg_match('#^https?://#i', $url)) {
-            $url = 'https://' . $url;
-        }
-        return filter_var($url, FILTER_VALIDATE_URL) ?: null;
-    }
-
-    private function fetchHtml(string $url): array
-    {
-        $headers = [
-            'Accept' => 'text/html,application/xhtml+xml',
-            'User-Agent' => 'Toolsbox-SEO-Headings/1.0',
-        ];
-
-        try {
-            $response = Http::withHeaders($headers)->timeout(10)->get($url);
-            if ($response->successful()) {
-                return [$response->body(), false];
-            }
-        } catch (\Throwable $e) {
-            // ignore and try fallback
-        }
-
-        $fallbackUrl = 'https://r.jina.ai/' . $url;
-        $fallbackText = Http::withHeaders($headers)->timeout(10)->get($fallbackUrl)->body();
-        return [$this->buildHtmlFromFallback($fallbackText), true];
-    }
-
+    /** El lector público devuelve Markdown: se recuperan los encabezados "#". */
     private function buildHtmlFromFallback(string $fallbackText): string
     {
-        $escaped = htmlspecialchars($fallbackText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return <<<HTML
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <title>Fallback</title>
-</head>
-<body>
-<pre>{$escaped}</pre>
-</body>
-</html>
-HTML;
-    }
+        $html = '';
+        foreach (preg_split('/\r?\n/', $fallbackText) ?: [] as $line) {
+            if (preg_match('/^(#{1,6})\s+(.+)$/', trim($line), $match)) {
+                $level = strlen($match[1]);
+                $html .= "<h{$level}>".e($match[2])."</h{$level}>\n";
+            }
+        }
 
-    private function loadDocument(string $html): DOMDocument
-    {
-        libxml_use_internal_errors(true);
-        $doc = new DOMDocument();
-        $doc->loadHTML($html);
-        libxml_clear_errors();
-        return $doc;
+        return "<html><body>{$html}</body></html>";
     }
 
     private function extractHeadings(DOMDocument $doc): array
@@ -104,7 +64,7 @@ HTML;
             $position++;
             $tag = strtolower($node->nodeName);
             $level = (int) str_replace('h', '', $tag);
-            $text = trim(preg_replace('/\s+/', ' ', $node->textContent ?? ''));
+            $text = trim(preg_replace('/\s+/u', ' ', $node->textContent ?? ''));
 
             $headings[] = [
                 'level' => $level,

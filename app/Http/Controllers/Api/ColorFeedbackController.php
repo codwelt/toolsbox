@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Mail\ToolFeedbackMail;
+use App\Support\ToolCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
@@ -14,11 +15,12 @@ class ColorFeedbackController extends Controller
         $data = $request->validate([
             'message' => 'required|string|max:5000',
             'email' => 'nullable|email|max:255',
+            'path' => 'nullable|string|max:200',
         ]);
 
-        $tool = config('tools.categories.colors.items.color_palette', []);
-        $toolName = $tool['title'] ?? 'Paleta de colores';
-        $toolUrl = $tool['canonical'] ?? url('/paleta-de-colores-online');
+        $tool = ToolCatalog::findByPath($data['path'] ?? '/');
+        $toolName = $tool['h1'] ?? 'ToolsBox';
+        $toolUrl = $tool['canonical'] ?? url('/');
 
         $recipient = config('mail.support', config('mail.from.address'));
         if (!$recipient) {

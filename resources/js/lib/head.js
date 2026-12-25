@@ -1,0 +1,50 @@
+/** Al navegar sin recargar, deja en <head> los mismos metadatos que el servidor envía en una carga completa. */
+export function syncHead(meta) {
+    if (!meta) return;
+
+    document.title = meta.title;
+
+    const setMeta = (attribute, name, content) => {
+        let tag = document.head.querySelector(`meta[${attribute}="${name}"]`);
+        if (!content) {
+            tag?.remove();
+            return;
+        }
+        if (!tag) {
+            tag = document.createElement('meta');
+            tag.setAttribute(attribute, name);
+            document.head.appendChild(tag);
+        }
+        tag.setAttribute('content', content);
+    };
+
+    setMeta('name', 'description', meta.description);
+    setMeta('name', 'robots', meta.canonical ? null : 'noindex');
+    setMeta('property', 'og:title', meta.title);
+    setMeta('property', 'og:description', meta.description);
+    setMeta('property', 'og:url', meta.canonical);
+    setMeta('property', 'og:image', meta.image);
+    setMeta('name', 'twitter:title', meta.title);
+    setMeta('name', 'twitter:description', meta.description);
+    setMeta('name', 'twitter:image', meta.image);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!meta.canonical) {
+        canonical?.remove();
+    } else {
+        if (!canonical) {
+            canonical = document.createElement('link');
+            canonical.rel = 'canonical';
+            document.head.appendChild(canonical);
+        }
+        canonical.href = meta.canonical;
+    }
+
+    document.head.querySelectorAll('script[type="application/ld+json"]').forEach((script) => script.remove());
+    meta.jsonLd.forEach((schema) => {
+        const script = document.createElement('script');
+        script.type = 'application/ld+json';
+        script.textContent = JSON.stringify(schema);
+        document.head.appendChild(script);
+    });
+}

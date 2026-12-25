@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\Facades\Vite;
+use App\Support\ToolCatalog;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 
@@ -19,32 +19,25 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot()
+    public function boot(): void
     {
-        Inertia::share('toolCategories', function () {
-            $categories = config('tools.categories', []);
-
-            return collect($categories)->map(function ($category, $categoryKey) {
-                $items = collect($category['items'] ?? []);
-
-                return [
-                    'key' => $categoryKey,
-                    'label' => $category['label'] ?? ucfirst($categoryKey),
-                    'items' => $items->map(function ($tool, $toolKey) use ($categoryKey, $category) {
-                        return [
+        Inertia::share([
+            'meta' => fn () => ToolCatalog::meta(request()->path()),
+            'toolContent' => fn () => ToolCatalog::content(request()->path()),
+            'toolCategories' => fn () => collect(config('tools.categories', []))
+                ->map(fn (array $category, string $key) => [
+                    'key' => $key,
+                    'label' => $category['label'],
+                    'items' => collect($category['items'] ?? [])
+                        ->map(fn (array $tool, string $toolKey) => [
                             'key' => $toolKey,
-                            'name' => $tool['h1'] ?? $tool['title'] ?? ucfirst(str_replace('_', ' ', $toolKey)),
-                            'path' => $tool['path'] ?? null,
-                            'route' => $tool['route'] ?? null,
-                            'description' => $tool['description'] ?? '',
-                            'category' => [
-                                'key' => $categoryKey,
-                                'label' => $category['label'] ?? ucfirst($categoryKey),
-                            ],
-                        ];
-                    })->values(),
-                ];
-            })->values();
-        });
+                            'name' => $tool['name'],
+                            'path' => $tool['path'],
+                            'description' => $tool['description'],
+                        ])
+                        ->values(),
+                ])
+                ->values(),
+        ]);
     }
 }

@@ -1,8 +1,6 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,17 +14,13 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Convertidor y paleta de colores online');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Ingresa un hexadecimal y obtén sus equivalencias RGB, RGBA, HSL, HSV, CMYK y tonos relacionados para tu paleta de diseño.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const colorInput = ref('#2563eb');
-const jsonLdScriptEl = ref(null);
-
 const sanitizedHex = computed(() => sanitizeHex(colorInput.value));
 const isValidHex = computed(() => sanitizedHex.value.length === 7);
 
@@ -136,59 +130,11 @@ const previewStyle = computed(() => ({
 
 const previewContrastColor = computed(() => (colorMeta.value ? getContrastColor(colorMeta.value.rgb) : '#0f172a'));
 
-const faqItems = computed(() => seoData.value.faq || []);
-
-const faqStructured = computed(() =>
-    faqItems.value.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }))
-);
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'DesignApplication',
-        description: pageDescription.value,
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.canonical,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured.value,
-        },
-    })
-);
-
 onMounted(() => {
     if (typeof document === 'undefined') {
         return;
     }
 
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.text = jsonLd.value;
-    document.head.appendChild(script);
-    jsonLdScriptEl.value = script;
-});
-
-onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
 });
 
 function sanitizeHex(value) {
@@ -395,22 +341,6 @@ function getContrastColor({ r, g, b }) {
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -554,130 +484,8 @@ function getContrastColor({ r, g, b }) {
                     </div>
                 </div>
 
-                <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Cómo usarla</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">1) Escribe el código hexadecimal en el campo de la izquierda.</li>
-                                    <li class="list-group-item small">2) Copia cualquiera de las conversiones (RGB, HSL, HSV, CMYK o RGBA) para tu proyecto.</li>
-                                    <li class="list-group-item small">3) Observa la paleta tonal para elegir variantes más claras u oscuras que mantengan el matiz.</li>
-                                    <li class="list-group-item small">4) Úsala como referencia rápida para diseño web, branding o impresión.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionColorFaq">
-                                    <div class="accordion-item" v-for="(item, index) in faqItems" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-color-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-color-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-color-${index}`"
-                                            >
-                                                <span class="small fw-semibold">{{ item.question }}</span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-color-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-color-${index}`"
-                                            data-bs-parent="#accordionColorFaq"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
-        <div
-            v-if="feedbackModalOpen"
-            class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-            style="background: rgba(15, 23, 42, 0.85); z-index: 1100;"
-            role="dialog"
-            aria-modal="true"
-            @click.self="closeFeedbackModal"
-        >
-            <div class="modal-dialog w-100" style="max-width: 540px;">
-                <div class="modal-content rounded-4 shadow-lg border-0 position-relative">
-                    <button
-                        type="button"
-                        class="btn-close position-absolute top-0 end-0 m-3"
-                        aria-label="Cerrar"
-                        @click="closeFeedbackModal"
-                    ></button>
-                    <div class="modal-body p-4">
-                        <h3 class="h5 fw-bold mb-3">Cuéntanos qué necesitas</h3>
-                        <p class="small text-muted mb-3">
-                            Describe tu duda, queja o solicitud para que el equipo pueda ayudarte en minutos.
-                        </p>
-                        <form @submit.prevent="submitFeedback">
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold" for="feedbackMessage">Mensaje</label>
-                                <textarea
-                                    id="feedbackMessage"
-                                    class="form-control"
-                                    rows="4"
-                                    placeholder="Escribe aquí tus dudas, quejas o solicitudes..."
-                                    v-model="feedbackMessageInput"
-                                ></textarea>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold" for="feedbackEmail">Correo electrónico (opcional)</label>
-                                <input
-                                    id="feedbackEmail"
-                                    type="email"
-                                    class="form-control"
-                                    placeholder="correo@ejemplo.com"
-                                    v-model="feedbackEmailInput"
-                                />
-                            </div>
-                            <p
-                                class="small mb-3"
-                                :class="feedbackStatus === 'success' ? 'text-success' : feedbackStatus === 'error' ? 'text-danger' : 'text-muted'"
-                            >
-                                {{
-                                    feedbackStatus === 'success'
-                                        ? 'Gracias, tu mensaje fue enviado y pronto te respondemos.'
-                                        : feedbackStatus === 'error'
-                                        ? feedbackError || 'No pudimos enviar tu mensaje. Intenta nuevamente.'
-                                        : 'Tu mensaje llega directo al equipo. Te escribimos en breve.'
-                                }}
-                            </p>
-                            <div class="d-flex justify-content-end gap-2">
-                                <button type="button" class="btn btn-outline-secondary" @click="closeFeedbackModal" :disabled="feedbackSubmitting">
-                                    Cerrar
-                                </button>
-                                <button type="submit" class="btn btn-primary" :disabled="feedbackSubmitting">
-                                    <span
-                                        v-if="feedbackSubmitting"
-                                        class="spinner-border spinner-border-sm me-2"
-                                        role="status"
-                                        aria-hidden="true"
-                                    ></span>
-                                    Enviar mensaje
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 </template>
 

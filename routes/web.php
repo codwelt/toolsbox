@@ -10,7 +10,6 @@ use App\Http\Controllers\Api\BackgroundRemoverApiController;
 use App\Http\Controllers\Api\ColorFeedbackController;
 use App\Http\Controllers\Web\BackgroundRemoverController;
 use App\Http\Controllers\Web\ImageCompressorController;
-use App\Http\Controllers\Api\WebpToPngSimpleController;
 use App\Http\Controllers\Web\HtmlToTextController;
 use App\Http\Controllers\Web\CssFormatterController;
 use App\Http\Controllers\Web\HtmlFormatterController;
@@ -70,7 +69,6 @@ Route::post('/api/tools/background-remover', [BackgroundRemoverApiController::cl
 Route::get('/redimensionar-imagenes-online-gratis', [ImageResizerController::class, 'index'])->name('tools.image-resizer');
 Route::get('/convertidor-imagenes-universal', [WebpToPngController::class, 'index'])->name('tools.webp-to-png');
 Route::post('/api/tools/webp-to-png', [WebpToPngApiController::class, 'process'])->name('api.tools.webp-to-png');
-Route::post('/webp-to-png', [WebpToPngSimpleController::class, 'convert'])->name('webp.to.png');
 Route::get('/poner-marca-de-agua-imagen-gratis', [WatermarkController::class, 'index'])->name('tools.watermark');
 Route::post('/api/tools/watermark', [WatermarkApiController::class, 'process'])->name('api.tools.watermark');
 Route::get('/contador-palabras-caracteres-online', [WordCounterController::class, 'index'])->name('tools.word-counter');

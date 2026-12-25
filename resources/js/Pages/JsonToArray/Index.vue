@@ -1,8 +1,7 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { formatJsonText } from '@/lib/formatters';
 import AppLayout from './../../Layouts/AppLayout.vue';
-import { useOgImage } from '@/composables/useOgImage';
 
 defineOptions({
     layout: AppLayout,
@@ -16,13 +15,11 @@ const props = defineProps({
 });
 
 const seoData = computed(() => props.seo || {});
-const pageTitle = computed(() => seoData.value.title || 'Convertir JSON a array online');
 const pageDescription = computed(
     () =>
         seoData.value.description ||
         'Pega tu JSON, detecta errores y obtén el array listo para copiar, junto al JSON corregido.'
 );
-const { ogImageUrl } = useOgImage(seoData.value);
 
 const jsonInput = ref(`{"name":"Ada Lovelace","skills":["math","programming"],"active":true}`);
 const formattedJson = ref('');
@@ -38,44 +35,6 @@ const stats = computed(() => ({
     jsonLength: formattedJson.value.length,
     arrayLength: arrayResult.value.length,
 }));
-
-const faqStructured = computed(() => {
-    const items = seoData.value.faq || [];
-    return items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-            '@type': 'Answer',
-            text: item.answer,
-        },
-    }));
-});
-
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: pageTitle.value,
-        url: seoData.value.canonical,
-        applicationCategory: 'DeveloperApplication',
-        description: pageDescription.value,
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
-        },
-        potentialAction: {
-            '@type': 'UseAction',
-            target: seoData.value.canonical,
-        },
-        mainEntity: {
-            '@type': 'FAQPage',
-            mainEntity: faqStructured.value,
-        },
-    })
-);
-
-const jsonLdScriptEl = ref(null);
 
 function parseJson(text) {
     try {
@@ -124,7 +83,7 @@ function formatJsonToArray() {
     }
 
     try {
-        const prettyJson = JSON.stringify(parsed, null, 4);
+        const prettyJson = formatJsonText(input);
         formattedJson.value = prettyJson;
         arrayResult.value = buildArrayString(parsed);
 
@@ -174,17 +133,9 @@ const previewArray = computed(
 onMounted(() => {
     formatJsonToArray();
 
-    const el = document.createElement('script');
-    el.type = 'application/ld+json';
-    el.text = jsonLd.value;
-    document.head.appendChild(el);
-    jsonLdScriptEl.value = el;
 });
 
 onBeforeUnmount(() => {
-    if (jsonLdScriptEl.value && jsonLdScriptEl.value.parentNode) {
-        jsonLdScriptEl.value.parentNode.removeChild(jsonLdScriptEl.value);
-    }
     if (downloadUrlJson.value) {
         URL.revokeObjectURL(downloadUrlJson.value);
     }
@@ -196,22 +147,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="bg-light">
-        <Head :title="pageTitle">
-            <meta name="description" :content="pageDescription" />
-            <meta v-if="seoData.keywords && seoData.keywords.length" name="keywords" :content="seoData.keywords.join(', ')" />
-            <meta name="robots" content="index,follow" />
-            <meta property="og:type" content="website" />
-            <meta property="og:title" :content="pageTitle" />
-            <meta property="og:description" :content="pageDescription" />
-            <meta property="og:url" :content="seoData.canonical" />
-            <meta property="og:image" :content="ogImageUrl" />
-            <meta property="og:image:alt" :content="pageTitle" />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" :content="pageTitle" />
-            <meta name="twitter:description" :content="pageDescription" />
-            <meta name="twitter:image" :content="ogImageUrl" />
-            <link rel="canonical" :href="seoData.canonical" />
-        </Head>
 
         <section class="py-5 bg-dark text-white">
             <div class="container">
@@ -225,7 +160,6 @@ onBeforeUnmount(() => {
                         <div class="d-flex flex-wrap gap-2">
                             <span class="badge bg-info text-dark">Detecta errores</span>
                             <span class="badge bg-info text-dark">Array listo para copiar</span>
-                            <span class="badge bg-info text-dark">Optimizado SEO</span>
                         </div>
                     </div>
                 </div>
@@ -346,65 +280,6 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div class="row g-4 mt-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Cómo usar esta herramienta</h2>
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item small">
-                                        1) Pega tu JSON y haz clic en “Convertir y validar”.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        2) Si hay errores de sintaxis, verás el mensaje exacto del parser.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        3) Copia o descarga el array resultante o el JSON corregido.
-                                    </li>
-                                    <li class="list-group-item small">
-                                        4) Todo sucede en el navegador: tu código no se envía a servidores externos.
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Preguntas frecuentes</h2>
-                                <div class="accordion" id="accordionJsonToArray">
-                                    <div class="accordion-item" v-for="(item, index) in seoData.faq" :key="index">
-                                        <h2 class="accordion-header" :id="`heading-json-array-${index}`">
-                                            <button
-                                                class="accordion-button collapsed"
-                                                type="button"
-                                                data-bs-toggle="collapse"
-                                                :data-bs-target="`#collapse-json-array-${index}`"
-                                                aria-expanded="false"
-                                                :aria-controls="`collapse-json-array-${index}`"
-                                            >
-                                                <span class="small fw-semibold">
-                                                    {{ item.question }}
-                                                </span>
-                                            </button>
-                                        </h2>
-                                        <div
-                                            :id="`collapse-json-array-${index}`"
-                                            class="accordion-collapse collapse"
-                                            :aria-labelledby="`heading-json-array-${index}`"
-                                            data-bs-parent="#accordionJsonToArray"
-                                        >
-                                            <div class="accordion-body small text-muted">
-                                                {{ item.answer }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
     </div>

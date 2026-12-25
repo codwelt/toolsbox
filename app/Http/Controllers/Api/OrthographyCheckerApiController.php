@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\OrthographyCheckerService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrthographyCheckerApiController extends Controller
 {
@@ -15,8 +16,10 @@ class OrthographyCheckerApiController extends Controller
     public function check(Request $request)
     {
         $validated = $request->validate([
-            'text' => ['sometimes', 'string'],
-            'url' => ['sometimes', 'string'],
+            'text' => ['sometimes', 'nullable', 'string', 'max:200000'],
+            'url' => ['sometimes', 'nullable', 'string', 'max:2048'],
+            'language' => ['sometimes', Rule::in(OrthographyCheckerService::LANGUAGES)],
+            'picky' => ['sometimes', 'boolean'],
         ]);
 
         if (empty($validated['text']) && empty($validated['url'])) {
@@ -24,7 +27,12 @@ class OrthographyCheckerApiController extends Controller
         }
 
         try {
-            $result = $this->checker->analyze($validated['text'] ?? null, $validated['url'] ?? null);
+            $result = $this->checker->analyze(
+                $validated['text'] ?? null,
+                $validated['url'] ?? null,
+                $validated['language'] ?? 'es',
+                (bool) ($validated['picky'] ?? true),
+            );
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\RuntimeException $e) {

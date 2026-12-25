@@ -52,13 +52,13 @@ La idea es que **toda la comunidad de desarrolladores** pueda sumar sus propias 
     <td width="33%" valign="top">
       <h3>🖼️ Imágenes</h3>
       <ul>
-        <li>Comprimir imágenes</li>
-        <li>Quitar fondo</li>
+        <li>Comprimir imágenes (por calidad o KB)</li>
+        <li>Quitar fondo con IA en el navegador</li>
         <li>Redimensionar</li>
-        <li>Convertidor universal (WebP ⇄ PNG…)</li>
-        <li>Marca de agua</li>
+        <li>Convertidor universal (WebP, AVIF, HEIC…)</li>
+        <li>Marca de agua por lotes</li>
         <li>Generador de QR</li>
-        <li>Generador de códigos de barras</li>
+        <li>Generador de códigos de barras y etiquetas</li>
         <li>Generador de favicons</li>
       </ul>
     </td>
@@ -121,7 +121,7 @@ La idea es que **toda la comunidad de desarrolladores** pueda sumar sus propias 
 
 | | Requisito | Notas |
 |:-:|---|---|
-| 🐘 | **PHP 8.2+** | Con la extensión **Imagick** (quitar fondo, convertidor, marca de agua y favicons) |
+| 🐘 | **PHP 8.2+** | Con la extensión **Imagick** (solo para convertir GIF, BMP, TIFF e imágenes por dirección web) |
 | 🎼 | **Composer** | [getcomposer.org](https://getcomposer.org) |
 | 🟢 | **Node.js 20.19+ o 22.12+** y npm | Para compilar el frontend con Vite |
 | 🌱 | **Git** | Para clonar y contribuir |
@@ -166,6 +166,7 @@ php artisan serve    # en otra terminal
 | `npm run build` | Compila los assets y genera el HTML de cada página (`resources/prerender`). Necesita `php` en el PATH |
 | `npm run build:emoji-library` | Regenera la biblioteca de emojis (`resources/js/emoji`) |
 | `npm run generate:countries` | Regenera el listado de países (`resources/js/countries`) |
+| `npm run build:ai-runtime` | Regenera `resources/models/ort-runtime.bin` al actualizar `onnxruntime-web` |
 | `./vendor/bin/pint` | Formatea el código PHP con Laravel Pint |
 
 ## 🧩 ¿Cómo funciona por dentro?
@@ -195,6 +196,7 @@ flowchart LR
 > **`config/tools.php` es la fuente de verdad.** El menú (compartido desde [`AppServiceProvider`](app/Providers/AppServiceProvider.php)), la página de inicio y el [`sitemap.xml`](app/Http/Controllers/Web/SitemapController.php) se construyen automáticamente a partir de ese archivo.
 
 - 🔒 **Privacidad primero:** siempre que sea posible, el procesamiento se hace **en el navegador** y no se suben archivos al servidor.
+- 🪄 **IA sin servidor:** el recorte de fondo usa un modelo de unos 8 MB que se descarga solo cuando alguien lo usa.
 - 🔎 **SEO de serie:** título, descripción, canonical, datos estructurados, pasos, preguntas frecuentes y enlaces relacionados salen de `config/tools.php` a través de [`ToolCatalog`](app/Support/ToolCatalog.php).
 - 🤖 **Legible para asistentes de IA:** cada página incluye un resumen y datos rápidos, y [`/llms.txt`](app/Http/Controllers/Web/LlmsTxtController.php) resume todo el catálogo.
 - 📄 **HTML sin esperar a JavaScript:** `npm run build` guarda el HTML de cada página en `resources/prerender` y el servidor lo entrega directamente. No hace falta Node en producción, pero **hay que volver a ejecutar el build y subir `public/build` y `resources/prerender`** al cambiar textos o vistas.
@@ -260,7 +262,7 @@ Dentro de la categoría que corresponda:
     'description' => 'Convierte tus archivos SVG a PNG en segundos. Gratis, sin registro y desde tu navegador.', // máx. 155
     'h1' => 'Convertir SVG a PNG',
     'icon' => 'filetype-svg',                           // bootstrap-icons; añádelo también en ToolIcon.vue
-    'processing' => 'browser',                          // browser, server, url, network o languagetool
+    'processing' => 'browser',                          // browser, server, mixed, url, network o languagetool
     'limit' => null,                                    // p. ej. 'Archivos de hasta 5 MB'
     'summary' => 'El convertidor transforma archivos SVG en imágenes PNG…', // respuesta corta y autónoma
     'keywords' => ['svg a png', 'convertir svg', 'svg to png'],
@@ -346,6 +348,8 @@ Si necesitas procesar en el servidor, crea `app/Http/Controllers/Api/SvgToPngApi
 ## 📄 Licencia
 
 Distribuido bajo la licencia [MIT](https://opensource.org/licenses/MIT).
+
+Incluye componentes con su propia licencia: el modelo **U²-Net p** (`resources/models/u2netp.onnx`, Apache-2.0, distribuido por [rembg](https://github.com/danielgatis/rembg)), **ONNX Runtime Web** (MIT) y **heic-to** (LGPL-3.0, se carga aparte solo al abrir fotos HEIC).
 
 <br>
 

@@ -1,230 +1,99 @@
 <script setup>
-import axios from 'axios';
 import { computed, ref } from 'vue';
+import { copyText } from '@/lib/files';
+import { textStats } from '@/lib/textStats';
+import { aiSigns } from '@/lib/textStyle';
+import UrlAnalyzer from '@/Components/UrlAnalyzer.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
-
 defineProps({ seo: { type: Object, required: true } });
 
-const urlInput = ref('');
-const loading = ref(false);
-const error = ref('');
-const analysis = ref(null);
-const scoreVariant = computed(() => {
-    if (!analysis.value) return 'bg-secondary';
-    if (analysis.value.aiScore >= 70) return 'bg-danger';
-    if (analysis.value.aiScore >= 45) return 'bg-warning text-dark';
-    return 'bg-success';
+const result = ref(null);
+const feedback = ref('');
+const verdicts = {
+    evidence: ['Hay pruebas de un generador con IA', 'danger', 'El código conserva la marca de una herramienta que crea páginas a partir de instrucciones.'],
+    possible: ['Usa un constructor que ofrece IA', 'warning', 'La herramienta permite generar páginas con IA, pero también diseñarlas a mano. No se puede saber cuál fue el caso.'],
+    none: ['No encontramos marcas de IA', 'success', 'No demuestra que se hiciera sin IA: quien usa asistentes para programar no suele dejar rastro en el código.'],
+    unknown: ['No se pudo comprobar el código', 'secondary', 'El sitio bloqueó la lectura directa y solo pudimos revisar el texto.'],
+};
+const verdict = computed(() => verdicts[result.value.verdict]);
+const stats = computed(() => textStats(result.value.text));
+const signs = computed(() => aiSigns(result.value.text));
+const textSigns = computed(() => [...signs.value.strong, ...(signs.value.enough ? signs.value.weak : [])]);
+const technologies = computed(() => {
+    const groups = new Map();
+    for (const { group, name } of result.value.technologies) groups.set(group, [...(groups.get(group) || []), name]);
+    return [...groups];
 });
-
-const verdictText = computed(() => {
-    if (!analysis.value) return '';
-    if (analysis.value.aiScore >= 70) return 'Se detectan múltiples señales fuertes asociadas a constructores o contenido IA.';
-    if (analysis.value.aiScore >= 45) return 'Se detectan algunas señales de IA combinadas con patrones mixtos.';
-    return 'Baja cantidad de señales de IA. Revisa manualmente para confirmar.';
-});
-
-async function analyzeUrl() {
-    error.value = '';
-    analysis.value = null;
-    const url = (urlInput.value || '').trim();
-    if (!url) {
-        error.value = 'Ingresa una URL válida (con dominio y sin caracteres extraños).';
-        return;
-    }
-
-    loading.value = true;
-    try {
-        const { data } = await axios.post('/api/tools/ai-website-detector', { url });
-        analysis.value = {
-            url: data.url,
-            domain: data.domain,
-            aiScore: data.ai_score ?? 0,
-            builderMatches: data.builder_matches || [],
-            metaSignals: data.meta_signals || [],
-            metrics: data.metrics || {},
-            textPreview: data.text_preview || '',
-            usedFallback: data.used_fallback || false,
-        };
-    } catch (err) {
-        console.error(err);
-        if (err.response?.data?.message) {
-            error.value = err.response.data.message;
-        } else {
-            error.value = 'No pudimos leer la página. Puede estar bloqueando solicitudes externas o no responder.';
-        }
-    } finally {
-        loading.value = false;
-    }
+const report = computed(() =>
+    [
+        `Análisis de ${result.value.final_url}`,
+        `Resultado: ${verdict.value[0]}`,
+        ...result.value.builder_matches.map((builder) => `- ${builder.name}: ${builder.markers.join('; ')}`),
+        ...result.value.meta_signals.map((signal) => `- ${signal.label}: ${signal.value}`),
+        ...technologies.value.map(([group, names]) => `${group}: ${names.join(', ')}`),
+        `Indicios en el texto: ${textSigns.value.length ? textSigns.value.join('; ') : 'ninguno'}`,
+    ].join('\n')
+);
+async function copy() {
+    feedback.value = (await copyText(report.value)) ? 'Resultado copiado' : 'No se pudo copiar';
+    setTimeout(() => (feedback.value = ''), 2000);
 }
-
 </script>
 
 <template>
     <div class="tool-page">
-
         <div class="container py-4">
-            <div class="row g-4">
+            <UrlAnalyzer v-model="result" endpoint="/api/tools/ai-website-detector" action="Analizar página" />
+
+            <div v-if="result" class="row g-4 mt-0">
                 <div class="col-lg-7">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body p-3 p-md-4">
+                            <p class="small text-muted mb-1 text-break">{{ result.domain }}</p>
+                            <div class="verdict" :class="`border-${verdict[1]}`"><h2 class="h5 fw-bold mb-1">{{ verdict[0] }}</h2><p class="mb-0">{{ verdict[2] }}</p></div>
+                            <template v-if="result.builder_matches.length || result.meta_signals.length">
+                                <h3 class="h6 fw-bold mt-3">Pruebas encontradas</h3>
+                                <ul class="mb-0 ps-3">
+                                    <li v-for="builder in result.builder_matches" :key="builder.name" class="mb-1"><strong>{{ builder.name }}</strong> <span class="small text-muted">({{ builder.kind === 'ai' ? 'genera páginas con IA' : 'constructor con IA opcional' }})</span><div v-for="marker in builder.markers" :key="marker" class="small text-break">{{ marker }}</div></li>
+                                    <li v-for="signal in result.meta_signals" :key="signal.value"><strong>{{ signal.label }}</strong><div class="small text-break">{{ signal.value }}</div></li>
+                                </ul>
+                            </template>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-3" @click="copy">Copiar resultado</button> <span class="small text-success" role="status">{{ feedback }}</span>
+                        </div>
+                    </div>
                     <div class="card shadow-sm border-0">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <div>
-                                    <p class="small text-muted mb-1">URL a analizar</p>
-                                    <h2 class="h5 fw-bold mb-0">Detecta señales IA en segundos</h2>
-                                </div>
-                                <span class="badge bg-primary-subtle text-primary border">Beta</span>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="ai-website-detector-campo-1" class="form-label small text-muted">Pega la URL pública del sitio</label>
-                                <div class="input-group">
-                                    <input id="ai-website-detector-campo-1"
-                                        v-model="urlInput"
-                                        type="url"
-                                        class="form-control form-control-lg"
-                                        placeholder="https://tusitio.com"
-                                        :disabled="loading"
-                                    />
-                                    <button class="btn btn-primary btn-lg" type="button" :disabled="loading" data-share-auto-run="true" @click="analyzeUrl">
-                                        <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                        {{ loading ? 'Analizando...' : 'Analizar URL' }}
-                                    </button>
-                                </div>
-                                <p class="small text-muted mt-2 mb-0">
-                                    Revisamos el HTML de la página en tu navegador. Si la web bloquea peticiones externas, probaremos con un lector público (fallback).
-                                </p>
-                            </div>
-
-                            <div v-if="error" class="alert alert-danger small mb-0" role="alert">
-                                {{ error }}
-                            </div>
+                        <div class="card-body p-3 p-md-4">
+                            <h2 class="h6 fw-bold mb-3">Texto leído</h2>
+                            <div v-if="result.text" class="tool-output small" style="max-height: 16rem" tabindex="0" role="region" aria-label="Texto de la página">{{ result.text.slice(0, 3000) }}{{ result.text.length > 3000 ? '…' : '' }}</div>
+                            <p v-else class="small text-muted mb-0">El HTML no contiene texto: la página lo crea con JavaScript.</p>
                         </div>
                     </div>
                 </div>
-
                 <div class="col-lg-5">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h2 class="h5 fw-bold mb-0">¿Qué detectamos?</h2>
-                                <span class="badge bg-light text-muted border">Heurístico</span>
-                            </div>
-                            <ul class="list-unstyled small text-muted mb-0">
-                                <li class="mb-2">• Metaetiquetas y scripts de constructores con IA.</li>
-                                <li class="mb-2">• Patrones de texto (repetición, variedad léxica, longitud).</li>
-                                <li class="mb-2">• Marcas explícitas como data-ai o ai-generated.</li>
-                                <li>• Señales no determinan autoría, solo orientan una revisión manual.</li>
-                            </ul>
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body p-3 p-md-4">
+                            <h2 class="h6 fw-bold mb-3">Tecnologías detectadas</h2>
+                            <div v-for="[group, names] in technologies" :key="group" class="mb-2"><div class="small text-muted">{{ group }}</div><span v-for="name in names" :key="name" class="badge bg-light text-dark border me-1">{{ name }}</span></div>
+                            <p v-if="!technologies.length" class="small text-muted mb-0">No reconocimos ninguna tecnología habitual.</p>
+                            <p v-if="result.generator" class="small mb-0 mt-2 text-break">Etiqueta generator: {{ result.generator }}</p>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div v-if="analysis" class="row g-4 mt-1">
-                <div class="col-lg-7">
-                    <div class="card shadow-sm border-0 mb-3">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <div>
-                                    <p class="small text-muted mb-1">Resultado estimado</p>
-                                    <h2 class="h5 fw-bold mb-0">{{ analysis.domain || analysis.url }}</h2>
-                                </div>
-                                <span class="badge bg-light text-muted border">{{ analysis.usedFallback ? 'Con fallback' : 'Lectura directa' }}</span>
-                            </div>
-
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-semibold">Probabilidad IA estimada</span>
-                                    <span class="fw-bold">{{ analysis.aiScore }}%</span>
-                                </div>
-                                <div class="progress" style="height: 12px">
-                                    <div class="progress-bar" :class="scoreVariant" role="progressbar" aria-label="Probabilidad de web hecha con IA" :style="{ width: `${analysis.aiScore}%` }" />
-                                </div>
-                                <p class="small text-muted mt-2 mb-0">{{ verdictText }}</p>
-                            </div>
-
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <div class="border rounded p-3 h-100">
-                                        <p class="small text-muted mb-2">Señales técnicas</p>
-                                        <ul class="list-unstyled small mb-0">
-                                            <li v-if="analysis.builderMatches.length" class="mb-2">
-                                                <span class="fw-semibold">Constructores IA:</span>
-                                                <ul class="mb-0 mt-1 ps-3">
-                                                    <li v-for="builder in analysis.builderMatches" :key="builder.name">
-                                                        {{ builder.name }} ({{ builder.markers.join(', ') }})
-                                                    </li>
-                                                </ul>
-                                            </li>
-                                            <li v-else class="text-muted">No se detectaron constructores IA conocidos.</li>
-                                            <li v-for="(meta, idx) in analysis.metaSignals" :key="idx" class="mt-2">
-                                                <span class="fw-semibold">{{ meta.label }}:</span> {{ meta.value }}
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="border rounded p-3 h-100">
-                                        <p class="small text-muted mb-2">Patrones de texto</p>
-                                        <div class="d-flex justify-content-between small mb-1">
-                                            <span>Palabras</span>
-                                            <span class="fw-semibold">{{ analysis.metrics.wordCount }}</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between small mb-1">
-                                            <span>Oraciones</span>
-                                            <span class="fw-semibold">{{ analysis.metrics.sentenceCount }}</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between small mb-1">
-                                            <span>Promedio palabras/oración</span>
-                                            <span class="fw-semibold">{{ analysis.metrics.avgSentenceLength }}</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between small mb-1">
-                                            <span>Variedad léxica (TTR)</span>
-                                            <span class="fw-semibold">{{ analysis.metrics.typeTokenRatio }}%</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between small">
-                                            <span>Repetición (top palabras)</span>
-                                            <span class="fw-semibold">{{ analysis.metrics.repetitionRatio }}%</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="card shadow-sm border-0">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h3 class="h6 fw-bold mb-0">Texto extraído (vista previa)</h3>
-                                <span class="badge bg-light text-muted border">No se envía a servidores</span>
-                            </div>
-                            <div class="small text-muted mb-3">
-                                Usa este texto para revisar si hay frases genéricas o repetitivas típicas de IA.
-                            </div>
-                            <div class="bg-light border rounded p-3 small" style="min-height: 160px; white-space: pre-wrap">
-                                {{ analysis.textPreview || 'No se pudo extraer texto visible de la página.' }}
-                            </div>
+                        <div class="card-body p-3 p-md-4">
+                            <h2 class="h6 fw-bold mb-3">Indicios en la redacción</h2>
+                            <ul v-if="textSigns.length" class="small ps-3"><li v-for="sign in textSigns" :key="sign">{{ sign }}</li></ul>
+                            <p v-else class="small">{{ signs.enough ? 'El texto no muestra los rasgos más comunes.' : 'Hay muy poco texto para valorarlo.' }}</p>
+                            <p class="small text-muted mb-0">{{ stats.words.toLocaleString('es') }} palabras leídas. Estos rasgos orientan, pero no prueban quién escribió el texto y no cambian el resultado.</p>
                         </div>
                     </div>
-                </div>
-
-                <div class="col-lg-5">
-                    <div class="card shadow-sm border-0 mb-3">
-                        <div class="card-body p-4">
-                            <h3 class="h6 fw-bold mb-3">Cómo interpretar el resultado</h3>
-                            <ul class="small text-muted mb-0">
-                                <li class="mb-2">Un puntaje alto indica que varias señales coinciden con constructores o contenido IA.</li>
-                                <li class="mb-2">Si solo hay señales de texto, revisa manualmente si el copy parece genérico o repetitivo.</li>
-                                <li class="mb-2">La ausencia de señales no garantiza autoría humana; sirve como orientación inicial.</li>
-                                <li>Si el sitio bloquea peticiones, usa una versión cacheada o captura HTML para un análisis más fiable.</li>
-                            </ul>
-                        </div>
-                    </div>
-
                 </div>
             </div>
         </div>
     </div>
 </template>
+
+<style scoped>
+.verdict { padding: 0.75rem 1rem; border-left: 4px solid !important; background: #f8fafa; border-radius: 0 0.6rem 0.6rem 0; }
+</style>

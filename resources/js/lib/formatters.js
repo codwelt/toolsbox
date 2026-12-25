@@ -1,9 +1,9 @@
 /** Formatea JSON ya validado sin pasar por números de JavaScript, para no perder dígitos. */
-export function formatJsonText(text) {
+export function formatJsonText(text, indent = '    ') {
     const tokens = text.match(/"(?:\\.|[^"\\])*"?|[{}[\],:]|[^\s{}[\],:"]+/g) || [];
     let out = '';
     let depth = 0;
-    const newline = () => `\n${'    '.repeat(depth)}`;
+    const newline = () => `\n${indent.repeat(depth)}`;
 
     tokens.forEach((token, index) => {
         const previous = tokens[index - 1];
@@ -29,7 +29,7 @@ export function formatJsonText(text) {
 }
 
 /** Sangría para XML ya validado. Las etiquetas con texto se dejan intactas. */
-export function formatXmlText(xml) {
+export function formatXmlText(xml, indent = '    ') {
     const tokens = xml.match(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE(?:[^[>]|\[[\s\S]*?\])*>|<(?:"[^"]*"|'[^']*'|[^'">])*>|[^<]+/gi) || [];
     const isClose = (t) => t.startsWith('</');
     const isOpen = (t) => /^<[^!?/]/.test(t) && !t.endsWith('/>');
@@ -38,7 +38,7 @@ export function formatXmlText(xml) {
     const lines = [];
     let depth = 0;
     let i = 0;
-    const push = (value) => lines.push('    '.repeat(depth) + value);
+    const push = (value) => lines.push(indent.repeat(depth) + value);
 
     while (i < tokens.length) {
         const token = tokens[i];
@@ -232,10 +232,70 @@ export async function findJsError(code) {
     }
 }
 
-export async function beautify(kind, code) {
+export async function beautify(kind, code, indent = '    ') {
     const { default: library } = await import('js-beautify');
-    const options = { indent_size: 4, end_with_newline: false, max_preserve_newlines: 2 };
+    const options = {
+        indent_size: indent === '\t' ? 1 : indent.length,
+        indent_char: indent[0],
+        end_with_newline: false,
+        max_preserve_newlines: 2,
+    };
     if (kind === 'html') return library.html(code, { ...options, wrap_line_length: 0, indent_inner_html: true, extra_liners: [] });
     if (kind === 'css') return library.css(code, options);
     return library.js(code, { ...options, e4x: true });
+}
+
+/** Quita comentarios y espacios repetidos sin tocar pre, textarea, script ni style. */
+export function minifyHtml(html) {
+    const kept = [];
+    const text = html.replace(/<(pre|textarea|script|style)\b[\s\S]*?<\/\1\s*>/gi, (match) => `\u0000${kept.push(match) - 1}\u0000`);
+    return text
+        .replace(/<!--(?!\[if|<!)[\s\S]*?-->/g, '')
+        .replace(/\s+/g, ' ')
+        // Entre etiquetas de bloque el espacio no se ve; entre las de texto sí.
+        .replace(/ ?(<\/?(?:!doctype|html|head|body|meta|link|title|div|section|article|header|footer|main|nav|aside|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|td|th|p|h[1-6]|form|fieldset|figure|figcaption|hr|br|option|select)\b(?:"[^"]*"|'[^']*'|[^'">])*>) ?/gi, '$1')
+        .replace(/\u0000(\d+)\u0000/g, (_, index) => kept[Number(index)])
+        .trim();
+}
+
+export function minifyXml(xml) {
+    return xml
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/>\s+</g, '><')
+        .trim();
+}
+
+/** XML ya validado a un objeto. Los atributos llevan @ y el texto suelto queda en #text. */
+export function xmlToObject(element) {
+    const result = {};
+    for (const { name, value } of element.attributes) result[`@${name}`] = value;
+    let text = '';
+    for (const node of element.childNodes) {
+        if (node.nodeType === 3 || node.nodeType === 4) text += node.nodeValue;
+        if (node.nodeType !== 1) continue;
+        const value = xmlToObject(node);
+        if (!Object.hasOwn(result, node.nodeName)) result[node.nodeName] = value;
+        else if (Array.isArray(result[node.nodeName])) result[node.nodeName].push(value);
+        else result[node.nodeName] = [result[node.nodeName], value];
+    }
+    text = text.trim();
+    if (!Object.keys(result).length) return text;
+    if (text) result['#text'] = text;
+    return result;
+}
+
+/** Quita comentarios y espacios sin reescribir reglas ni valores, para no perder CSS moderno (anidado, @layer…). */
+export function minifyCss(css) {
+    const kept = [];
+    return css
+        // Los textos y las url() pueden contener // o espacios que sí importan.
+        .replace(/\/\*!?[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|url\(\s*[^"')\s][^)]*\)|\/\/[^\n]*/gi, (match) =>
+            match.startsWith('/*!') || !match.startsWith('/') ? `\u0000${kept.push(match) - 1}\u0000` : match.startsWith('/*') ? ' ' : ''
+        )
+        .replace(/\s+/g, ' ')
+        .replace(/ ?([{};,]) ?/g, '$1')
+        .replace(/: /g, ':')
+        .replace(/;+}/g, '}')
+        .replace(/\u0000(\d+)\u0000/g, (_, index) => kept[Number(index)])
+        .trim();
 }

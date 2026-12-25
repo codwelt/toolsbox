@@ -41,6 +41,24 @@ const overrides = {
     UM: { continent: 'OC', currency: ['USD'] },
 };
 
+// Capitales cuyo nombre en español no coincide con el de countries-list, o que allí faltan.
+const capitals = {
+    AD: 'Andorra la Vieja', AE: 'Abu Dabi', AF: 'Kabul', AM: 'Ereván', AT: 'Viena', AZ: 'Bakú', BD: 'Daca', BE: 'Bruselas', BG: 'Sofía', BJ: 'Porto Novo', BM: 'Hamilton',
+    BO: 'Sucre', BT: 'Timbu', CD: 'Kinsasa', CH: 'Berna', CI: 'Yamusukro', CM: 'Yaundé', CN: 'Pekín', CU: 'La Habana', CY: 'Nicosia', CZ: 'Praga', DE: 'Berlín', DJ: 'Yibuti',
+    DK: 'Copenhague', DM: 'Roseau', DZ: 'Argel', EE: 'Tallin', EG: 'El Cairo', ET: 'Adís Abeba', GB: 'Londres', GD: 'Saint George', GE: 'Tiflis', GH: 'Acra', GR: 'Atenas',
+    GT: 'Ciudad de Guatemala', GU: 'Agaña', GF: 'Cayena', GG: 'Saint Peter Port', HK: 'Hong Kong', HT: 'Puerto Príncipe', ID: 'Yakarta', IN: 'Nueva Delhi', IE: 'Dublín', IL: 'Jerusalén', IQ: 'Bagdad',
+    IR: 'Teherán', IS: 'Reikiavik', IT: 'Roma', JO: 'Amán', JP: 'Tokio', KE: 'Nairobi', KG: 'Biskek', KH: 'Nom Pen', KP: 'Pionyang', KR: 'Seúl', KW: 'Ciudad de Kuwait',
+    KZ: 'Astaná', LA: 'Vientián', LK: 'Sri Jayawardenapura Kotte', LT: 'Vilna', LU: 'Luxemburgo', LY: 'Trípoli', MC: 'Mónaco', MD: 'Chisináu', MK: 'Skopie', MM: 'Naipyidó', MN: 'Ulán Bator', MO: 'Macao', MR: 'Nuakchot',
+    MT: 'La Valeta', MV: 'Malé', MX: 'Ciudad de México', NC: 'Numea', NP: 'Katmandú', OM: 'Mascate', PA: 'Ciudad de Panamá', PF: 'Papeete', PG: 'Puerto Moresby',
+    PH: 'Manila', PL: 'Varsovia', PS: 'Ramala', PT: 'Lisboa', RO: 'Bucarest', RS: 'Belgrado', RU: 'Moscú', SA: 'Riad', SD: 'Jartum', SE: 'Estocolmo', SG: 'Singapur',
+    SI: 'Liubliana', SM: 'San Marino', SO: 'Mogadiscio', SS: 'Yuba', ST: 'Santo Tomé', SY: 'Damasco', SZ: 'Mbabane', TD: 'Yamena', TH: 'Bangkok', TJ: 'Dusambé',
+    TK: '', TM: 'Asjabad', TN: 'Túnez', TT: 'Puerto España', TW: 'Taipéi', TZ: 'Dodoma', UA: 'Kiev', US: 'Washington D. C.', UZ: 'Taskent', VA: 'Ciudad del Vaticano',
+    VN: 'Hanói', VU: 'Port Vila', YE: 'Saná', ZW: 'Harare', AG: 'Saint John', BH: 'Manama', EH: 'El Aaiún', AS: 'Pago Pago', PR: 'San Juan', XK: 'Pristina', FR: 'París', NL: 'Ámsterdam', NG: 'Abuya', BF: 'Uagadugú', BR: 'Brasilia', GN: 'Conakri', MW: 'Lilongüe', BI: 'Guitega', MQ: 'Fort de France',
+};
+const languageNames = new Intl.DisplayNames(['es'], { type: 'language' });
+// Dominios que no coinciden con el código ISO o que no están en uso.
+const domains = { GB: '.uk', BL: '.gp', MF: '.gp', UM: '', EH: '', XK: '', BQ: '.nl', BV: '.no', SJ: '.no' };
+
 const currencyNames = new Intl.DisplayNames(['es'], { type: 'currency' });
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -64,7 +82,11 @@ const transformed = baseCountries.map((c) => {
         currencyCode: currencyCode,
         currencyName: currencyCode ? capitalize(currencyNames.of(currencyCode)) : '',
         flag: iso2ToFlag(iso2),
-        continent: continentNames[details.continent]
+        continent: continentNames[details.continent],
+        capital: capitals[iso2] ?? details.capital ?? '',
+        languages: (details.languages || []).map((code) => languageNames.of(code)),
+        domain: domains[iso2] ?? `.${iso2.toLowerCase()}`,
+        timeZones: iso2 === 'XK' ? ['Europe/Belgrade'] : new Intl.Locale(`und-${iso2}`).timeZones || [],
     };
 });
 
@@ -72,7 +94,7 @@ const transformed = baseCountries.map((c) => {
 const output =
     '// Generated file. Do not edit manually.\n' +
     'export const countries = ' +
-    JSON.stringify(transformed, null, 4) +
+    `[\n${transformed.map((country) => `    ${JSON.stringify(country)},`).join('\n')}\n]` +
     ';\n';
 
 const outPath = path.resolve(

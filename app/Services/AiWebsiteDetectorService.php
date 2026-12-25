@@ -11,220 +11,196 @@ class AiWebsiteDetectorService
     use ReadsWebPages;
 
     /**
-     * Huellas técnicas de cada constructor. Se buscan solo en la meta generator y en los
-     * dominios desde los que la página carga recursos, nunca en el texto visible.
+     * Huellas de cada constructor. Se buscan solo en la meta generator, en los dominios desde los que
+     * la página carga recursos y en atributos propios; nunca en el texto visible.
+     *
+     * kind: "ai" genera la web a partir de instrucciones; "optional" es un constructor visual que
+     * ofrece IA, pero que se puede usar sin ella.
      */
-    private array $aiBuilders = [
-        ['name' => 'Lovable', 'generator' => ['lovable'], 'domains' => ['lovable.app', 'lovable.dev', 'gpteng.co']],
-        ['name' => 'v0 (Vercel)', 'generator' => ['v0.app', 'v0.dev'], 'domains' => ['v0.app', 'v0.dev']],
-        ['name' => 'Bolt', 'generator' => ['bolt.new'], 'domains' => ['bolt.new', 'bolt.host']],
-        ['name' => 'Durable', 'generator' => ['durable'], 'domains' => ['durable.co', 'durable.ai']],
-        ['name' => '10Web', 'generator' => ['10web'], 'domains' => ['10web.io', '10web.me']],
-        ['name' => 'Framer', 'generator' => ['framer'], 'domains' => ['framer.com', 'framerusercontent.com', 'framer.website']],
-        ['name' => 'Wix', 'generator' => ['wix.com'], 'domains' => ['wixstatic.com', 'parastorage.com']],
-        ['name' => 'Hostinger Website Builder', 'generator' => ['hostinger website builder', 'zyro'], 'domains' => ['zyrosite.com']],
-        ['name' => 'GoDaddy Website Builder', 'generator' => ['go daddy', 'godaddy'], 'domains' => ['wsimg.com']],
-        ['name' => 'Webflow', 'generator' => ['webflow'], 'domains' => ['website-files.com']],
+    private const BUILDERS = [
+        ['Lovable', 'ai', ['lovable'], ['lovable.app', 'lovable.dev', 'gpteng.co'], ['data-lov-id', '/lovable-uploads/']],
+        ['v0 (Vercel)', 'ai', ['v0.app', 'v0.dev'], ['v0.app', 'v0.dev'], ['data-v0-t']],
+        ['Bolt', 'ai', ['bolt.new'], ['bolt.new', 'bolt.host'], []],
+        ['Base44', 'ai', ['base44'], ['base44.com', 'base44.app'], []],
+        ['Replit', 'ai', ['replit'], ['replit.app', 'replit.dev'], []],
+        ['Emergent', 'ai', ['emergent'], ['emergentagent.com', 'emergent.sh'], ['id="emergent-badge"']],
+        ['Manus', 'ai', ['manus'], ['manus.space', 'manuscdn.com'], []],
+        ['Gamma', 'ai', ['gamma'], ['gamma.site', 'gamma.app'], []],
+        ['Durable', 'ai', ['durable'], ['durable.co', 'durable.ai'], []],
+        ['10Web', 'ai', ['10web'], ['10web.io', '10web.me'], []],
+        ['Framer', 'optional', ['framer'], ['framer.com', 'framerusercontent.com', 'framer.website'], []],
+        ['Wix', 'optional', ['wix.com'], ['wixstatic.com', 'parastorage.com'], []],
+        ['Hostinger Website Builder', 'optional', ['hostinger website builder', 'zyro'], ['zyrosite.com'], []],
+        ['GoDaddy Website Builder', 'optional', ['go daddy', 'godaddy', 'starfield'], ['wsimg.com'], []],
+        ['Webflow', 'optional', ['webflow'], ['website-files.com', 'webflow.io'], ['data-wf-page']],
+        ['Squarespace', 'optional', ['squarespace'], ['squarespace-cdn.com', 'squarespace.com'], []],
     ];
+
+    /** Tecnologías habituales: [grupo, nombre, patrón sobre el HTML]. No dicen nada sobre el uso de IA. */
+    private const TECHNOLOGIES = [
+        ['Gestor de contenidos', 'WordPress', '#/wp-(content|includes)/|name="generator" content="WordPress#i'],
+        ['Constructor visual', 'Elementor', '#/plugins/elementor/|class="[^"]*\belementor\b#i'],
+        ['Constructor visual', 'Divi', '#/themes/Divi/#i'],
+        ['Tienda', 'WooCommerce', '#/plugins/woocommerce/#i'],
+        ['Tienda', 'Shopify', '#cdn\.shopify\.com#i'],
+        ['Tienda', 'PrestaShop', '#name="generator" content="PrestaShop#i'],
+        ['Tienda', 'Magento', '#/static/version\d+/frontend/|data-mage-init#i'],
+        ['Tienda', 'Tiendanube', '#(tiendanube|nuvemshop|mitiendanube)\.com#i'],
+        ['Gestor de contenidos', 'Joomla', '#name="generator" content="Joomla#i'],
+        ['Gestor de contenidos', 'Drupal', '#name="generator" content="Drupal|data-drupal-#i'],
+        ['Gestor de contenidos', 'Blogger', '#name=["\']generator["\'] content=["\']blogger|content=["\']blogger["\'] name#i'],
+        ['Gestor de contenidos', 'Ghost', '#name="generator" content="Ghost#i'],
+        ['Framework', 'Next.js', '#/_next/static/#'],
+        ['Framework', 'Nuxt', '#/_nuxt/|id="__nuxt"#'],
+        ['Framework', 'Astro', '#<astro-island|name="generator" content="Astro#i'],
+        ['Framework', 'Gatsby', '#id="___gatsby"#'],
+        ['Framework', 'Angular', '#\sng-version="#'],
+        ['Framework', 'SvelteKit', '#data-sveltekit-|/_app/immutable/#'],
+        ['Framework', 'Inertia', '#<div[^>]+id="app"[^>]+data-page=#'],
+        ['Framework', 'Vite', '#<script type="module"[^>]+src="[^"]*/assets/index-[\w-]{8}\.js"#'],
+        ['Diseño', 'Bootstrap', '#bootstrap(\.bundle)?(\.min)?\.(css|js)#i'],
+        ['Diseño', 'Tailwind CSS', '#cdn\.tailwindcss\.com|--tw-ring-|class="[^"]*\b(?:max-w-\d?xl|px-\d)\b[^"]*\b(?:text-(?:sm|lg|xl)|mx-auto)\b#'],
+        ['Biblioteca', 'jQuery', '#jquery[.-][\d.]*(min\.|slim\.)*js#i'],
+        ['Medición', 'Google Tag Manager o Analytics', '#googletagmanager\.com|google-analytics\.com#i'],
+        ['Medición', 'Meta Pixel', '#connect\.facebook\.net/[^"\']+/fbevents\.js#i'],
+        ['Medición', 'Hotjar', '#static\.hotjar\.com#i'],
+        ['Medición', 'Microsoft Clarity', '#clarity\.ms#i'],
+    ];
+
+    private const SERVERS = ['cloudflare' => 'Cloudflare', 'vercel' => 'Vercel', 'netlify' => 'Netlify', 'litespeed' => 'LiteSpeed', 'nginx' => 'nginx', 'apache' => 'Apache', 'github.com' => 'GitHub Pages', 'hcdn' => 'Hostinger CDN'];
 
     public function analyze(string $url): array
     {
         $normalized = $this->normalizeUrl($url);
-        if (!$normalized) {
+        if (! $normalized) {
             throw new \InvalidArgumentException('URL inválida.');
         }
 
         [$html, $usedFallback] = $this->readPage($normalized, 'Toolsbox-AI-Detector/1.0');
         if ($usedFallback) {
-            $html = $this->buildHtmlFromFallback($html, $normalized);
+            $html = $this->readerToHtml($html);
         }
-        $analysis = $this->analyzeHtml($html, $normalized);
-
-        $analysis['used_fallback'] = $usedFallback;
-
-        return $analysis;
-    }
-
-    private function analyzeHtml(string $html, string $targetUrl): array
-    {
+        $finalUrl = (string) ($this->pageResponse?->effectiveUri() ?? '') ?: $normalized;
         $doc = $this->loadDocument($html);
         $xpath = new DOMXPath($doc);
         $text = $this->visibleText($doc, preferMain: true);
-        $metrics = $this->computeTextMetrics($text);
-        $builderMatches = $this->detectAiBuilders($xpath);
-        $metaSignals = $this->detectMetaSignals($xpath);
-        $aiScore = $this->estimateAiScore($builderMatches, $metaSignals, $metrics);
+        $builders = $this->detectBuilders($xpath, $html, $finalUrl);
+        $signals = $this->detectDeclarations($xpath);
 
         return [
-            'url' => $targetUrl,
-            'domain' => parse_url($targetUrl, PHP_URL_HOST) ?? '',
-            'ai_score' => $aiScore,
-            'builder_matches' => $builderMatches,
-            'meta_signals' => $metaSignals,
-            'metrics' => $metrics,
-            'text_preview' => Str::limit($text, 800, ''),
+            'url' => $normalized,
+            'final_url' => $finalUrl,
+            'domain' => parse_url($finalUrl, PHP_URL_HOST) ?: '',
+            'used_fallback' => $usedFallback,
+            'verdict' => $this->verdict($builders, $signals, $usedFallback),
+            'builder_matches' => $builders,
+            'meta_signals' => $signals,
+            'technologies' => $usedFallback ? [] : $this->detectTechnologies($html),
+            'generator' => $this->metaContent($xpath, 'generator'),
+            'text' => Str::limit($text, 20000, ''),
         ];
     }
 
-    private function computeTextMetrics(string $text): array
+    private function detectBuilders(DOMXPath $xpath, string $html, string $url): array
     {
-        if (!$text) {
-            return [
-                'wordCount' => 0,
-                'sentenceCount' => 0,
-                'avgSentenceLength' => 0,
-                'typeTokenRatio' => 0,
-                'repetitionRatio' => 0,
-            ];
-        }
-
-        $words = preg_split('/\s+/u', $text);
-        $sentences = preg_split('/[.!?¡¿;:]+/u', $text);
-        $words = array_values(array_filter($words));
-        $sentences = array_values(array_filter(array_map('trim', $sentences)));
-
-        $wordCount = count($words);
-        $sentenceCount = $sentences ? count($sentences) : 1;
-        $avgSentenceLength = $wordCount / $sentenceCount;
-
-        $freq = [];
-        foreach ($words as $w) {
-            $key = Str::lower($w);
-            $freq[$key] = ($freq[$key] ?? 0) + 1;
-        }
-        $typeTokenRatio = count($freq) ? (count($freq) / max($wordCount, 1)) * 100 : 0;
-        $topCounts = collect($freq)->sortDesc()->take(8)->sum();
-        $repetitionRatio = $wordCount ? ($topCounts / $wordCount) * 100 : 0;
-
-        return [
-            'wordCount' => $wordCount,
-            'sentenceCount' => $sentenceCount,
-            'avgSentenceLength' => round($avgSentenceLength, 1),
-            'typeTokenRatio' => round($typeTokenRatio),
-            'repetitionRatio' => round($repetitionRatio),
-        ];
-    }
-
-    private function detectAiBuilders(DOMXPath $xpath): array
-    {
-        $generator = strtolower($this->getMetaByNameOrProperty($xpath, 'generator') ?? '');
-        $hosts = [];
+        $generator = strtolower($this->metaContent($xpath, 'generator') ?? '');
+        $hosts = array_filter([strtolower((string) parse_url($url, PHP_URL_HOST))]);
         foreach ($xpath->query('//script/@src|//link/@href|//img/@src') as $attribute) {
-            $host = parse_url(trim($attribute->nodeValue), PHP_URL_HOST);
-            if ($host) {
-                $hosts[strtolower($host)] = true;
-            }
+            $hosts[] = strtolower((string) parse_url(trim($attribute->nodeValue), PHP_URL_HOST));
         }
+        $hosts = array_unique(array_filter($hosts));
 
         $matches = [];
-        foreach ($this->aiBuilders as $builder) {
+        foreach (self::BUILDERS as [$name, $kind, $generators, $domains, $markers]) {
             $found = [];
-            foreach ($builder['generator'] as $marker) {
-                if (str_contains($generator, $marker)) {
-                    $found[] = "generator: {$marker}";
+            foreach ($generators as $marker) {
+                if (preg_match('/(?<![a-z0-9])'.preg_quote($marker, '/').'(?![a-z0-9])/', $generator)) {
+                    $found[] = "La etiqueta generator dice «{$marker}»";
+                    break;
                 }
             }
-            foreach ($builder['domains'] as $domain) {
-                foreach (array_keys($hosts) as $host) {
-                    if ($host === $domain || str_ends_with($host, '.'.$domain)) {
-                        $found[] = $domain;
+            foreach ($domains as $domain) {
+                foreach ($hosts as $host) {
+                    if ($host === $domain || str_ends_with($host, ".{$domain}")) {
+                        $found[] = "Usa recursos o dominio de {$domain}";
                         break;
                     }
                 }
             }
+            foreach ($markers as $marker) {
+                if (stripos($html, $marker) !== false) {
+                    $found[] = "El código contiene {$marker}";
+                }
+            }
             if ($found) {
-                $matches[] = ['name' => $builder['name'], 'markers' => $found];
+                $matches[] = ['name' => $name, 'kind' => $kind, 'markers' => $found];
             }
         }
 
         return $matches;
     }
 
-    private function detectMetaSignals(DOMXPath $xpath): array
+    /** Páginas que lo dicen expresamente en sus metaetiquetas. */
+    private function detectDeclarations(DOMXPath $xpath): array
     {
         $signals = [];
-        $generator = $this->getMetaByNameOrProperty($xpath, 'generator');
-        if ($generator) {
-            $signals[] = ['label' => 'Meta generator', 'value' => $generator];
-        }
-
-        foreach ($xpath->query('//meta') as $meta) {
+        foreach ($xpath->query('//meta[@content]') as $meta) {
             $name = $meta->getAttribute('name') ?: $meta->getAttribute('property');
+            // La descripción de una página puede hablar de IA sin estar hecha con ella.
+            if (preg_match('/description|title|keywords/i', $name)) {
+                continue;
+            }
             $content = $meta->getAttribute('content');
             if (preg_match('/\bai[-_ ]?(generated|built|builder)\b|\bgenerated (by|with) ai\b/i', "{$name} {$content}")) {
-                $signals[] = ['label' => 'Declaración de IA', 'value' => trim("{$name}: {$content}", ': ')];
+                $signals[] = ['label' => 'La página lo declara', 'value' => Str::limit(trim("{$name}: {$content}", ': '), 200)];
             }
         }
 
         return array_slice($signals, 0, 4);
     }
 
-    private function estimateAiScore(array $builderMatches, array $metaSignals, array $metrics): int
+    private function detectTechnologies(string $html): array
     {
-        $score = 15;
-        if (!empty($builderMatches)) {
-            $score += 45;
+        $found = [];
+        foreach (self::TECHNOLOGIES as [$group, $name, $pattern]) {
+            if (preg_match($pattern, $html)) {
+                $found[] = ['group' => $group, 'name' => $name];
+            }
         }
-        // Tener meta generator es normal (WordPress, Hugo...): solo cuenta una declaración expresa.
-        if (in_array('Declaración de IA', array_column($metaSignals, 'label'), true)) {
-            $score += 20;
+        $headers = strtolower(implode(' ', [$this->pageResponse?->header('Server'), $this->pageResponse?->header('X-Powered-By'), $this->pageResponse?->header('X-Vercel-Id') ? 'vercel' : '']));
+        foreach (self::SERVERS as $marker => $name) {
+            if (str_contains($headers, $marker)) {
+                $found[] = ['group' => 'Servidor', 'name' => $name];
+            }
         }
-        if ($metrics['typeTokenRatio'] < 35) {
-            $score += 10;
-        }
-        if ($metrics['repetitionRatio'] > 18) {
-            $score += 8;
-        }
-        if ($metrics['avgSentenceLength'] >= 10 && $metrics['avgSentenceLength'] <= 18) {
-            $score += 5;
-        }
-        if ($metrics['wordCount'] < 80) {
-            $score = max($score - 8, 0);
+        if (preg_match('#php/(\d+)#', $headers, $match)) {
+            $found[] = ['group' => 'Lenguaje', 'name' => "PHP {$match[1]}"];
         }
 
-        return (int) min(100, max(0, round($score)));
+        return $found;
     }
 
-    private function getMetaByNameOrProperty(DOMXPath $xpath, string $name): ?string
+    /** Conclusión basada en pruebas, no en un porcentaje: no existe una medida fiable de «cuánta IA» hay. */
+    private function verdict(array $builders, array $signals, bool $usedFallback): string
     {
-        $query = "//meta[translate(@name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')='{$name}' or translate(@property, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')='{$name}']";
-        $node = $xpath->query($query)->item(0);
-        if ($node) {
-            $content = $node->getAttribute('content');
-            return $content ? trim($content) : null;
+        $kinds = array_column($builders, 'kind');
+
+        return match (true) {
+            $signals !== [] || in_array('ai', $kinds, true) => 'evidence',
+            in_array('optional', $kinds, true) => 'possible',
+            $usedFallback => 'unknown',
+            default => 'none',
+        };
+    }
+
+    private function metaContent(DOMXPath $xpath, string $name): ?string
+    {
+        foreach ($xpath->query('//meta[@name][@content]') as $meta) {
+            if (strtolower($meta->getAttribute('name')) === $name) {
+                return trim($meta->getAttribute('content')) ?: null;
+            }
         }
+
         return null;
-    }
-
-    private function buildHtmlFromFallback(string $rawText, string $targetUrl): string
-    {
-        $lines = collect(preg_split('/\r?\n/', $rawText ?? '') ?: [])->map(fn($l) => trim($l))->filter()->values();
-        $title = $lines->first() ?: $targetUrl;
-        $description = $lines->filter(fn($l) => strlen($l) > 20)->first() ?: $title;
-        $bodyParts = $lines->map(function ($line) {
-            if (Str::startsWith($line, '# ')) {
-                return '<h1>' . e(Str::after($line, '# ')) . '</h1>';
-            }
-            if (Str::startsWith($line, '## ')) {
-                return '<h2>' . e(Str::after($line, '## ')) . '</h2>';
-            }
-            if (Str::startsWith($line, '### ')) {
-                return '<h3>' . e(Str::after($line, '### ')) . '</h3>';
-            }
-            return '<p>' . e($line) . '</p>';
-        })->implode("\n");
-
-        return <<<HTML
-        <html>
-            <head>
-                <title>{$title}</title>
-                <meta name="description" content="{$description}">
-                <link rel="canonical" href="{$targetUrl}">
-            </head>
-            <body>
-                {$bodyParts}
-            </body>
-        </html>
-        HTML;
     }
 }

@@ -1,299 +1,342 @@
 <script setup>
-import { ref } from 'vue';
-import axios from 'axios';
-import { serverErrorMessage } from '@/lib/httpError';
-import ToolIcon from '@/Components/ToolIcon.vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { copyText, createZip, downloadBlob, downloadText } from '@/lib/files';
+import { createCanvas, exportCanvas, loadImage } from '@/lib/images';
+import DropZone from '@/Components/DropZone.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-defineOptions({
-    layout: AppLayout,
-});
 
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
 
-// ESTADO
-const selectedFile = ref(null);
-const fileInfo = ref(null);
-const preview = ref(null);
-const isDragging = ref(false);
-
+const source = ref('image'); // image | text
+const fileName = ref('');
+const text = ref('T');
+const textColor = ref('#ffffff');
+const font = ref('Arial');
+const shape = ref('rounded'); // square | rounded | circle
+const useBackground = ref(false);
+const background = ref('#0a6b75');
+const padding = ref(0);
+const siteName = ref('Mi sitio');
+const themeColor = ref('#0a6b75');
+const error = ref('');
 const isProcessing = ref(false);
-const errorMessage = ref(null);
+const copied = ref(false);
+let image = null;
+const imageVersion = ref(0);
+let svgSource = '';
 
-const htmlSnippet = ref('');
-const zipUrl = ref('');
+const PNG_FILES = [
+    ['favicon-16x16.png', 16], ['favicon-32x32.png', 32], ['favicon-48x48.png', 48], ['favicon-96x96.png', 96],
+    ['apple-touch-icon.png', 180], ['android-chrome-192x192.png', 192], ['android-chrome-512x512.png', 512],
+];
 
-// HANDLERS
-function applySelectedFile(file) {
-    if (!file) return;
+const isReady = computed(() => (source.value === 'image' ? imageVersion.value > 0 : text.value.trim() !== ''));
+const includesSvg = computed(() => source.value === 'image' && imageVersion.value > 0 && svgSource !== '');
 
-    selectedFile.value = file;
-    fileInfo.value = {
-        name: file.name,
-        size: formatBytes(file.size),
-        type: file.type,
-    };
-    errorMessage.value = null;
-    htmlSnippet.value = '';
-    zipUrl.value = '';
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-        preview.value = event.target?.result || null;
-    };
-    reader.readAsDataURL(file);
-}
-
-function onFileChange(e) {
-    const file = e.target.files?.[0];
-    applySelectedFile(file);
-}
-
-function handleDragOver(e) {
-    e.preventDefault();
-    isDragging.value = true;
-}
-
-function handleDragLeave() {
-    isDragging.value = false;
-}
-
-function handleDrop(e) {
-    e.preventDefault();
-    isDragging.value = false;
-    const file = e.dataTransfer?.files?.[0];
-    applySelectedFile(file);
-}
-
-function formatBytes(bytes) {
-    if (!bytes && bytes !== 0) return '';
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    const value = bytes / Math.pow(1024, i);
-    return `${value.toFixed(2)} ${sizes[i]}`;
-}
-
-async function generateFavicons() {
-    if (!selectedFile.value) {
-        errorMessage.value = 'Por favor selecciona una imagen para generar tus favicons.';
-        return;
-    }
-
-    isProcessing.value = true;
-    errorMessage.value = null;
-    htmlSnippet.value = '';
-    zipUrl.value = '';
-
+async function openFile([file]) {
+    error.value = '';
     try {
-        const formData = new FormData();
-        formData.append('image', selectedFile.value);
+        const { image: loaded, width, height, release } = await loadImage(file);
+        // Los SVG se dibujan en grande para que el icono de 512 px salga nítido.
+        const ratio = file.type === 'image/svg+xml' ? 1024 / Math.max(width, height) : Math.min(1, 1024 / Math.max(width, height));
+        const { canvas, context } = createCanvas(width * ratio, height * ratio);
+        context.drawImage(loaded, 0, 0, canvas.width, canvas.height);
+        release();
+        image = canvas;
+        svgSource = file.type === 'image/svg+xml' ? await file.text() : '';
+        fileName.value = file.name;
+        if (Math.max(width, height) < 512 && file.type !== 'image/svg+xml') error.value = `Tu imagen mide ${width} × ${height} px. Los iconos grandes se verán mejor desde 512 × 512 px.`;
+        imageVersion.value++;
+    } catch {
+        error.value = 'No pudimos leer la imagen. Puede estar dañada.';
+    }
+}
 
-        const response = await axios.post(
-            '/api/tools/favicons',
-            formData
+function clip(context, size) {
+    if (shape.value === 'square') return;
+    context.beginPath();
+    if (shape.value === 'circle') context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    else context.roundRect(0, 0, size, size, size * 0.2);
+    context.clip();
+}
+
+function draw(size, { opaque = false } = {}) {
+    // Se dibuja en grande y se reduce por mitades: así no se dentan los tamaños pequeños.
+    const large = Math.max(512, size);
+    const { canvas, context } = createCanvas(large, large);
+    const hasBackground = source.value === 'text' || useBackground.value;
+    if (!opaque) clip(context, large);
+    if (hasBackground || opaque) {
+        context.fillStyle = hasBackground ? background.value : '#ffffff';
+        context.fillRect(0, 0, large, large);
+    }
+    const inner = large * (1 - (padding.value * 2) / 100);
+    if (source.value === 'image') {
+        const ratio = Math.min(inner / image.width, inner / image.height);
+        context.drawImage(image, (large - image.width * ratio) / 2, (large - image.height * ratio) / 2, image.width * ratio, image.height * ratio);
+    } else {
+        const value = text.value.trim();
+        context.font = `700 100px "${font.value}", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+        const box = context.measureText(value);
+        const height = box.actualBoundingBoxAscent + box.actualBoundingBoxDescent || 100;
+        const pixels = 100 * Math.min((inner * 0.8) / Math.max(1, box.width), (inner * 0.66) / height);
+        context.font = context.font.replace('100px', `${pixels}px`);
+        const real = context.measureText(value);
+        context.fillStyle = textColor.value;
+        context.textAlign = 'left';
+        context.fillText(
+            value,
+            (large - (real.actualBoundingBoxRight + real.actualBoundingBoxLeft)) / 2 + real.actualBoundingBoxLeft,
+            (large + real.actualBoundingBoxAscent - real.actualBoundingBoxDescent) / 2
         );
+    }
+    let current = canvas;
+    while (current.width > size) {
+        const next = Math.max(size, current.width / 2);
+        const step = createCanvas(next, next);
+        step.context.drawImage(current, 0, 0, next, next);
+        current = step.canvas;
+    }
+    return current;
+}
 
-        htmlSnippet.value = response.data.html_tags;
-        zipUrl.value = response.data.zip_url;
-    } catch (error) {
-        console.error(error);
-        errorMessage.value = await serverErrorMessage(error, 'Ocurrió un error al generar los favicons.');
+/** ICO con imágenes PNG dentro, compatible con todos los navegadores actuales. */
+async function buildIco(sizes) {
+    const pngs = await Promise.all(sizes.map(async (size) => new Uint8Array(await (await exportCanvas(draw(size), 'image/png', 1)).blob.arrayBuffer())));
+    const header = new DataView(new ArrayBuffer(6 + sizes.length * 16));
+    header.setUint16(2, 1, true);
+    header.setUint16(4, sizes.length, true);
+    let offset = header.byteLength;
+    pngs.forEach((png, index) => {
+        const entry = 6 + index * 16;
+        header.setUint8(entry, sizes[index]);
+        header.setUint8(entry + 1, sizes[index]);
+        header.setUint16(entry + 4, 1, true);
+        header.setUint16(entry + 6, 32, true);
+        header.setUint32(entry + 8, png.length, true);
+        header.setUint32(entry + 12, offset, true);
+        offset += png.length;
+    });
+    return new Blob([header, ...pngs], { type: 'image/x-icon' });
+}
+
+const manifest = computed(() =>
+    JSON.stringify(
+        {
+            name: siteName.value,
+            short_name: siteName.value,
+            icons: [192, 512].map((size) => ({ src: `/android-chrome-${size}x${size}.png`, sizes: `${size}x${size}`, type: 'image/png' })),
+            theme_color: themeColor.value,
+            background_color: '#ffffff',
+            display: 'standalone',
+        },
+        null,
+        2
+    )
+);
+const html = computed(() =>
+    [
+        '<link rel="icon" href="/favicon.ico" sizes="48x48">',
+        includesSvg.value && !usesEdits.value ? '<link rel="icon" href="/favicon.svg" type="image/svg+xml">' : '',
+        '<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">',
+        '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
+        '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
+        '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+        '<link rel="manifest" href="/site.webmanifest">',
+        `<meta name="theme-color" content="${themeColor.value}">`,
+    ]
+        .filter(Boolean)
+        .join('\n')
+);
+// El SVG original solo sirve si no se le puso fondo, margen ni forma.
+const usesEdits = computed(() => useBackground.value || padding.value > 0 || shape.value !== 'square');
+
+async function downloadZip() {
+    isProcessing.value = true;
+    error.value = '';
+    try {
+        const items = [{ name: 'favicon.ico', blob: await buildIco([16, 32, 48]) }];
+        for (const [name, size] of PNG_FILES) {
+            // iOS pinta de negro lo transparente y ya redondea las esquinas.
+            const { blob } = await exportCanvas(draw(size, { opaque: name.startsWith('apple') }), 'image/png', 1);
+            items.push({ name, blob });
+        }
+        if (includesSvg.value && !usesEdits.value) items.push({ name: 'favicon.svg', blob: new Blob([svgSource]) });
+        items.push({ name: 'site.webmanifest', blob: new Blob([manifest.value]) });
+        items.push({ name: 'codigo.html', blob: new Blob([html.value]) });
+        downloadBlob(await createZip(items), 'favicons.zip');
+    } catch (reason) {
+        console.error(reason);
+        error.value = 'No se pudieron crear los favicons.';
     } finally {
         isProcessing.value = false;
     }
 }
 
-function downloadZip() {
-    if (!zipUrl.value) return;
-    const a = document.createElement('a');
-    a.href = zipUrl.value;
-    a.download = 'favicons.zip';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+async function copyHtml() {
+    copied.value = await copyText(html.value);
+    setTimeout(() => (copied.value = false), 1600);
 }
 
-// JSON-LD
+// Vista previa
+const previews = ref({});
+let timer;
+function refresh() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+        if (!isReady.value) {
+            previews.value = {};
+            return;
+        }
+        previews.value = {
+            16: draw(32).toDataURL(),
+            32: draw(64).toDataURL(),
+            180: draw(180, { opaque: true }).toDataURL(),
+            192: draw(192).toDataURL(),
+        };
+    }, 80);
+}
+watch([source, imageVersion, text, textColor, font, shape, useBackground, background, padding], refresh);
+onMounted(() => nextTick(refresh));
+onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
     <div class="tool-page">
         <div class="container py-4">
-
-            <!-- TARJETA PRINCIPAL -->
-            <div class="row justify-content-center mb-4">
-                <div class="col-12">
+            <div class="row g-4">
+                <div class="col-lg-5">
                     <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 p-md-5">
-                            <div class="row g-4 align-items-start">
-                                <!-- UPLOAD + ACCIONES -->
-                                <div class="col-lg-5">
-                                    <div class="mb-3 text-center text-lg-start">
-                                        <h2 class="h5 fw-bold mb-2">
-                                            Sube tu imagen base
-                                        </h2>
-                                        <p class="small text-muted mb-0">
-                                            Lo ideal es usar una imagen cuadrada de al menos 512x512 px.
-                                            Formatos sugeridos: PNG (con fondo transparente) o JPG.
-                                        </p>
-                                    </div>
+                        <div class="card-body p-4 d-grid gap-3">
+                            <div class="btn-group w-100" role="group" aria-label="Origen del favicon">
+                                <button type="button" class="btn btn-sm" :class="source === 'image' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="source === 'image'" @click="source = 'image'">Desde una imagen</button>
+                                <button type="button" class="btn btn-sm" :class="source === 'text' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="source === 'text'" @click="source = 'text'">Letras o emoji</button>
+                            </div>
 
-                                    <div
-                                        class="upload-area mb-3 mx-auto mx-lg-0"
-                                        :class="{ 'is-dragging': isDragging }"
-                                        @dragover.prevent="handleDragOver"
-                                        @dragenter.prevent="handleDragOver"
-                                        @dragleave="handleDragLeave"
-                                        @drop="handleDrop"
-                                    >
-                                        <label
-                                            class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                            <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
-                                            <p class="fw-semibold mb-1">
-                                                Selecciona una imagen o suéltala aquí
-                                            </p>
-                                            <p class="small text-muted mb-0">
-                                                Generaremos favicon.ico y varios tamaños PNG.
-                                            </p>
-                                            <input type="file" class="visually-hidden" accept="image/*" @change="onFileChange" />
-                                        </label>
+                            <DropZone v-if="source === 'image'" paste :title="fileName || 'Selecciona una imagen o suéltala aquí'" hint="PNG, SVG o JPG. Mejor cuadrada, de 512 × 512 px o más." @files="openFile" />
+                            <template v-else>
+                                <div>
+                                    <label for="favicon-text" class="form-label small fw-semibold">Una o dos letras, o un emoji</label>
+                                    <input id="favicon-text" v-model="text" type="text" class="form-control" maxlength="12" />
+                                </div>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col">
+                                        <label for="favicon-font" class="form-label small fw-semibold">Letra</label>
+                                        <select id="favicon-font" v-model="font" class="form-select">
+                                            <option v-for="name in ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Impact']" :key="name">{{ name }}</option>
+                                        </select>
                                     </div>
-
-                                    <div v-if="fileInfo" class="mb-3">
-                                        <div class="border rounded p-2 bg-white small">
-                                            <div class="fw-semibold text-truncate">
-                                                {{ fileInfo.name }}
-                                            </div>
-                                            <div class="text-muted">
-                                                {{ fileInfo.size }} · {{ fileInfo.type }}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="d-grid gap-2">
-                                        <button type="button" class="btn btn-primary"
-                                            :disabled="!selectedFile || isProcessing" @click="generateFavicons">
-                                            <span v-if="!isProcessing">
-                                                Generar favicons y código HTML
-                                            </span>
-                                            <span v-else>
-                                                Procesando...
-                                            </span>
-                                        </button>
-                                        <p class="small text-muted mb-0">
-                                            El procesamiento generará todas las versiones necesarias y
-                                            un paquete ZIP descargable.
-                                        </p>
-                                    </div>
-
-                                    <div v-if="errorMessage" class="alert alert-danger mt-3 py-2 small" role="alert">
-                                        {{ errorMessage }}
+                                    <div class="col-auto">
+                                        <label for="favicon-text-color" class="form-label small fw-semibold">Color</label>
+                                        <input id="favicon-text-color" v-model="textColor" type="color" class="form-control form-control-color" />
                                     </div>
                                 </div>
+                            </template>
 
-                                <!-- PREVIEW + RESULTADOS -->
-                                <div class="col-lg-7">
-                                    <div class="row g-3 mb-3">
-                                        <div class="col-md-6">
-                                            <h3 class="h6 fw-bold mb-2 text-center">
-                                                Vista previa de la imagen
-                                            </h3>
-                                            <div
-                                                class="preview-box border rounded bg-white d-flex align-items-center justify-content-center">
-                                                <img v-if="preview" :src="preview" alt="Vista previa imagen base"
-                                                    class="img-fluid" />
-                                                <span v-else class="text-muted small text-center px-2">
-                                                    Aún no has seleccionado ninguna imagen.
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-md-6 d-flex flex-column">
-                                            <h3 class="h6 fw-bold mb-2 text-center">
-                                                Paquete de favicons
-                                            </h3>
-                                            <div
-                                                class="flex-grow-1 d-flex align-items-center justify-content-center border rounded bg-light">
-                                                <span v-if="!zipUrl" class="text-muted small text-center px-3">
-                                                    Cuando generes los favicons podrás descargar un archivo ZIP con
-                                                    todos los iconos.
-                                                </span>
-                                                <button v-else type="button" class="btn btn-outline-primary btn-sm"
-                                                    @click="downloadZip">
-                                                    Descargar paquete de favicons (.zip)
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- SNIPPET HTML -->
-                                    <div class="mb-3">
-                                        <h3 class="h6 fw-bold mb-2">
-                                            Código HTML para tu favicon
-                                        </h3>
-                                        <p class="small text-muted mb-1">
-                                            Copia este bloque y pégalo dentro de la etiqueta
-                                            <code>&lt;head&gt;</code> de tu sitio web, preferiblemente
-                                            antes de <code>&lt;/head&gt;</code>.
-                                        </p>
-                                        <textarea aria-label="Código HTML de los favicons" class="form-control form-control-sm font-monospace" rows="8" readonly
-                                            v-model="htmlSnippet"
-                                            placeholder="Genera tus favicons para ver el código HTML aquí..."></textarea>
-                                    </div>
-
-                                    <p class="small text-muted mb-0">
-                                        En Laravel, puedes incluir este código en tu layout principal
-                                        (por ejemplo <code>resources/views/layouts/app.blade.php</code>).
-                                        En WordPress, puedes integrarlo en <code>header.php</code> o
-                                        mediante las opciones del tema si ofrece un campo específico
-                                        para favicons.
-                                    </p>
+                            <div>
+                                <label for="favicon-shape" class="form-label small fw-semibold">Forma</label>
+                                <select id="favicon-shape" v-model="shape" class="form-select">
+                                    <option value="square">Cuadrada</option>
+                                    <option value="rounded">Esquinas redondeadas</option>
+                                    <option value="circle">Círculo</option>
+                                </select>
+                            </div>
+                            <div class="d-flex align-items-center gap-3">
+                                <div v-if="source === 'image'" class="form-check">
+                                    <input id="favicon-use-bg" v-model="useBackground" class="form-check-input" type="checkbox" />
+                                    <label class="form-check-label" for="favicon-use-bg">Color de fondo</label>
                                 </div>
+                                <label v-else for="favicon-bg" class="small fw-semibold">Color de fondo</label>
+                                <input id="favicon-bg" v-model="background" type="color" class="form-control form-control-color" aria-label="Color de fondo" :disabled="source === 'image' && !useBackground" />
+                            </div>
+                            <div>
+                                <label for="favicon-padding" class="form-label small fw-semibold">Margen interior: {{ padding }} %</label>
+                                <input id="favicon-padding" v-model.number="padding" type="range" class="form-range" min="0" max="30" />
+                            </div>
+                            <div class="row g-2 align-items-end">
+                                <div class="col">
+                                    <label for="favicon-name" class="form-label small fw-semibold">Nombre del sitio</label>
+                                    <input id="favicon-name" v-model="siteName" type="text" class="form-control" />
+                                </div>
+                                <div class="col-auto">
+                                    <label for="favicon-theme" class="form-label small fw-semibold">Color del tema</label>
+                                    <input id="favicon-theme" v-model="themeColor" type="color" class="form-control form-control-color" />
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary" :disabled="!isReady || isProcessing" @click="downloadZip">{{ isProcessing ? 'Creando...' : 'Descargar favicons (ZIP)' }}</button>
+                            <div v-if="error" class="alert alert-warning small mb-0" role="alert">{{ error }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-4">
+                            <div>
+                                <h2 class="h5 mb-3">Así se verá</h2>
+                                <div class="d-grid gap-3">
+                                    <div class="browser-tab"><img v-if="previews[16]" :src="previews[16]" alt="" width="16" height="16" /><span v-else class="tab-empty"></span><span class="text-truncate">{{ siteName || 'Mi sitio' }}</span></div>
+                                    <div class="browser-tab browser-tab-dark"><img v-if="previews[16]" :src="previews[16]" alt="" width="16" height="16" /><span v-else class="tab-empty"></span><span class="text-truncate">{{ siteName || 'Mi sitio' }}</span></div>
+                                    <div class="d-flex flex-wrap gap-4 align-items-end small text-muted">
+                                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[32]" :src="previews[32]" alt="Icono de 32 píxeles" width="32" height="32" /></span><figcaption>32 px</figcaption></figure>
+                                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[180]" :src="previews[180]" alt="Icono en iPhone" width="60" height="60" class="ios-icon" /></span><figcaption>iPhone</figcaption></figure>
+                                        <figure class="mb-0 text-center"><span class="icon-box"><img v-if="previews[192]" :src="previews[192]" alt="Icono en Android" width="60" height="60" /></span><figcaption>Android</figcaption></figure>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h2 class="h6 fw-bold mb-0">Código para tu &lt;head&gt;</h2>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" @click="copyHtml">{{ copied ? 'Copiado' : 'Copiar' }}</button>
+                                </div>
+                                <pre class="tool-output small" tabindex="0">{{ html }}</pre>
+                                <p class="small text-muted mt-2 mb-0">Sube los archivos del ZIP a la raíz del sitio y pega este código. El ZIP también trae <code>site.webmanifest</code>.</p>
+                                <button type="button" class="btn btn-link btn-sm px-0" @click="downloadText(manifest, 'site.webmanifest', 'application/manifest+json')">Descargar solo el manifiesto</button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </template>
 
 <style scoped>
-.upload-area {
-    max-width: 420px;
-    height: 190px;
-    border: 2px dashed #ced4da;
-    border-radius: 0.75rem;
-    background-color: #f8f9fa;
-    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
-        transform 0.15s ease-in-out;
+.browser-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: 260px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.85rem;
+    background: #fff;
+    border: 1px solid var(--tb-line);
+    border-radius: 0.7rem 0.7rem 0 0;
 }
 
-.upload-area:hover {
-    background-color: #eef2f7;
-    border-color: var(--bs-primary);
-    transform: translateY(-1px);
-    cursor: pointer;
+.browser-tab-dark {
+    color: #fff;
+    background: #2b2f33;
 }
 
-.upload-area.is-dragging {
-    background-color: #e0ebff;
-    border-color: var(--bs-primary);
+.tab-empty {
+    width: 16px;
+    height: 16px;
+    background: #b4c6ca;
+    border-radius: 3px;
 }
 
-.preview-box {
-    width: 100%;
-    height: 220px;
-    overflow: hidden;
+.icon-box {
+    display: grid;
+    place-items: center;
+    min-width: 60px;
+    min-height: 60px;
 }
 
-.preview-box img {
-    max-height: 100%;
-    object-fit: contain;
+.ios-icon {
+    border-radius: 13px;
+    border: 1px solid var(--tb-line);
 }
 </style>

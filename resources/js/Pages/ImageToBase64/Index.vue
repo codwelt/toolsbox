@@ -1,192 +1,140 @@
 <script setup>
 import { computed, ref } from 'vue';
-import ToolIcon from '@/Components/ToolIcon.vue';
+import { baseName, copyText, downloadText, formatBytes } from '@/lib/files';
+import { createCanvas, exportCanvas, isHeic, isImageFile, loadImage } from '@/lib/images';
+import DropZone from '@/Components/DropZone.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 
-defineOptions({
-    layout: AppLayout,
-});
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
 
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
+const items = ref([]);
+const activeId = ref(null);
+const output = ref('uri');
+const optimize = ref(false);
+const error = ref('');
+const copied = ref(false);
+let nextId = 0;
 
-const base64String = ref('');
-const fileName = ref('');
-const fileType = ref('');
-const fileSize = ref(0);
-const previewUrl = ref('');
-const isDragActive = ref(false);
+const outputs = [
+    ['uri', 'Data URI'], ['raw', 'Solo Base64'], ['html', 'HTML <img>'], ['css', 'CSS'], ['markdown', 'Markdown'], ['json', 'JSON'],
+];
 
-const copyFeedback = ref('');
+const toDataUrl = (blob) =>
+    new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
 
-function processFile(file) {
-    if (!file || !file.type.startsWith('image/')) return;
-
-    fileName.value = file.name;
-    fileType.value = file.type;
-    fileSize.value = file.size;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-        base64String.value = reader.result || '';
-        previewUrl.value = reader.result || '';
-    };
-    reader.readAsDataURL(file);
-}
-
-function handleFileChange(event) {
-    const file = (event.target.files || [])[0];
-    processFile(file);
-    if (event.target) {
-        event.target.value = '';
-    }
-}
-
-const handleDragEnter = (event) => {
-    event.preventDefault();
-    isDragActive.value = true;
-};
-
-const handleDragLeave = (event) => {
-    if (event.currentTarget === event.target) {
-        isDragActive.value = false;
-    }
-};
-
-const handleDragOver = (event) => {
-    event.preventDefault();
-    if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = 'copy';
-    }
-    isDragActive.value = true;
-};
-
-const handleDrop = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    isDragActive.value = false;
-    const file = (event.dataTransfer?.files || [])[0];
-    processFile(file);
-};
-
-function clearSelection() {
-    base64String.value = '';
-    previewUrl.value = '';
-    fileName.value = '';
-    fileType.value = '';
-    fileSize.value = 0;
-    copyFeedback.value = '';
-}
-
-const base64Data = computed(() => {
-    if (!base64String.value) return '';
-    const parts = base64String.value.split(',');
-    return parts[1] || '';
-});
-
-const stats = computed(() => ({
-    length: base64Data.value.length,
-    size: fileSize.value ? `${(fileSize.value / 1024).toFixed(2)} KB` : '—',
-}));
-
-async function copyBase64() {
-    if (!base64String.value) return;
+async function encode(file) {
+    let blob = file;
+    const { image, width, height, release } = await loadImage(file);
     try {
-        await navigator.clipboard.writeText(base64String.value);
-        copyFeedback.value = 'Base64 copiado al portapapeles';
-        setTimeout(() => (copyFeedback.value = ''), 1800);
-    } catch (error) {
-        console.error(error);
-        copyFeedback.value = 'No se pudo copiar automáticamente';
-        setTimeout(() => (copyFeedback.value = ''), 1800);
+        if (isHeic(file) || (optimize.value && file.type !== 'image/svg+xml')) {
+            const { canvas, context } = createCanvas(width, height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const result = await exportCanvas(canvas, 'image/webp', 0.8);
+            if (isHeic(file) || result.blob.size < file.size) blob = result.blob;
+        }
+    } finally {
+        release();
     }
+    return { file, name: file.name, width, height, type: blob.type || 'application/octet-stream', bytes: blob.size, uri: await toDataUrl(blob) };
+}
+
+async function add(files) {
+    error.value = '';
+    for (const file of files) {
+        if (!isImageFile(file)) {
+            error.value = `${file.name} no es una imagen.`;
+            continue;
+        }
+        try {
+            const item = { id: ++nextId, ...(await encode(file)) };
+            items.value.push(item);
+            activeId.value = item.id;
+        } catch {
+            error.value = `No pudimos leer ${file.name}. Puede estar dañada.`;
+        }
+    }
+}
+
+async function reencode() {
+    for (const item of items.value) Object.assign(item, await encode(item.file));
+}
+
+function remove(id) {
+    items.value = items.value.filter((item) => item.id !== id);
+    if (activeId.value === id) activeId.value = items.value.at(-1)?.id ?? null;
+}
+
+const active = computed(() => items.value.find((item) => item.id === activeId.value));
+function snippet(item, kind) {
+    const name = baseName(item.name);
+    if (kind === 'raw') return item.uri.split(',')[1];
+    if (kind === 'html') return `<img src="${item.uri}" width="${item.width}" height="${item.height}" alt="${name.replace(/"/g, '&quot;')}">`;
+    if (kind === 'css') return `.${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^(\d)/, 'img-$1') || 'imagen'} {\n    background-image: url("${item.uri}");\n}`;
+    if (kind === 'markdown') return `![${name}](${item.uri})`;
+    if (kind === 'json') return JSON.stringify({ name: item.name, type: item.type, width: item.width, height: item.height, data: item.uri }, null, 2);
+    return item.uri;
+}
+const result = computed(() => (active.value ? snippet(active.value, output.value) : ''));
+
+async function copy() {
+    copied.value = await copyText(result.value);
+    if (!copied.value) error.value = 'No se pudo copiar automáticamente. Selecciona el texto y cópialo.';
+    setTimeout(() => (copied.value = false), 1600);
 }
 </script>
 
 <template>
     <div class="tool-page">
-
         <div class="container py-4">
-            <div class="row g-4 align-items-center">
+            <div class="row g-4">
                 <div class="col-lg-5">
                     <div class="card border-0 shadow-sm">
-                        <div class="card-body d-flex flex-column gap-3">
-                            <div>
-                                <h2 class="h6 fw-semibold mb-1">Sube tu imagen</h2>
-                                <p class="small text-muted mb-0">Se procesa directamente en tu navegador.</p>
+                        <div class="card-body p-4 d-grid gap-3">
+                            <DropZone multiple paste hint="JPG, PNG, WebP, GIF, SVG, AVIF o HEIC" @files="add" />
+                            <div class="form-check form-switch">
+                                <input id="b64-optimize" v-model="optimize" class="form-check-input" type="checkbox" @change="reencode" />
+                                <label class="form-check-label" for="b64-optimize">Reducir el peso (convertir a WebP)</label>
                             </div>
-                            <label
-                                class="d-flex justify-content-center align-items-center border border-dashed rounded-3 bg-white py-5 text-center cursor-pointer hover-scale"
-                                :class="{ 'drag-active': isDragActive }"
-                                @dragenter.prevent="handleDragEnter"
-                                @dragleave.prevent="handleDragLeave"
-                                @dragover.prevent="handleDragOver"
-                                @drop.prevent="handleDrop"
-                            >
-                                <div>
-                                    <span class="display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></span>
-                                    <p class="fw-semibold mb-1">Selecciona o arrastra una imagen</p>
-                                    <p class="small text-muted mb-0">JPG, PNG, WebP, GIF</p>
-                                </div>
-                                <input type="file" class="visually-hidden" accept="image/*" @change="handleFileChange" />
-                            </label>
-                            <div v-if="fileName" class="bg-light p-3 rounded-3 border">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <strong>{{ fileName }}</strong>
-                                    <button type="button" class="btn btn-link btn-sm text-decoration-none" @click="clearSelection">Eliminar</button>
-                                </div>
-                                <div class="small text-muted">Tipo: {{ fileType || '—' }} · Tamaño: {{ stats.size }}</div>
-                            </div>
-                            <div v-if="previewUrl" class="rounded-3 overflow-hidden border">
-                                <img :src="previewUrl" alt="Preview" class="img-fluid d-block" />
-                            </div>
+                            <ul v-if="items.length" class="file-list list-unstyled mb-0">
+                                <li v-for="item in items" :key="item.id">
+                                    <img :src="item.uri" alt="" width="44" height="44" />
+                                    <button type="button" class="file-list-text btn btn-link text-start p-0 text-decoration-none" :aria-pressed="item.id === activeId" @click="activeId = item.id">
+                                        <span class="d-block text-truncate small" :class="item.id === activeId ? 'fw-bold' : 'fw-semibold'">{{ item.name }}</span>
+                                        <span class="small text-muted">{{ item.width }} × {{ item.height }} px · {{ formatBytes(item.bytes) }}</span>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Quitar ${item.name}`" @click="remove(item.id)">Quitar</button>
+                                </li>
+                            </ul>
+                            <div v-if="error" class="alert alert-danger small mb-0" role="alert">{{ error }}</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="col-lg-7">
                     <div class="card border-0 shadow-sm">
-                        <div class="card-body d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <div>
-                                    <h2 class="h6 fw-semibold mb-1">Resultado Base64</h2>
-                                    <p class="small text-muted mb-0">Incluye el prefijo de datos.</p>
+                        <div class="card-body p-4">
+                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                                <h2 class="h5 mb-0">Resultado</h2>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-primary" :disabled="!result" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result" @click="downloadText(result, `${baseName(active.name)}-base64.txt`)">Descargar</button>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!base64String" @click="copyBase64">
-                                    Copiar
-                                </button>
                             </div>
-                            <textarea aria-label="Resultado en Base64"
-                                class="form-control flex-grow-1 font-monospace border-0 bg-light p-3"
-                                rows="10"
-                                :value="base64String"
-                                readonly
-                                placeholder="Aquí aparecerá el Base64 cuando subas una imagen."
-                            ></textarea>
-                            <div class="d-flex justify-content-between align-items-center mt-3 gap-2 flex-wrap small">
-                                <span class="text-muted">{{ copyFeedback }}</span>
-                                <span class="badge bg-secondary-subtle text-dark">Longitud: {{ stats.length || '0' }} caracteres</span>
+                            <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Formato del resultado">
+                                <button v-for="[value, label] in outputs" :key="value" type="button" class="btn btn-sm" :class="output === value ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="output === value" @click="output = value">{{ label }}</button>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row mt-4">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body">
-                            <h3 class="h6 fw-bold mb-3">¿Por qué usar Base64?</h3>
-                            <p class="small text-muted mb-2">
-                                Base64 te permite incrustar imágenes directamente en HTML, CSS o JSON sin depender de archivos externos.
+                            <textarea aria-label="Resultado en Base64" class="form-control font-monospace small" rows="12" :value="result" readonly placeholder="Aquí aparecerá el Base64 cuando agregues una imagen." data-share-skip></textarea>
+                            <p v-if="active" class="small text-muted mt-2 mb-0">
+                                {{ result.length.toLocaleString('es') }} caracteres. El Base64 ocupa cerca de un 33 % más que el archivo ({{ formatBytes(active.bytes) }}).
+                                <template v-if="active.bytes > 10240"> Para imágenes de más de 10 KB suele ser mejor enlazar el archivo.</template>
                             </p>
-                            <p class="small text-muted mb-0">
-                                Todo el procesamiento ocurre en tu navegador: no subimos ni almacenamos nada.
-                            </p>
+                            <p class="small text-muted mt-2 mb-0">Se procesa en tu navegador; la imagen no se sube.</p>
                         </div>
                     </div>
                 </div>
@@ -194,23 +142,3 @@ async function copyBase64() {
         </div>
     </div>
 </template>
-
-<style scoped>
-.border-dashed {
-    border-style: dashed !important;
-}
-
-.cursor-pointer {
-    cursor: pointer;
-}
-
-.hover-scale:hover {
-    transform: translateY(-2px);
-    transition: transform 0.2s;
-}
-
-.drag-active {
-    border-color: var(--bs-primary) !important;
-    background-color: #e3f2ff;
-}
-</style>

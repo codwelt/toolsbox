@@ -17,6 +17,7 @@ class ToolCatalog
     public const PROCESSING = [
         'browser' => 'Se procesa en tu navegador',
         'server' => 'Se procesa en el servidor y no se guarda',
+        'mixed' => 'En tu navegador; algunos formatos, en el servidor sin guardarse',
         'url' => 'Lee una página pública',
         'network' => 'Lee los datos de tu conexión',
         'languagetool' => 'Revisa el texto con LanguageTool',

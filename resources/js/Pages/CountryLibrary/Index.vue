@@ -1,205 +1,133 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { countries } from '@/countries/countries.generated';
+import { copyText, downloadText } from '@/lib/files';
+import { normalizeText } from '@/lib/text';
+import Segmented from '@/Components/Segmented.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-defineOptions({
-    layout: AppLayout,
-});
 
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
 
+const collator = new Intl.Collator('es');
 const search = ref('');
-const copyFeedback = ref('');
+const continent = ref('');
+const currency = ref('');
+const view = ref('cards');
+const sort = reactive({ key: 'nameEs', ascending: true });
+const open = ref('');
+const feedback = ref('');
+const now = ref(null); // solo en el navegador: la hora no puede ir en el HTML pregenerado
+let clock;
 
-// normalizar texto para búsqueda (sin acentos, minúsculas)
-function normalize(str) {
-    if (!str) return '';
-    return str
-        .toString()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-}
+const items = countries.map((country) => ({
+    ...country,
+    search: normalizeText([country.nameEs, country.nameEn, country.iso2, country.iso3, country.dialCode, country.currencyCode, country.currencyName, country.capital, country.domain, ...country.languages].join(' ')),
+}));
+const continents = [...new Set(countries.map((country) => country.continent))].sort(collator.compare);
+const currencies = [...new Map(countries.filter((country) => country.currencyCode).map((country) => [country.currencyCode, country.currencyName]))].sort((a, b) => collator.compare(a[1], b[1]));
+const columns = [['nameEs', 'País'], ['capital', 'Capital'], ['iso2', 'ISO 2'], ['iso3', 'ISO 3'], ['dialCode', 'Indicativo'], ['currencyCode', 'Moneda'], ['continent', 'Continente']];
 
-// agrupamos por continente y aplicamos búsqueda
-const groupedCountries = computed(() => {
-    const term = normalize(search.value);
-    const groups = {};
-
-    countries.forEach((c) => {
-        const nameEs = normalize(c.nameEs);
-        const nameEn = normalize(c.nameEn);
-        const iso2 = normalize(c.iso2);
-        const iso3 = normalize(c.iso3);
-        const dial = normalize(c.dialCode);
-        const currency = normalize(c.currencyCode);
-        const currencyName = normalize(c.currencyName);
-        const continent = c.continent || 'Other';
-
-        const haystack = `${nameEs} ${nameEn} ${iso2} ${iso3} ${dial} ${currency} ${currencyName}`;
-
-        if (!term || haystack.includes(term)) {
-            if (!groups[continent]) {
-                groups[continent] = [];
-            }
-            groups[continent].push(c);
-        }
-    });
-
-    // ordenar países alfabéticamente dentro de cada continente
-    Object.keys(groups).forEach((key) => {
-        groups[key].sort((a, b) =>
-            (a.nameEs || a.nameEn).localeCompare(b.nameEs || b.nameEn, 'es')
-        );
-    });
-
-    return groups;
+const result = computed(() => {
+    const term = normalizeText(search.value);
+    const exact = term.replace(/^00/, '+');
+    const list = items.filter((country) => (!continent.value || country.continent === continent.value) && (!currency.value || country.currencyCode === currency.value) && (!term || country.search.includes(term) || country.dialCode === exact));
+    const direction = sort.ascending ? 1 : -1;
+    const value = (country) => (sort.key === 'dialCode' ? Number(country.dialCode.slice(1)) || Infinity : country[sort.key]);
+    list.sort((a, b) => direction * (sort.key === 'dialCode' ? value(a) - value(b) || 0 : collator.compare(value(a), value(b))));
+    if (!term) return list;
+    // Quien escribe un código espera ver primero ese país.
+    const rank = (country) => ([country.iso2, country.iso3, country.dialCode, country.dialCode.slice(1), country.nameEs, country.nameEn].some((field) => normalizeText(field) === exact) ? 0 : normalizeText(country.nameEs).startsWith(term) ? 1 : 2);
+    return list.map((country) => [rank(country), country]).sort((a, b) => a[0] - b[0]).map(([, country]) => country);
 });
 
-async function copyDialCode(country) {
-    copyFeedback.value = '';
-
-    try {
-        if (navigator.clipboard && country.dialCode) {
-            await navigator.clipboard.writeText(country.dialCode);
-            copyFeedback.value = `Indicativo ${country.dialCode} copiado al portapapeles.`;
+function sortBy(key) {
+    if (sort.key === key) sort.ascending = !sort.ascending;
+    else Object.assign(sort, { key, ascending: true });
+}
+/** Zonas agrupadas por la hora que marcan ahora mismo. */
+function localTimes(country) {
+    if (!now.value) return [];
+    const times = new Map();
+    for (const timeZone of country.timeZones) {
+        try {
+            const part = (options) => new Intl.DateTimeFormat('es', { timeZone, ...options });
+            const offset = part({ timeZoneName: 'shortOffset' }).formatToParts(now.value).find((item) => item.type === 'timeZoneName').value.replace('GMT', 'UTC');
+            if (!times.has(offset)) times.set(offset, `${part({ weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(now.value)} (${offset === 'UTC' ? 'UTC+0' : offset})`);
+        } catch {
+            // Zona que este navegador no conoce.
         }
-    } catch (e) {
-        console.error(e);
-        copyFeedback.value =
-            'No se pudo copiar automáticamente. Intenta copiar el indicativo manualmente.';
     }
-
-    if (copyFeedback.value) {
-        setTimeout(() => {
-            copyFeedback.value = '';
-        }, 2500);
-    }
+    return [...times.values()];
+}
+async function copy(text, label) {
+    feedback.value = (await copyText(text)) ? `${label} copiado: ${text.length > 40 ? 'listo para pegar' : text}` : 'No se pudo copiar';
+    setTimeout(() => (feedback.value = ''), 2200);
 }
 
+const fields = [['nameEs', 'nombre'], ['nameEn', 'nombre_ingles'], ['iso2', 'iso2'], ['iso3', 'iso3'], ['dialCode', 'indicativo'], ['currencyCode', 'moneda'], ['currencyName', 'nombre_moneda'], ['capital', 'capital'], ['continent', 'continente'], ['languages', 'idiomas'], ['domain', 'dominio']];
+const plain = (country) => Object.fromEntries(fields.map(([key, name]) => [name, key === 'languages' ? country.languages.join(', ') : country[key]]));
+function exportAs(type) {
+    const rows = result.value.map(plain);
+    if (type === 'json') return downloadText(JSON.stringify(rows, null, 2), 'paises.json', 'application/json');
+    if (type === 'select') return copy(`<select name="pais">\n${result.value.map((country) => `    <option value="${country.iso2}">${country.nameEs}</option>`).join('\n')}\n</select>`, 'Menú HTML');
+    const cell = (value) => `"${String(value).replace(/"/g, '""')}"`;
+    const names = fields.map(([, name]) => name);
+    downloadText(`\ufeff${[names.join(','), ...rows.map((row) => names.map((name) => cell(row[name])).join(','))].join('\r\n')}`, 'paises.csv', 'text/csv');
+}
+onMounted(() => {
+    now.value = new Date();
+    clock = setInterval(() => (now.value = new Date()), 30000);
+});
+onBeforeUnmount(() => clearInterval(clock));
 </script>
 
 <template>
     <div class="tool-page">
         <div class="container py-4">
-
-            <!-- CONTENIDO PRINCIPAL -->
-            <div class="row justify-content-center">
-                <div class="col-12">
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-body p-4 p-md-5">
-                            <!-- Buscador -->
-                            <div class="row mb-3">
-                                <div class="col-12 col-md-8">
-                                    <label for="country-library-campo-1" class="form-label mb-1 small text-muted">
-                                        Buscar país, indicativo, código corto o moneda
-                                    </label>
-                                    <input id="country-library-campo-1" v-model="search" type="text" class="form-control form-control-sm"
-                                        placeholder="Ej: Colombia, +57, co, euro, dólar..." />
-                                </div>
-                            </div>
-
-                            <!-- Listado por continentes -->
-                            <div class="country-library-list">
-                                <section v-for="(list, continentName) in groupedCountries" :key="continentName"
-                                    class="mb-4">
-                                    <h2 class="h5 fw-bold mb-3">
-                                        {{ continentName }}
-                                    </h2>
-
-                                    <div class="table-responsive">
-                                        <table class="table table-sm align-middle mb-0">
-                                            <thead class="table-light">
-                                                <tr>
-                                                    <th style="width: 60px;">Bandera</th>
-                                                    <th>País</th>
-                                                    <th style="width: 120px;">Código</th>
-                                                    <th style="width: 120px;">Indicativo</th>
-                                                    <th>Moneda</th>
-                                                    <th style="width: 70px;"></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr v-for="country in list" :key="country.iso2">
-                                                    <td class="fs-4">
-                                                        {{ country.flag }}
-                                                    </td>
-                                                    <td>
-                                                        <div class="fw-semibold">
-                                                            {{ country.nameEs || country.nameEn }}
-                                                        </div>
-                                                        <div class="small text-muted">
-                                                            {{ country.nameEn }}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge bg-secondary-subtle text-dark border">
-                                                            {{ country.iso2?.toLowerCase() }}
-                                                        </span>
-                                                        <span v-if="country.iso3"
-                                                            class="badge bg-light text-muted border ms-1">
-                                                            {{ country.iso3.toLowerCase() }}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge bg-primary-subtle text-primary border">
-                                                            {{ country.dialCode }}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <div class="small fw-semibold">
-                                                            {{ country.currencyName }}
-                                                        </div>
-                                                        <div class="small text-muted">
-                                                            {{ country.currencyCode }}
-                                                        </div>
-                                                    </td>
-                                                    <td class="text-end">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm"
-                                                            @click="copyDialCode(country)" title="Copiar indicativo">
-                                                            Copiar
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </section>
-
-                                <p v-if="!Object.keys(groupedCountries).length"
-                                    class="text-center small text-muted mb-0">
-                                    No se encontraron países para el término de búsqueda.
-                                </p>
-                            </div>
-
-                            <p class="small text-muted mt-3 mb-0">
-                                Esta biblioteca está pensada para integrarse fácilmente en
-                                formularios de registro, configuración de enlaces de WhatsApp y
-                                cualquier herramienta que necesite datos de países, indicativos y
-                                monedas de forma centralizada.
-                            </p>
-                        </div>
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-3 p-md-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-4"><label for="country-search" class="form-label small">Buscar</label><input id="country-search" v-model="search" type="search" class="form-control" placeholder="País, capital, código, +57, peso…" /></div>
+                        <div class="col-sm-6 col-lg-3"><label for="country-continent" class="form-label small">Continente</label><select id="country-continent" v-model="continent" class="form-select"><option value="">Todos</option><option v-for="name in continents" :key="name" :value="name">{{ name }}</option></select></div>
+                        <div class="col-sm-6 col-lg-3"><label for="country-currency" class="form-label small">Moneda</label><select id="country-currency" v-model="currency" class="form-select"><option value="">Todas</option><option v-for="[code, name] in currencies" :key="code" :value="code">{{ name }} ({{ code }})</option></select></div>
+                        <div class="col-lg-2"><Segmented v-model="view" label="Vista" :options="[['cards', 'Fichas'], ['table', 'Tabla']]" /></div>
                     </div>
-
-                </div>
-            </div>
-        </div>
-
-        <!-- TOAST copiado -->
-        <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
-            <div v-if="copyFeedback" class="toast show align-items-center text-bg-success border-0 shadow-sm"
-                role="status">
-                <div class="d-flex">
-                    <div class="toast-body small">
-                        {{ copyFeedback }}
+                    <div class="d-flex flex-wrap align-items-center gap-2 my-3">
+                        <span class="small text-muted me-auto">{{ result.length }} {{ result.length === 1 ? 'resultado' : 'países y territorios' }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result.length" @click="exportAs('csv')">Descargar CSV</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result.length" @click="exportAs('json')">Descargar JSON</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!result.length" @click="exportAs('select')">Copiar menú HTML</button>
                     </div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close"
-                        @click="copyFeedback = ''"></button>
+                    <p class="small text-success mb-2" role="status">{{ feedback }}</p>
+
+                    <div v-if="view === 'table'" class="table-responsive list-scroll" tabindex="0" role="region" aria-label="Tabla de países">
+                        <table class="table table-sm align-middle small mb-0">
+                            <thead><tr><th v-for="[key, label] in columns" :key="key" scope="col" :aria-sort="sort.key === key ? (sort.ascending ? 'ascending' : 'descending') : undefined"><button type="button" class="btn btn-sm p-0 fw-bold text-nowrap" @click="sortBy(key)">{{ label }} {{ sort.key === key ? (sort.ascending ? '▲' : '▼') : '' }}</button></th></tr></thead>
+                            <tbody>
+                                <tr v-for="country in result" :key="country.iso2">
+                                    <th scope="row" class="fw-semibold">{{ country.flag }} {{ country.nameEs }}</th><td>{{ country.capital || '—' }}</td><td>{{ country.iso2 }}</td><td>{{ country.iso3 }}</td><td class="text-nowrap">{{ country.dialCode || '—' }}</td><td>{{ country.currencyCode || '—' }}</td><td>{{ country.continent }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div v-else class="country-grid list-scroll" tabindex="0" role="region" aria-label="Fichas de países">
+                        <article v-for="country in result" :key="country.iso2" class="country">
+                            <div class="d-flex gap-2 align-items-start">
+                                <span class="fs-2 lh-1" aria-hidden="true">{{ country.flag }}</span>
+                                <div style="min-width: 0"><h2 class="h6 fw-bold mb-0">{{ country.nameEs }}</h2><p class="small text-muted mb-0">{{ country.capital ? `Capital: ${country.capital}` : country.continent }}</p></div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                <button v-if="country.dialCode" type="button" class="btn btn-sm btn-primary py-0" :aria-label="`Copiar indicativo de ${country.nameEs}: ${country.dialCode}`" @click="copy(country.dialCode, 'Indicativo')">{{ country.dialCode }}</button>
+                                <button v-for="[key, label] in [['iso2', 'ISO 2'], ['iso3', 'ISO 3'], ['currencyCode', 'Moneda']].filter(([key]) => country[key])" :key="key" type="button" class="btn btn-sm btn-light border py-0" :title="label" :aria-label="`Copiar ${label} de ${country.nameEs}: ${country[key]}`" @click="copy(country[key], label)">{{ country[key] }}</button>
+                                <button type="button" class="btn btn-sm btn-link py-0" :aria-expanded="open === country.iso2" :aria-label="`${open === country.iso2 ? 'Ocultar' : 'Ver'} detalles de ${country.nameEs}`" @click="open = open === country.iso2 ? '' : country.iso2">{{ open === country.iso2 ? 'Menos' : 'Más' }}</button>
+                            </div>
+                            <dl v-if="open === country.iso2" class="small mb-0 mt-2">
+                                <template v-for="[label, value] in [['En inglés', country.nameEn], ['Continente', country.continent], ['Moneda', country.currencyName], ['Idiomas', country.languages.join(', ')], ['Dominio', country.domain], ['Hora local', localTimes(country).join(' · ')], ['Bandera', country.flag]].filter(([, value]) => value)" :key="label"><dt>{{ label }}</dt><dd class="mb-1 text-break">{{ value }}</dd></template>
+                            </dl>
+                        </article>
+                    </div>
+                    <p v-if="!result.length" class="text-muted mb-0 mt-3">No hay resultados. Prueba con otro nombre o quita los filtros.</p>
                 </div>
             </div>
         </div>
@@ -207,7 +135,9 @@ async function copyDialCode(country) {
 </template>
 
 <style scoped>
-.country-library-list {
-    max-width: 100%;
-}
+.list-scroll { max-height: 46rem; overflow: auto; }
+.country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.75rem; align-items: start; }
+.country { padding: 0.85rem; border: 1px solid var(--tb-line); border-radius: 0.6rem; }
+dt { color: #5b6670; font-weight: 500; }
+thead th { position: sticky; top: 0; background: #fff; }
 </style>

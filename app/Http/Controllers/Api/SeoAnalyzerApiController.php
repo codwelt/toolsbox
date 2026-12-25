@@ -15,11 +15,13 @@ class SeoAnalyzerApiController extends Controller
     public function analyze(Request $request)
     {
         $validated = $request->validate([
-            'url' => ['required', 'string'],
+            'url' => ['required_without:html', 'nullable', 'string', 'max:2048'],
+            'html' => ['nullable', 'string', 'max:3000000'],
+            'keyword' => ['nullable', 'string', 'max:100'],
         ]);
 
         try {
-            $result = $this->analyzer->analyze($validated['url']);
+            $result = $this->analyzer->analyze($validated['url'] ?? '', $validated['html'] ?? null, $validated['keyword'] ?? null);
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => 'URL inválida.'], 422);
         } catch (\Throwable $e) {

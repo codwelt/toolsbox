@@ -159,3 +159,119 @@ button:focus-visible,
         scroll-behavior: auto !important;
     }
 }
+
+/* Zona para soltar archivos y listas de archivos */
+.drop-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 170px;
+    padding: 1.25rem;
+    text-align: center;
+    background: #f8fafa;
+    border: 2px dashed #9dbabf;
+    border-radius: 0.8rem;
+    cursor: pointer;
+}
+
+.drop-zone:hover,
+.drop-zone.is-dragging {
+    background: #e8f3f3;
+    border-color: var(--bs-primary);
+}
+
+.drop-zone-compact {
+    min-height: 0;
+    padding: 0.85rem;
+}
+
+.drop-zone-icon {
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--bs-primary);
+}
+
+.drop-zone-compact .drop-zone-icon {
+    font-size: 1.3rem;
+}
+
+.file-list {
+    max-height: 26rem;
+    overflow-y: auto;
+}
+
+.file-list > li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--tb-line);
+}
+
+.file-list > li:last-child {
+    border-bottom: 0;
+}
+
+.file-list img,
+.file-list-type {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 0.4rem;
+    background: repeating-conic-gradient(#e3eaeb 0 25%, #fff 0 50%) 0 0 / 14px 14px;
+}
+
+.file-list-type {
+    display: grid;
+    place-items: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.file-list-text {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Cuadrícula que deja ver la transparencia */
+.checkerboard {
+    background: repeating-conic-gradient(#dfe7e8 0 25%, #fff 0 50%) 0 0 / 20px 20px;
+}
+
+.tool-output {
+    max-height: 32rem;
+    overflow: auto;
+    margin: 0;
+    padding: 1rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f8fafa;
+    border: 1px solid var(--tb-line);
+    border-radius: 0.6rem;
+}
+
+/* Métricas en cuadrícula (contador, analizador, SEO, IP) */
+.metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.6rem;
+}
+.metric {
+    padding: 0.6rem 0.75rem;
+    background: #f8fafa;
+    border: 1px solid var(--tb-line);
+    border-radius: 0.6rem;
+}
+.metric-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.metric-label {
+    color: #5b6670;
+    font-size: 0.78rem;
+}

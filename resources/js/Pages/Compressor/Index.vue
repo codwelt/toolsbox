@@ -1,613 +1,205 @@
 <script setup>
-import { computed, nextTick, ref, onBeforeUnmount, watch } from 'vue';
-import { exportCanvas, loadImage } from '@/lib/images';
-import ToolIcon from '@/Components/ToolIcon.vue';
+import { computed, ref } from 'vue';
+import { baseName, formatBytes } from '@/lib/files';
+import { createCanvas, exportCanvas, exportToSize, loadImage, writableType } from '@/lib/images';
+import { useImageBatch } from '@/lib/useImageBatch';
+import DropZone from '@/Components/DropZone.vue';
+import ImageQueue from '@/Components/ImageQueue.vue';
+import ImageResults from '@/Components/ImageResults.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
-defineOptions({
-    layout: AppLayout,
-});
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
 
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
-
-// -------------------- ESTADO --------------------
-const files = ref([]); // objetos con { id, file, name, size, type, previewUrl }
-const compressed = ref([]);
-const quality = ref(0.7);
+const mode = ref('quality'); // quality | size
+const quality = ref(75);
+const targetKb = ref(200);
+const format = ref('original');
+const limitSize = ref(false);
 const maxWidth = ref(1920);
-const maxHeight = ref(1080);
-const isProcessing = ref(false);
-const progress = ref(0); // 0–100
+const maxHeight = ref(1920);
 
-const keepAspect = ref(true); // Mantener proporción ancho/alto
-const originalAspectRatio = ref(maxWidth.value / maxHeight.value || 16 / 9);
-const isAdjustingSize = ref(false);
-
-const uploadMessage = ref('');
-
-// Presets según objetivo
 const presets = [
-    {
-        id: 'web',
-        label: 'Sitio web / Landing page',
-        width: 1600,
-        height: 900,
-        quality: 0.75,
-        description:
-            'Ideal para banners y secciones principales de una página web. Buen equilibrio entre calidad y peso (150–300 KB recomendado).',
-    },
-    {
-        id: 'blog',
-        label: 'Blog / Artículos',
-        width: 1200,
-        height: 800,
-        quality: 0.75,
-        description:
-            'Perfecto para imágenes de contenido y entradas de blog. Peso sugerido: 100–200 KB por imagen.',
-    },
-    {
-        id: 'app',
-        label: 'Aplicación web o móvil',
-        width: 1024,
-        height: 1024,
-        quality: 0.8,
-        description:
-            'Pensado para recursos internos de una app. Prioriza nitidez manteniendo un peso contenido (hasta ~300 KB).',
-    },
-    {
-        id: 'social-square',
-        label: 'Redes sociales (cuadrado)',
-        width: 1080,
-        height: 1080,
-        quality: 0.8,
-        description:
-            'Formato clásico para Instagram y redes sociales. Ideal para posts de feed y carruseles.',
-    },
-    {
-        id: 'social-story',
-        label: 'Redes sociales (stories/reels)',
-        width: 1080,
-        height: 1920,
-        quality: 0.8,
-        description:
-            'Relación vertical para historias y reels. Peso recomendado por pieza: 200–400 KB.',
-    },
+    { id: 'web', label: 'Página web', quality: 75, size: 1920 },
+    { id: 'blog', label: 'Blog o tienda', quality: 75, size: 1200 },
+    { id: 'social', label: 'Redes sociales', quality: 82, size: 1080 },
+    { id: 'mail', label: 'Correo', quality: 65, size: 1000 },
 ];
 
-const selectedPreset = ref('custom');
-
-const currentPresetDescription = computed(() => {
-    const preset = presets.find((p) => p.id === selectedPreset.value);
-    if (!preset) {
-        return 'Configura manualmente el ancho, alto y la calidad según las necesidades de tu proyecto.';
-    }
-    return preset.description;
-});
-
-// -------------------- UTILIDADES --------------------
-function formatBytes(bytes) {
-    if (!bytes && bytes !== 0) return '';
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    const value = bytes / Math.pow(1024, i);
-    return `${value.toFixed(2)} ${sizes[i]}`;
-}
-
-function clearCompressed() {
-    compressed.value.forEach((item) => {
-        if (item.url) {
-            URL.revokeObjectURL(item.url);
-        }
-    });
-    compressed.value = [];
-}
-
-function clearFiles() {
-    files.value.forEach((item) => {
-        if (item.previewUrl) {
-            URL.revokeObjectURL(item.previewUrl);
-        }
-    });
-    files.value = [];
-}
-
-// -------------------- MANEJO DE ARCHIVOS --------------------
-function handleFileChange(e) {
-    const selected = Array.from(e.target.files || []);
-    processFiles(selected, { append: true });
-    e.target.value = '';
-}
-
-function removeFile(id) {
-    const index = files.value.findIndex((f) => f.id === id);
-    if (index !== -1) {
-        const item = files.value[index];
-        if (item.previewUrl) {
-            URL.revokeObjectURL(item.previewUrl);
-        }
-        files.value.splice(index, 1);
-    }
-    if (!files.value.length) {
-        uploadMessage.value = 'No hay imágenes seleccionadas actualmente.';
-    }
-}
-
-// -------------------- PRESETS --------------------
-function onPresetChange() {
-    if (selectedPreset.value === 'custom') {
-        return;
-    }
-    const preset = presets.find((p) => p.id === selectedPreset.value);
-    if (!preset) return;
-
-    keepAspect.value = true;
-    originalAspectRatio.value = preset.width / preset.height;
-
-    maxWidth.value = preset.width;
-    maxHeight.value = preset.height;
+function applyPreset(preset) {
+    mode.value = 'quality';
     quality.value = preset.quality;
+    limitSize.value = true;
+    maxWidth.value = preset.size;
+    maxHeight.value = preset.size;
 }
 
-// -------------------- ASPECT RATIO WATCHERS --------------------
-watch(keepAspect, (val) => {
-    if (val && maxWidth.value > 0 && maxHeight.value > 0) {
-        originalAspectRatio.value = maxWidth.value / maxHeight.value;
-    }
-});
-
-watch(maxWidth, (newVal) => {
-    if (!keepAspect.value || isAdjustingSize.value) return;
-    if (!newVal || newVal <= 0) return;
-    isAdjustingSize.value = true;
-    maxHeight.value = Math.round(newVal / originalAspectRatio.value);
-    nextTick(() => (isAdjustingSize.value = false));
-});
-
-watch(maxHeight, (newVal) => {
-    if (!keepAspect.value || isAdjustingSize.value) return;
-    if (!newVal || newVal <= 0) return;
-    isAdjustingSize.value = true;
-    maxWidth.value = Math.round(newVal * originalAspectRatio.value);
-    nextTick(() => (isAdjustingSize.value = false));
-});
-
-// -------------------- COMPRESIÓN --------------------
-function createCanvas(img) {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-
-    let width;
-    let height;
-
-    if (keepAspect.value) {
-        const ratio = Math.min(
-            maxWidth.value / img.width || 1,
-            maxHeight.value / img.height || 1,
-            1
-        );
-        width = Math.max(1, Math.round(img.width * ratio));
-        height = Math.max(1, Math.round(img.height * ratio));
-    } else {
-        width = maxWidth.value > 0 ? maxWidth.value : img.width;
-        height = maxHeight.value > 0 ? maxHeight.value : img.height;
-    }
-
-    canvas.width = width;
-    canvas.height = height;
-
-    return { canvas, ctx };
-}
-
-async function compressSingle(file, index) {
-    const { image, release } = await loadImage(file);
+const batch = useImageBatch(async (file) => {
+    const { image, width, height, release } = await loadImage(file);
     try {
-        const { canvas, ctx } = createCanvas(image);
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const { blob, extension } = await exportCanvas(canvas, file.type, quality.value);
+        const ratio = limitSize.value ? Math.min(1, (maxWidth.value || Infinity) / width, (maxHeight.value || Infinity) / height) : 1;
+        const { canvas, context } = createCanvas(width * ratio, height * ratio);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-        // Si no se redujo el tamaño en píxeles y el resultado pesa más, el original ya era la mejor opción.
-        const sameSize = canvas.width === image.width && canvas.height === image.height;
-        const keepOriginal = sameSize && blob.size >= file.size;
-        const originalExtension = file.name.includes('.') ? file.name.split('.').pop() : extension;
+        const type = format.value === 'original' ? writableType(file) : format.value;
+        const keepsFormat = type === file.type;
+        if (mode.value === 'size') {
+            const limit = Math.max(1, targetKb.value || 1) * 1024;
+            if (ratio === 1 && keepsFormat && file.size <= limit) return original(file, width, height);
+            const result = await exportToSize(canvas, type, limit);
+            if (!result) throw Object.assign(new Error('TOO_SMALL'), { userMessage: `no se puede bajar a ${targetKb.value} KB; prueba un peso mayor` });
+            return {
+                name: `${baseName(file.name)}-comprimida.${result.extension}`,
+                blob: result.blob,
+                width: result.width,
+                height: result.height,
+                note: result.width < canvas.width ? 'se redujeron las medidas para llegar al peso' : '',
+            };
+        }
 
-        return {
-            name: `toolsbox-compress-${index}.${keepOriginal ? originalExtension : extension}`,
-            originalSize: file.size,
-            newSize: keepOriginal ? file.size : blob.size,
-            url: URL.createObjectURL(keepOriginal ? file : blob),
-        };
+        const { blob, extension } = await exportCanvas(canvas, type, quality.value / 100);
+        // Si no cambió nada y pesa más, el original ya era la mejor opción.
+        if (ratio === 1 && keepsFormat && blob.size >= file.size) return original(file, width, height);
+        return { name: `${baseName(file.name)}-comprimida.${extension}`, blob, width: canvas.width, height: canvas.height };
     } finally {
         release();
     }
+});
+const { files, results, isProcessing, progress, error, add, remove, clear, run } = batch;
+
+function original(file, width, height) {
+    return { name: file.name, blob: file, width, height, note: 'ya estaba optimizada' };
 }
 
-async function compressImages() {
-    if (!files.value.length || isProcessing.value) return;
-
-    isProcessing.value = true;
-    progress.value = 0;
-    clearCompressed();
-
-    const total = files.value.length;
-    const queue = [...files.value];
-    let processed = 0;
-    const failed = [];
-
-    for (const item of queue) {
-        let result = null;
-        try {
-            result = await compressSingle(item.file, processed + 1);
-        } catch (error) {
-            console.error(error);
-            failed.push(item.name);
-        }
-        if (result) {
-            compressed.value.push(result);
-        }
-
-        // Eliminar la imagen original de la lista de seleccionadas
-        const index = files.value.findIndex((f) => f.id === item.id);
-        if (index !== -1) {
-            const fileItem = files.value[index];
-            if (fileItem.previewUrl) {
-                URL.revokeObjectURL(fileItem.previewUrl);
-            }
-            files.value.splice(index, 1);
-        }
-
-        processed++;
-        progress.value = Math.round((processed / total) * 100);
-    }
-
-    isProcessing.value = false;
-    uploadMessage.value = failed.length
-        ? `No pudimos leer: ${failed.join(', ')}. El archivo puede estar dañado.`
-        : 'Proceso de compresión finalizado correctamente.';
-}
-
-// -------------------- DESCARGAS --------------------
-function download(file) {
-    const a = document.createElement('a');
-    a.href = file.url;
-    a.download = file.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-}
-
-function downloadAll() {
-    compressed.value.forEach((f, index) => {
-        setTimeout(() => download(f), index * 400);
-    });
-}
-
-// -------------------- JSON-LD / SEO --------------------
-// Drag & drop
-const isDragging = ref(false);
-
-function processFiles(selected, { append = false } = {}) {
-    const valid = selected.filter((f) => f.type.startsWith('image/'));
-
-    if (!append) {
-        clearFiles();
-        clearCompressed();
-    }
-
-    if (!valid.length) {
-        if (selected.length) {
-            uploadMessage.value = 'Los archivos seleccionados no son imágenes válidas.';
-        }
-        return;
-    }
-
-    const existingSignatures = new Set(
-        files.value.map((f) => `${f.name}-${f.size}-${f.type}`)
-    );
-    const additions = valid
-        .filter((file) => !existingSignatures.has(`${file.name}-${file.size}-${file.type}`))
-        .map((file, index) => ({
-            id: `${Date.now()}-${index}-${file.name}`,
-            file,
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            previewUrl: URL.createObjectURL(file),
-        }));
-
-    if (append) {
-        files.value = [...files.value, ...additions];
-    } else {
-        files.value = additions;
-    }
-
-    if (additions.length) {
-        uploadMessage.value = `${additions.length} imagen(es) agregada(s) correctamente.`;
-    }
-}
-
-function handleDrop(event) {
-    event.preventDefault();
-    isDragging.value = false;
-    const dropped = Array.from(event.dataTransfer?.files || []);
-    processFiles(dropped, { append: true });
-}
-
-function handleDragOver(event) {
-    event.preventDefault();
-    isDragging.value = true;
-}
-
-function handleDragLeave() {
-    isDragging.value = false;
-}
-
-onBeforeUnmount(() => {
-    clearCompressed();
-    clearFiles();
+// Comparación antes / después
+const comparedId = ref(null);
+const divider = ref(50);
+const compared = computed(() => {
+    const result = results.value.find((item) => item.id === comparedId.value) || results.value[0];
+    const source = result && files.value.find((item) => item.id === result.id);
+    if (!source?.preview) return null;
+    return { ...result, before: source.preview };
 });
 </script>
 
 <template>
     <div class="tool-page">
         <div class="container py-4">
-
-            <!-- TARJETA PRINCIPAL DE HERRAMIENTA -->
-            <div class="row justify-content-center mb-4">
-                <div class="col-md">
+            <div class="row g-4">
+                <div class="col-lg-5">
                     <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 p-md-5 text-center">
+                        <div class="card-body p-4">
+                            <DropZone multiple paste hint="JPG, PNG, WebP, AVIF o HEIC. También puedes pegarlas con Ctrl + V." @files="add" />
+
+                            <div class="d-flex flex-wrap gap-2 my-3" role="group" aria-label="Ajustes rápidos">
+                                <button v-for="preset in presets" :key="preset.id" type="button" class="btn btn-sm btn-outline-secondary" @click="applyPreset(preset)">{{ preset.label }}</button>
+                            </div>
+
+                            <div class="btn-group w-100 mb-3" role="group" aria-label="Modo de compresión">
+                                <button type="button" class="btn btn-sm" :class="mode === 'quality' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'quality'" @click="mode = 'quality'">Por calidad</button>
+                                <button type="button" class="btn btn-sm" :class="mode === 'size' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'size'" @click="mode = 'size'">Por peso máximo</button>
+                            </div>
+
+                            <div v-if="mode === 'quality'" class="mb-3">
+                                <label for="compress-quality" class="form-label small fw-semibold">Calidad: {{ quality }} %</label>
+                                <input id="compress-quality" v-model.number="quality" type="range" class="form-range" min="10" max="100" step="1" />
+                                <p class="small text-muted mb-0">En PNG se reduce la cantidad de colores y se conserva la transparencia.</p>
+                            </div>
+                            <div v-else class="mb-3">
+                                <label for="compress-target" class="form-label small fw-semibold">Peso máximo por imagen (KB)</label>
+                                <input id="compress-target" v-model.number="targetKb" type="number" class="form-control" min="1" />
+                                <p class="small text-muted mt-1 mb-0">Buscamos la mejor calidad que no pase de ese peso.</p>
+                            </div>
+
                             <div class="mb-3">
-                                <div class="upload-area mx-auto mb-2" :class="{ 'is-dragging': isDragging }"
-                                    @dragover.prevent="handleDragOver" @dragenter.prevent="handleDragOver"
-                                    @dragleave="handleDragLeave" @drop.prevent="handleDrop">
-                                    <label
-                                        class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                        <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
-                                        <p class="fw-semibold mb-1">
-                                            Selecciona imágenes o suéltalas aquí
-                                        </p>
-                                        <p class="small text-muted mb-0">
-                                            Formatos admitidos: JPG, PNG, WebP
-                                        </p>
-                                        <input type="file" class="visually-hidden" multiple accept="image/*"
-                                            @change="handleFileChange" />
-                                    </label>
-                                </div>
-                                <p v-if="uploadMessage" class="small mt-1 mb-0"
-                                    :class="files.length ? 'text-success' : 'text-danger'">
-                                    {{ uploadMessage }}
-                                </p>
+                                <label for="compress-format" class="form-label small fw-semibold">Formato de salida</label>
+                                <select id="compress-format" v-model="format" class="form-select">
+                                    <option value="original">El mismo del original</option>
+                                    <option value="image/webp">WebP (recomendado para web)</option>
+                                    <option value="image/avif">AVIF (pesa menos, tarda más)</option>
+                                    <option value="image/jpeg">JPG</option>
+                                    <option value="image/png">PNG</option>
+                                </select>
                             </div>
 
-                            <!-- Controles de calidad y tamaño -->
-                            <div class="row g-3 justify-content-center mb-3">
-                                <div class="col-md-4">
-                                    <div class="text-start text-md-center">
-                                        <label for="compressor-campo-1" class="form-label fw-semibold small text-uppercase text-muted">
-                                            Calidad
-                                        </label>
-                                        <input id="compressor-campo-1" type="range" min="0.2" max="1" step="0.05" v-model.number="quality"
-                                            class="form-range" />
-                                        <div class="small text-muted">
-                                            {{ Math.round(quality * 100) }}% de calidad aproximada
-                                        </div>
-                                    </div>
+                            <div class="form-check form-switch mb-2">
+                                <input id="compress-limit" v-model="limitSize" class="form-check-input" type="checkbox" />
+                                <label class="form-check-label" for="compress-limit">Limitar medidas</label>
+                            </div>
+                            <div v-if="limitSize" class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label for="compress-width" class="form-label small">Ancho máximo (px)</label>
+                                    <input id="compress-width" v-model.number="maxWidth" type="number" class="form-control" min="1" />
                                 </div>
-
-                                <div class="col-md-4">
-                                    <div class="text-start text-md-center">
-                                        <label for="compressor-campo-2" class="form-label fw-semibold small text-uppercase text-muted">
-                                            Ancho máximo (px)
-                                        </label>
-                                        <input id="compressor-campo-2" type="number" v-model.number="maxWidth"
-                                            class="form-control form-control-sm text-center" min="1" />
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4">
-                                    <div class="text-start text-md-center">
-                                        <label for="compressor-campo-3" class="form-label fw-semibold small text-uppercase text-muted">
-                                            Alto máximo (px)
-                                        </label>
-                                        <input id="compressor-campo-3" type="number" v-model.number="maxHeight"
-                                            class="form-control form-control-sm text-center" min="1" />
-                                    </div>
+                                <div class="col-6">
+                                    <label for="compress-height" class="form-label small">Alto máximo (px)</label>
+                                    <input id="compress-height" v-model.number="maxHeight" type="number" class="form-control" min="1" />
                                 </div>
                             </div>
 
-                            <!-- Presets y proporción -->
-                            <div class="row g-3 justify-content-center mb-3">
-                                <div class="col-md-6">
-                                    <div class="text-start text-md-center">
-                                        <label for="compressor-campo-4" class="form-label fw-semibold small text-uppercase text-muted">
-                                            Objetivo de uso
-                                        </label>
-                                        <select id="compressor-campo-4" v-model="selectedPreset" @change="onPresetChange"
-                                            class="form-select form-select-sm">
-                                            <option value="custom">Configuración personalizada</option>
-                                            <option v-for="preset in presets" :key="preset.id" :value="preset.id">
-                                                {{ preset.label }}
-                                            </option>
-                                        </select>
-                                        <p class="small text-muted mt-2 mb-0">
-                                            {{ currentPresetDescription }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <div class="text-start text-md-center mt-md-4 pt-md-1">
-                                        <div
-                                            class="form-check form-switch d-flex align-items-center justify-content-md-center justify-content-start">
-                                            <input class="form-check-input me-2" type="checkbox" id="keepAspect"
-                                                v-model="keepAspect" />
-                                            <label class="form-check-label small text-muted" for="keepAspect">
-                                                Mantener proporción entre ancho y alto
-                                            </label>
-                                        </div>
-                                        <p class="small text-muted mt-1 mb-0">
-                                            Desactiva esta opción si quieres forzar exactamente las medidas
-                                            indicadas (puede deformar la imagen).
-                                        </p>
-                                    </div>
-                                </div>
+                            <button type="button" class="btn btn-primary w-100 mt-2" :disabled="!files.length || isProcessing" @click="run">
+                                {{ isProcessing ? `Comprimiendo... ${progress} %` : 'Comprimir imágenes' }}
+                            </button>
+                            <div v-if="isProcessing" class="progress mt-2" style="height: 6px">
+                                <div class="progress-bar" role="progressbar" aria-label="Progreso de la compresión" :style="{ width: progress + '%' }" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100"></div>
                             </div>
-
-                            <!-- Botón de compresión -->
-                            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center mt-4">
-                                <button type="button" class="btn btn-primary btn-lg px-4"
-                                    :disabled="!files.length || isProcessing" @click="compressImages">
-                                    <span v-if="!isProcessing">
-                                        Comprimir imágenes
-                                    </span>
-                                    <span v-else>
-                                        Procesando...
-                                    </span>
-                                </button>
-                            </div>
-
-                            <!-- BARRA DE PROGRESO -->
-                            <div v-if="isProcessing" class="mt-3">
-                                <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar" role="progressbar" aria-label="Progreso de la compresión" :style="{ width: progress + '%' }"
-                                        :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100"></div>
-                                </div>
-                                <p class="small text-muted mt-2 mb-0 text-center">
-                                    Comprimiendo imágenes... {{ progress }}% completado
-                                </p>
-                            </div>
-
-                            <p class="small text-muted mt-3 mb-0">
-                                Todas las imágenes se comprimen manteniendo el equilibrio entre
-                                calidad visual y peso del archivo.
-                            </p>
+                            <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- COLUMNA DERECHA: LISTAS -->
-                <div v-if="files.length || compressed.length" class="col-md card border-0 shadow-sm mt-3 mt-md-0">
-                    <!-- LISTA DE IMÁGENES SELECCIONADAS -->
-                    <div v-if="files.length" class="row mb-4">
-                        <div class="col-md-12 mx-auto">
-                            <div>
-                                <div class="card-header bg-white">
-                                    <h2 class="h6 mb-0 fw-semibold">
-                                        Imágenes seleccionadas
-                                    </h2>
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-4">
+                            <p v-if="!files.length" class="text-muted text-center py-5 mb-0">Aquí verás tus imágenes, el peso final y la comparación con el original.</p>
+                            <ImageResults :results="results" savings zip-name="imagenes-comprimidas.zip" />
+                            <div v-if="compared">
+                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+                                    <h3 class="h6 fw-bold mb-0">Compara el antes y el después</h3>
+                                    <select v-if="results.length > 1" v-model="comparedId" class="form-select form-select-sm w-auto" aria-label="Imagen que quieres comparar" data-share-skip>
+                                        <option :value="null">{{ results[0].source }}</option>
+                                        <option v-for="item in results.slice(1)" :key="item.id" :value="item.id">{{ item.source }}</option>
+                                    </select>
                                 </div>
-                                <div class="card-body p-3">
-                                    <ul class="list-group list-group-flush">
-                                        <li v-for="f in files" :key="f.id"
-                                            class="list-group-item d-flex align-items-center">
-                                            <div class="d-flex align-items-center flex-grow-1">
-                                                <img :src="f.previewUrl" alt="Vista previa de la imagen"
-                                                    class="me-3 rounded"
-                                                    style="width: 48px; height: 48px; object-fit: cover;" />
-                                                <div class="me-2 flex-grow-1">
-                                                    <div class="text-truncate small fw-semibold">
-                                                        {{ f.name }}
-                                                    </div>
-                                                    <div class="small text-muted">
-                                                        {{ formatBytes(f.size) }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <button type="button" class="btn btn-sm btn-outline-danger"
-                                                @click="removeFile(f.id)">
-                                                Quitar
-                                            </button>
-                                        </li>
-                                    </ul>
+                                <div class="compare checkerboard">
+                                    <img :src="compared.preview" alt="Imagen comprimida" />
+                                    <img :src="compared.before" alt="Imagen original" :style="{ clipPath: `inset(0 ${100 - divider}% 0 0)` }" />
+                                    <span class="compare-line" :style="{ left: `${divider}%` }"></span>
                                 </div>
+                                <div class="d-flex justify-content-between small text-muted mt-1">
+                                    <span>Original · {{ formatBytes(compared.originalSize) }}</span><span>Comprimida · {{ formatBytes(compared.blob.size) }}</span>
+                                </div>
+                                <input v-model.number="divider" type="range" class="form-range" min="0" max="100" aria-label="Mover la línea de comparación" data-share-skip />
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- RESULTADOS COMPRIMIDOS -->
-                    <div v-if="compressed.length" class="row mb-5">
-                        <div class="col-lg-12 mx-auto">
-                            <div class="card border-0 shadow-sm">
-                                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                                    <h2 class="h6 mb-0 fw-semibold">
-                                        Imágenes comprimidas listas para descargar
-                                    </h2>
-                                    <button type="button" class="btn btn-link btn-sm text-decoration-none"
-                                        @click="downloadAll">
-                                        Descargar todas
-                                    </button>
-                                </div>
-                                <div class="card-body p-3">
-                                    <div class="list-group list-group-flush">
-                                        <div v-for="file in compressed" :key="file.url"
-                                            class="list-group-item d-flex justify-content-between align-items-center flex-wrap">
-                                            <div class="me-2">
-                                                <div class="fw-semibold small">
-                                                    {{ file.name }}
-                                                </div>
-                                                <div class="small text-muted">
-                                                    Original: {{ formatBytes(file.originalSize) }} ·
-                                                    Nuevo: {{ formatBytes(file.newSize) }} ·
-                                                    Ahorro:
-                                                    {{
-                                                        (100 - (file.newSize / file.originalSize) * 100).toFixed(1)
-                                                    }}%
-                                                </div>
-                                            </div>
-                                            <button type="button" class="btn btn-outline-primary btn-sm"
-                                                @click="download(file)">
-                                                Descargar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <ImageQueue :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
                         </div>
                     </div>
                 </div>
-            </div>
-            <!-- Recomendaciones rápidas -->
-            <div class="row gy-4 mb-4">
-                <div class="col-12">
-                    <section aria-labelledby="recomendaciones">
-                        <h2 id="recomendaciones" class="h4 fw-bold mb-3">Recomendaciones rápidas de tamaño y peso</h2>
-                        <p class="text-muted small mb-2"><strong>Web / Landing:</strong> 1600–1920 px de ancho, &lt; 300 KB para imágenes principales.</p>
-                        <p class="text-muted small mb-2"><strong>Blog / Contenido:</strong> ~1200 px de ancho, 100–200 KB por imagen.</p>
-                        <p class="text-muted small mb-2"><strong>Aplicaciones:</strong> entre 800 y 1200 px de ancho, priorizando nitidez sin superar 300 KB.</p>
-                        <p class="text-muted small mb-2"><strong>Redes sociales:</strong> 1080x1080 (feed) o 1080x1920 (stories/reels), hasta 400 KB por pieza.</p>
-                    </section>
-                </div>
-
             </div>
         </div>
     </div>
 </template>
 
 <style scoped>
-.upload-area {
-    max-width: 420px;
-    height: 190px;
-    border: 2px dashed #ced4da;
-    border-radius: 0.75rem;
-    background-color: #f8f9fa;
-    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
-        transform 0.15s ease-in-out;
+.compare {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    border-radius: 0.6rem;
 }
 
-.upload-area:hover {
-    background-color: #eef2f7;
-    border-color: var(--bs-primary);
-    transform: translateY(-1px);
-    cursor: pointer;
+.compare img {
+    grid-area: 1 / 1;
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
 }
 
-.upload-area.is-dragging {
-    background-color: #e7f1ff;
-    border-color: var(--bs-primary);
+.compare-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--tb-amber);
 }
 </style>

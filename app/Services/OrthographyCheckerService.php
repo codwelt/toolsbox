@@ -10,9 +10,11 @@ class OrthographyCheckerService
 {
     use ReadsWebPages;
 
+    public const LANGUAGES = ['auto', 'es', 'en-US', 'en-GB', 'pt-BR', 'pt-PT', 'fr', 'it', 'de-DE', 'ca-ES'];
+
     private const MAX_TEXT_LENGTH = 8000;
 
-    public function analyze(?string $text, ?string $url): array
+    public function analyze(?string $text, ?string $url, string $language = 'es', bool $picky = true): array
     {
         if (empty($text) && empty($url)) {
             throw new \InvalidArgumentException('Proporciona texto o una URL para analizar.');
@@ -43,13 +45,13 @@ class OrthographyCheckerService
         }
 
         $truncated = $this->truncateText($textValue);
-        $analysis = $this->callLanguageTool($truncated);
+        $analysis = $this->callLanguageTool($truncated, $language, $picky);
         $matches = $this->formatMatches($analysis['matches'] ?? []);
 
         return [
             'text' => $truncated,
             'original_text' => $textValue,
-            'language' => $analysis['language'] ?? 'es',
+            'language' => $analysis['language']['detectedLanguage']['name'] ?? $analysis['language']['name'] ?? $language,
             'matches' => $matches,
             'matches_count' => count($matches),
             'source' => $source,
@@ -67,13 +69,12 @@ class OrthographyCheckerService
         return mb_substr($text, 0, self::MAX_TEXT_LENGTH);
     }
 
-    private function callLanguageTool(string $text): array
+    private function callLanguageTool(string $text, string $language, bool $picky): array
     {
         $payload = [
-            'language' => 'es',
+            'language' => $language,
             'text' => $text,
-            'enabledOnly' => false,
-            'level' => 'picky',
+            'level' => $picky ? 'picky' : 'default',
         ];
 
         $response = Http::asForm()
@@ -81,6 +82,9 @@ class OrthographyCheckerService
             ->withHeaders(['User-Agent' => 'Toolsbox-OrthographyChecker/1.0'])
             ->post('https://api.languagetool.org/v2/check', $payload);
 
+        if ($response->status() === 429) {
+            throw new \RuntimeException('El servicio de corrección recibió demasiadas consultas. Espera un minuto y vuelve a intentarlo.');
+        }
         if (!$response->successful()) {
             throw new \RuntimeException('No pudimos analizar el texto.');
         }
@@ -101,8 +105,8 @@ class OrthographyCheckerService
             $textLength = max(0, (int) ($match['length'] ?? 0));
             $replacements = array_values(array_filter(array_unique(array_map(
                 fn ($replacement) => $replacement['value'] ?? '',
-                $match['replacements'] ?? []
-            ))));
+                array_slice($match['replacements'] ?? [], 0, 8)
+            )), fn ($value) => $value !== ''));
 
             $issueType = strtolower($match['rule']['issueType'] ?? 'other');
 
@@ -146,9 +150,9 @@ class OrthographyCheckerService
     {
         return match ($type) {
             'misspelling' => 'Ortografía',
-            'grammar' => 'Gramática',
-            'punctuation' => 'Puntuación',
-            'style' => 'Estilo',
+            'grammar', 'duplication', 'inconsistency' => 'Gramática',
+            'punctuation', 'typographical', 'whitespace' => 'Puntuación y tipografía',
+            'style', 'locale-violation', 'register' => 'Estilo',
             default => 'Otros',
         };
     }

@@ -16,6 +16,15 @@ const spanishByEmoji = new Map(
     require('emojibase-data/es/data.json').map((item) => [stripVariation(item.emoji), item])
 );
 
+// Versión con tono de piel medio; la página cambia ese tono por el elegido.
+const MEDIUM = '\u{1F3FD}';
+function mediumTone(item) {
+    return item?.skins?.find((skin) => {
+        const tones = skin.emoji.match(/[\u{1F3FB}-\u{1F3FF}]/gu) || [];
+        return tones.length && tones.every((tone) => tone === MEDIUM);
+    })?.emoji;
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -232,6 +241,7 @@ for (const [emojiChar, meta] of Object.entries(dataByEmoji)) {
         shortcode: `:${slug}:`,   // estilo :smiling-face-with-hearts:
         keywords,                 // 🔥 mezcla ES + EN
         sets: allSets,
+        ...(mediumTone(spanish) && { toned: mediumTone(spanish) }),
     });
 }
 

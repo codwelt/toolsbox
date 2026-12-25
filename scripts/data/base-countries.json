@@ -1,4 +1,5 @@
-[{
+[
+    {
         "nameES": "Afganistán",
         "nameEN": "Afghanistan",
         "iso2": "AF",
@@ -373,7 +374,7 @@
         "nameES": "Curazao",
         "nameEN": "Curaçao",
         "iso2": "CW",
-        "iso3": "CWU",
+        "iso3": "CUW",
         "phoneCode": "5999"
     },
     {
@@ -629,7 +630,7 @@
         "phoneCode": "504"
     },
     {
-        "nameES": "Hong kong",
+        "nameES": "Hong Kong",
         "nameEN": "Hong Kong",
         "iso2": "HK",
         "iso3": "HKG",
@@ -801,7 +802,7 @@
         "nameEN": "Pitcairn Islands",
         "iso2": "PN",
         "iso3": "PCN",
-        "phoneCode": "870"
+        "phoneCode": "64"
     },
     {
         "nameES": "Islas Salomón",
@@ -822,7 +823,7 @@
         "nameEN": "United States Minor Outlying Islands",
         "iso2": "UM",
         "iso3": "UMI",
-        "phoneCode": "246"
+        "phoneCode": "1"
     },
     {
         "nameES": "Islas Vírgenes Británicas",
@@ -1000,8 +1001,8 @@
         "phoneCode": "853"
     },
     {
-        "nameES": "Macedônia",
-        "nameEN": "Macedonia",
+        "nameES": "Macedonia del Norte",
+        "nameEN": "North Macedonia",
         "iso2": "MK",
         "iso3": "MKD",
         "phoneCode": "389"
@@ -1028,7 +1029,7 @@
         "phoneCode": "265"
     },
     {
-        "nameES": "Mali",
+        "nameES": "Malí",
         "nameEN": "Mali",
         "iso2": "ML",
         "iso3": "MLI",
@@ -1147,7 +1148,7 @@
         "phoneCode": "505"
     },
     {
-        "nameES": "Niger",
+        "nameES": "Níger",
         "nameEN": "Niger",
         "iso2": "NE",
         "iso3": "NER",
@@ -1277,7 +1278,7 @@
         "nameEN": "Puerto Rico",
         "iso2": "PR",
         "iso3": "PRI",
-        "phoneCode": "1"
+        "phoneCode": "1 787"
     },
     {
         "nameES": "Qatar",
@@ -1396,7 +1397,7 @@
         "nameEN": "Saint Martin (French part)",
         "iso2": "MF",
         "iso3": "MAF",
-        "phoneCode": "1 599"
+        "phoneCode": "590"
     },
     {
         "nameES": "San Pedro y Miquelón",
@@ -1472,7 +1473,7 @@
         "nameES": "Sint Maarten",
         "nameEN": "Sint Maarten",
         "iso2": "SX",
-        "iso3": "SMX",
+        "iso3": "SXM",
         "phoneCode": "1 721"
     },
     {
@@ -1490,7 +1491,7 @@
         "phoneCode": "252"
     },
     {
-        "nameES": "Sri lanka",
+        "nameES": "Sri Lanka",
         "nameEN": "Sri Lanka",
         "iso2": "LK",
         "iso3": "LKA",
@@ -1525,7 +1526,7 @@
         "phoneCode": "41"
     },
     {
-        "nameES": "Surinám",
+        "nameES": "Surinam",
         "nameEN": "Suriname",
         "iso2": "SR",
         "iso3": "SUR",
@@ -1539,8 +1540,8 @@
         "phoneCode": "47"
     },
     {
-        "nameES": "Swazilandia",
-        "nameEN": "Swaziland",
+        "nameES": "Esuatini",
+        "nameEN": "Eswatini",
         "iso2": "SZ",
         "iso3": "SWZ",
         "phoneCode": "268"
@@ -1623,7 +1624,7 @@
         "phoneCode": "1 868"
     },
     {
-        "nameES": "Tunez",
+        "nameES": "Túnez",
         "nameEN": "Tunisia",
         "iso2": "TN",
         "iso3": "TUN",
@@ -1733,5 +1734,19 @@
         "iso2": "ZW",
         "iso3": "ZWE",
         "phoneCode": "263"
+    },
+    {
+        "nameES": "Caribe Neerlandés",
+        "nameEN": "Caribbean Netherlands",
+        "iso2": "BQ",
+        "iso3": "BES",
+        "phoneCode": "599"
+    },
+    {
+        "nameES": "Kosovo",
+        "nameEN": "Kosovo",
+        "iso2": "XK",
+        "iso3": "XKX",
+        "phoneCode": "383"
     }
 ]

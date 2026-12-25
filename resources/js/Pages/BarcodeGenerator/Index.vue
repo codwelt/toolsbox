@@ -1,289 +1,297 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { barcodeSvg, barcodeTypes, prepare } from '@/lib/barcode';
+import { contrast, luminance } from '@/lib/color';
+import { createZip, downloadBlob, downloadText } from '@/lib/files';
+import { createCanvas, exportCanvas } from '@/lib/images';
+import { drawSvg } from '@/lib/qr';
+import Segmented from '@/Components/Segmented.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
 defineOptions({ layout: AppLayout });
-
 defineProps({ seo: { type: Object, required: true } });
 
-const form = ref({
-    text: 'ABC-12345',
-    barColor: '#0b2239',
-    bgColor: '#ffffff',
-    height: 120,
-    moduleWidth: 3,
-    margin: 12,
-    showText: true,
-});
+const mode = ref('one');
+const typeValue = ref('CODE128');
+const text = ref('TOOLSBOX-001');
+const many = ref('');
+const options = reactive({ barWidth: 2, height: 90, margin: 12, showText: true, customText: '', color: '#000000', background: '#ffffff', transparent: false, fontSize: 18 });
+const scale = ref(4);
+const label = reactive({ columns: 3, title: '' });
 
-const canvasRef = ref(null);
-const downloadUrl = ref('');
-const copied = ref(false);
-// Code 39 encoding table
-const code39 = {
-    '0': '101001101101',
-    '1': '110100101011',
-    '2': '101100101011',
-    '3': '110110010101',
-    '4': '101001101011',
-    '5': '110100110101',
-    '6': '101100110101',
-    '7': '101001011011',
-    '8': '110100101101',
-    '9': '101100101101',
-    A: '110101001011',
-    B: '101101001011',
-    C: '110110100101',
-    D: '101011001011',
-    E: '110101100101',
-    F: '101101100101',
-    G: '101010011011',
-    H: '110101001101',
-    I: '101101001101',
-    J: '101011001101',
-    K: '110101010011',
-    L: '101101010011',
-    M: '110110101001',
-    N: '101011010011',
-    O: '110101101001',
-    P: '101101101001',
-    Q: '101010110011',
-    R: '110101011001',
-    S: '101101011001',
-    T: '101011011001',
-    U: '110010101011',
-    V: '100110101011',
-    W: '110011010101',
-    X: '100101101011',
-    Y: '110010110101',
-    Z: '100110110101',
-    '-': '100101011011',
-    '.': '110010101101',
-    ' ': '100110101101',
-    '$': '100100100101',
-    '/': '100100101001',
-    '+': '100101001001',
-    '%': '101001001001',
-    '*': '100101101101', // start/stop
-};
+const type = computed(() => barcodeTypes.find((item) => item.value === typeValue.value));
+const groups = computed(() => [...new Set(barcodeTypes.map((item) => item.group))].map((name) => ({ name, items: barcodeTypes.filter((item) => item.group === name) })));
 
-function sanitizeText(value) {
-    return (value || '').toUpperCase().replace(/[^0-9A-Z\. \-$/+%]/g, '');
-}
-
-function encodeCode39(data) {
-    const cleaned = sanitizeText(data) || 'CODE39';
-    const full = `*${cleaned}*`;
-    const sequences = [];
-    for (const ch of full) {
-        const seq = code39[ch];
-        if (!seq) continue;
-        sequences.push(seq);
-    }
-    return { sequences, text: cleaned };
-}
-
-function drawBarcode() {
-    const { sequences, text } = encodeCode39(form.value.text);
-    const moduleWidth = Math.max(1, Number(form.value.moduleWidth) || 2);
-    const height = Math.max(60, Number(form.value.height) || 120);
-    // Code 39 exige al menos 10 módulos en blanco a cada lado para que el lector lo reconozca.
-    const margin = Math.max(10 * moduleWidth, Number(form.value.margin) || 0);
-
-    // Entre caracteres va un módulo en blanco: sin él las barras se pegan y el código no se puede leer.
-    const pattern = sequences.join('0');
-    const totalModules = pattern.length;
-    const width = totalModules * moduleWidth + margin * 2;
-
-    const canvas = canvasRef.value;
-    if (!canvas) return;
-    canvas.width = width;
-    canvas.height = height + (form.value.showText ? 24 : 0) + margin * 2;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.fillStyle = form.value.bgColor || '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = form.value.barColor || '#000000';
-    let x = margin;
-    for (const bit of pattern) {
-        if (bit === '1') ctx.fillRect(x, margin, moduleWidth, height);
-        x += moduleWidth;
-    }
-
-    if (form.value.showText) {
-        ctx.fillStyle = '#333';
-        ctx.font = '14px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(text, canvas.width / 2, height + margin + 16);
-    }
-
-    updateDownloadUrl();
-}
-
-function updateDownloadUrl() {
-    const canvas = canvasRef.value;
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
-        if (!blob) return;
-        if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
-        downloadUrl.value = URL.createObjectURL(blob);
-    });
-}
-
-function downloadPng() {
-    if (!downloadUrl.value) return;
-    const a = document.createElement('a');
-    a.href = downloadUrl.value;
-    a.download = 'codigo-barras.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-}
-
-function copyPng() {
-    const canvas = canvasRef.value;
-    if (!canvas || !navigator.clipboard || !window.ClipboardItem) return;
-    canvas.toBlob((blob) => {
-        if (!blob) return;
-        navigator.clipboard
-            .write([new ClipboardItem({ 'image/png': blob })])
-            .then(() => {
-                copied.value = true;
-                setTimeout(() => (copied.value = false), 1500);
-            })
-            .catch((error) => console.error(error));
-    });
-}
-
-// La vista previa se actualiza sola mientras se edita.
-let previewTimer = null;
-watch(
-    form,
-    () => {
-        clearTimeout(previewTimer);
-        previewTimer = setTimeout(drawBarcode, 250);
-    },
-    { deep: true }
+const entries = computed(() =>
+    many.value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 500).map((line) => {
+        // "código; nombre" permite pegar dos columnas de una hoja de cálculo.
+        const [code, ...name] = line.split(/[;\t]/);
+        return { ...prepare(type.value, code), name: name.join(' ').trim() };
+    })
 );
-onBeforeUnmount(() => clearTimeout(previewTimer));
+const valid = computed(() => entries.value.filter((entry) => !entry.error));
+const invalid = computed(() => entries.value.filter((entry) => entry.error));
+const current = computed(() => (mode.value === 'one' ? prepare(type.value, text.value) : valid.value[0] || { value: '', error: entries.value.length ? invalid.value[0].error : 'Escribe un código por línea.' }));
 
-onMounted(() => {
-    drawBarcode();
+function changeType() {
+    if (prepare(type.value, text.value).error) text.value = type.value.sample;
+}
+
+const warning = computed(() => {
+    const paper = options.transparent ? '#ffffff' : options.background;
+    if (luminance(options.color) > luminance(paper)) return 'Las barras son más claras que el fondo: los lectores no lo reconocerán.';
+    if (contrast(options.color, paper) < 5) return 'Hay poco contraste entre las barras y el fondo.';
+    // El láser de muchos lectores es rojo: las barras rojas se ven blancas.
+    const [r, g] = [parseInt(options.color.slice(1, 3), 16), parseInt(options.color.slice(3, 5), 16)];
+    return r > 140 && r > g * 2 ? 'Muchos lectores usan luz roja y no ven las barras rojas. Usa negro o azul oscuro.' : '';
 });
 
-onBeforeUnmount(() => {
-    if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
-});
+const preview = ref('');
+const error = ref('');
+const status = ref('');
+const isWorking = ref(false);
+let renderId = 0;
+
+const settings = (entry) => ({ ...options, barWidth: Math.max(1, options.barWidth || 2), height: Math.max(10, options.height || 90), margin: Math.max(0, options.margin || 0), customText: mode.value === 'one' ? options.customText.trim() : entry?.name ? `${entry.value}  ${entry.name}` : '' });
+
+async function render() {
+    const id = ++renderId;
+    if (current.value.error) {
+        preview.value = '';
+        error.value = current.value.error;
+        return;
+    }
+    try {
+        const { svg } = await barcodeSvg(type.value, current.value.value, settings(current.value));
+        if (id !== renderId) return;
+        preview.value = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        error.value = '';
+    } catch {
+        if (id !== renderId) return;
+        preview.value = '';
+        error.value = 'Ese contenido no es válido para este tipo de código.';
+    }
+}
+
+let timer;
+watch([mode, typeValue, text, many, options], () => {
+    clearTimeout(timer);
+    timer = setTimeout(render, 120);
+}, { deep: true });
+onMounted(render);
+onBeforeUnmount(() => clearTimeout(timer));
+
+async function toImage(entry, format = 'image/png') {
+    const { svg, width, height } = await barcodeSvg(type.value, entry.value, settings(entry));
+    const image = await drawSvg(svg);
+    const { canvas, context } = createCanvas(width * scale.value, height * scale.value);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return (await exportCanvas(canvas, format, 1)).blob;
+}
+
+async function work(task) {
+    isWorking.value = true;
+    status.value = '';
+    try {
+        await task();
+    } catch (reason) {
+        console.error(reason);
+        status.value = 'No se pudo crear el archivo.';
+    } finally {
+        isWorking.value = false;
+    }
+}
+
+const fileName = (entry) => `${type.value.label.toLowerCase().replace(/\s/g, '-')}-${entry.value.replace(/[^\w-]+/g, '_').slice(0, 40)}`;
+const download = (format) =>
+    work(async () => {
+        if (format === 'svg') downloadText((await barcodeSvg(type.value, current.value.value, settings(current.value))).svg, `${fileName(current.value)}.svg`, 'image/svg+xml');
+        else downloadBlob(await toImage(current.value, format), `${fileName(current.value)}.${format === 'image/png' ? 'png' : 'jpg'}`);
+    });
+
+const downloadMany = (format) =>
+    work(async () => {
+        const items = [];
+        for (const entry of valid.value) {
+            const blob = format === 'svg' ? new Blob([(await barcodeSvg(type.value, entry.value, settings(entry))).svg]) : await toImage(entry);
+            items.push({ name: `${fileName(entry)}.${format}`, blob });
+        }
+        downloadBlob(await createZip(items), 'codigos-de-barras.zip');
+        status.value = `ZIP listo con ${items.length} códigos.`;
+    });
+
+async function copyImage() {
+    try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': toImage(current.value) })]);
+        status.value = 'Imagen copiada.';
+    } catch {
+        status.value = 'Tu navegador no permitió copiar. Usa Descargar.';
+    }
+}
+
+/** Hoja de etiquetas: se imprime desde un marco aparte para no llevarse el resto de la página. */
+const printLabels = () =>
+    work(async () => {
+        const list = mode.value === 'many' ? valid.value : Array.from({ length: label.columns * 8 }, () => current.value);
+        const labels = [];
+        for (const entry of list) labels.push((await barcodeSvg(type.value, entry.value, settings(entry))).svg);
+        const frame = document.createElement('iframe');
+        frame.title = 'Etiquetas para imprimir';
+        frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+        document.body.appendChild(frame);
+        const page = frame.contentDocument;
+        page.head.innerHTML = `<style>@page{margin:10mm}body{margin:0;display:grid;grid-template-columns:repeat(${label.columns},1fr);gap:6mm;font:12px Arial}div{break-inside:avoid;text-align:center}svg{max-width:100%;height:auto}</style>`;
+        labels.forEach((svg) => {
+            const cell = page.createElement('div');
+            if (label.title.trim()) {
+                const title = page.createElement('p');
+                title.style.margin = '0';
+                title.textContent = label.title.trim();
+                cell.append(title);
+            }
+            const holder = page.createElement('span');
+            holder.innerHTML = svg;
+            const drawing = holder.querySelector('svg');
+            drawing.setAttribute('viewBox', `0 0 ${drawing.getAttribute('width')} ${drawing.getAttribute('height')}`);
+            cell.append(holder);
+            page.body.append(cell);
+        });
+        frame.contentWindow.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 500));
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+    });
 </script>
 
 <template>
     <div class="tool-page">
-
-        <section class="py-4">
-            <div class="container">
-                <div class="row g-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">Configura tu código de barras</h2>
-                                        <p class="text-muted small mb-0">Texto, colores y dimensiones.</p>
-                                    </div>
-                                    <button class="btn btn-outline-secondary btn-sm" type="button" @click="drawBarcode">Generar</button>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label for="barcode-generator-campo-1" class="form-label small fw-semibold">Texto (Code 39)</label>
-                                    <input id="barcode-generator-campo-1" type="text" class="form-control" v-model="form.text" @input="form.text = sanitizeText(form.text); drawBarcode()" />
-                                    <small class="text-muted">Se permiten letras, números y - . $ / + % espacio.</small>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="barcode-generator-campo-2" class="form-label small fw-semibold">Color de barras</label>
-                                        <input id="barcode-generator-campo-2" type="color" class="form-control form-control-color" v-model="form.barColor" @input="drawBarcode" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="barcode-generator-campo-3" class="form-label small fw-semibold">Color de fondo</label>
-                                        <input id="barcode-generator-campo-3" type="color" class="form-control form-control-color" v-model="form.bgColor" @input="drawBarcode" />
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="barcode-generator-campo-4" class="form-label small fw-semibold">Alto (px)</label>
-                                        <input id="barcode-generator-campo-4" type="number" class="form-control" v-model.number="form.height" min="60" max="240" @input="drawBarcode" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="barcode-generator-campo-5" class="form-label small fw-semibold">Grosor (px)</label>
-                                        <input id="barcode-generator-campo-5" type="number" class="form-control" v-model.number="form.moduleWidth" min="1" max="8" @input="drawBarcode" />
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="barcode-generator-campo-6" class="form-label small fw-semibold">Margen (px)</label>
-                                        <input id="barcode-generator-campo-6" type="number" class="form-control" v-model.number="form.margin" min="4" max="48" @input="drawBarcode" />
-                                    </div>
-                                    <div class="col-6 d-flex align-items-center">
-                                        <div class="form-check mt-3">
-                                            <input class="form-check-input" type="checkbox" v-model="form.showText" id="showText" @change="drawBarcode" />
-                                            <label class="form-check-label small" for="showText">Mostrar texto</label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <button class="btn btn-primary w-100" type="button" @click="drawBarcode">Generar código de barras</button>
+        <div class="container py-4">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-3">
+                            <Segmented v-model="mode" label="Cantidad de códigos" :options="[['one', 'Un código'], ['many', 'Varios a la vez']]" />
+                            <div>
+                                <label for="barcode-type" class="form-label small fw-semibold">Tipo de código</label>
+                                <select id="barcode-type" v-model="typeValue" class="form-select" @change="changeType">
+                                    <optgroup v-for="group in groups" :key="group.name" :label="group.name">
+                                        <option v-for="item in group.items" :key="item.value" :value="item.value">{{ item.label }}</option>
+                                    </optgroup>
+                                </select>
+                                <p class="small text-muted mt-1 mb-0">{{ type.help }}</p>
                             </div>
-                        </div>
-                    </div>
+                            <div v-if="mode === 'one'">
+                                <label for="barcode-text" class="form-label small fw-semibold">Contenido</label>
+                                <input id="barcode-text" v-model="text" type="text" class="form-control" autocomplete="off" :aria-invalid="Boolean(error)" aria-describedby="barcode-error" />
+                            </div>
+                            <div v-else>
+                                <label for="barcode-many" class="form-label small fw-semibold">Un código por línea (hasta 500)</label>
+                                <textarea id="barcode-many" v-model="many" class="form-control font-monospace" rows="7" placeholder="770123456789; Café 500 g&#10;770123456790; Café 250 g"></textarea>
+                                <p class="small text-muted mt-1 mb-0">Puedes pegar dos columnas de Excel: código y nombre.</p>
+                                <div v-if="valid.length && invalid.length" class="alert alert-warning small mt-2 mb-0">{{ invalid.length }} sin generar. {{ invalid[0].value }}: {{ invalid[0].error }}</div>
+                            </div>
+                            <div v-if="error" id="barcode-error" class="alert alert-danger small mb-0" role="alert">{{ error }}</div>
 
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 preview-card">
-                            <div class="card-body d-flex flex-column">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">Vista previa</h2>
-                                        <p class="text-muted small mb-0">Copia o descarga tu barcode.</p>
-                                    </div>
-                                    <div class="d-flex gap-2 align-items-center">
-                                        <button class="btn btn-outline-primary btn-sm" type="button" @click="copyPng" :disabled="!downloadUrl">
-                                            {{ copied ? 'Copiado' : 'Copiar' }}
-                                        </button>
-                                        <button class="btn btn-outline-success btn-sm" type="button" @click="downloadPng" :disabled="!downloadUrl">
-                                            Descargar
-                                        </button>
-                                    </div>
+                            <div class="row g-3">
+                                <div class="col-6 col-sm-4">
+                                    <label for="barcode-width" class="form-label small fw-semibold">Grosor de barra</label>
+                                    <input id="barcode-width" v-model.number="options.barWidth" type="number" class="form-control" min="1" max="6" />
                                 </div>
-
-                                <div class="barcode-preview mb-3 d-flex justify-content-center align-items-center flex-grow-1">
-                                    <canvas ref="canvasRef" class="img-fluid shadow-sm"></canvas>
+                                <div class="col-6 col-sm-4">
+                                    <label for="barcode-height" class="form-label small fw-semibold">Alto (px)</label>
+                                    <input id="barcode-height" v-model.number="options.height" type="number" class="form-control" min="10" max="400" />
                                 </div>
-
-                                <p class="text-muted small mb-0">Todo se genera en tu navegador: no almacenamos tu información.</p>
+                                <div class="col-6 col-sm-4">
+                                    <label for="barcode-margin" class="form-label small fw-semibold">Margen (px)</label>
+                                    <input id="barcode-margin" v-model.number="options.margin" type="number" class="form-control" min="0" max="80" />
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-4 align-items-end">
+                                <div>
+                                    <label for="barcode-color" class="form-label small fw-semibold">Barras</label>
+                                    <input id="barcode-color" v-model="options.color" type="color" class="form-control form-control-color" />
+                                </div>
+                                <div>
+                                    <label for="barcode-background" class="form-label small fw-semibold">Fondo</label>
+                                    <input id="barcode-background" v-model="options.background" type="color" class="form-control form-control-color" :disabled="options.transparent" />
+                                </div>
+                                <div class="form-check"><input id="barcode-transparent" v-model="options.transparent" class="form-check-input" type="checkbox" /><label for="barcode-transparent" class="form-check-label">Fondo transparente</label></div>
+                                <div class="form-check"><input id="barcode-show" v-model="options.showText" class="form-check-input" type="checkbox" /><label for="barcode-show" class="form-check-label">Mostrar números</label></div>
+                            </div>
+                            <div v-if="mode === 'one' && options.showText">
+                                <label for="barcode-custom" class="form-label small fw-semibold">Texto propio bajo las barras (opcional)</label>
+                                <input id="barcode-custom" v-model="options.customText" type="text" class="form-control" placeholder="Por ejemplo: Café molido 500 g" />
                             </div>
                         </div>
                     </div>
                 </div>
 
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0 preview-card">
+                        <div class="card-body p-4 d-grid gap-3">
+                            <h2 class="h5 mb-0">Vista previa</h2>
+                            <div class="barcode-stage" :class="{ checkerboard: options.transparent }">
+                                <img v-if="preview" :src="preview" :alt="`Código de barras ${type.label}: ${current.value}`" />
+                                <p v-else class="text-muted mb-0">Escribe un contenido válido para ver el código.</p>
+                            </div>
+                            <p v-if="preview && current.value !== text.trim() && mode === 'one'" class="small mb-0">Código completo: <strong class="font-monospace">{{ current.value }}</strong></p>
+                            <div v-if="warning" class="alert alert-warning small mb-0">{{ warning }}</div>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <label for="barcode-scale" class="small fw-semibold">Resolución de la imagen</label>
+                                <select id="barcode-scale" v-model.number="scale" class="form-select form-select-sm w-auto">
+                                    <option :value="1">Normal</option>
+                                    <option :value="4">Alta (4×)</option>
+                                    <option :value="8">Para imprimir (8×)</option>
+                                </select>
+                            </div>
+                            <div v-if="mode === 'one'" class="d-grid gap-2">
+                                <button type="button" class="btn btn-primary" :disabled="!preview || isWorking" @click="download('image/png')">Descargar PNG</button>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="download('svg')">SVG</button>
+                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="download('image/jpeg')">JPG</button>
+                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!preview || isWorking" @click="copyImage">Copiar</button>
+                                </div>
+                            </div>
+                            <div v-else class="d-flex gap-2">
+                                <button type="button" class="btn btn-primary flex-fill" :disabled="!valid.length || isWorking" @click="downloadMany('png')">ZIP con {{ valid.length }} PNG</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!valid.length || isWorking" @click="downloadMany('svg')">ZIP con SVG</button>
+                            </div>
+                            <fieldset class="border-top pt-3">
+                                <legend class="fs-6 fw-bold">Hoja de etiquetas</legend>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-4">
+                                        <label for="barcode-columns" class="form-label small">Columnas</label>
+                                        <select id="barcode-columns" v-model.number="label.columns" class="form-select">
+                                            <option v-for="number in 5" :key="number" :value="number">{{ number }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-8">
+                                        <label for="barcode-title" class="form-label small">Título en cada etiqueta</label>
+                                        <input id="barcode-title" v-model="label.title" type="text" class="form-control" placeholder="Opcional" />
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary w-100 mt-2" :disabled="!preview || isWorking" @click="printLabels">Imprimir o guardar en PDF</button>
+                            </fieldset>
+                            <p v-if="status" class="small mb-0" role="status">{{ status }}</p>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </section>
+        </div>
     </div>
 </template>
 
 <style scoped>
-.barcode-preview {
-    min-height: 260px;
-    background: #f8f9fa;
-    border-radius: 12px;
-    padding: 16px;
+.barcode-stage {
+    display: grid;
+    place-items: center;
+    min-height: 210px;
+    padding: 1rem;
+    background-color: #f8fafa;
+    border-radius: 0.8rem;
 }
 
-canvas {
+.barcode-stage img {
     max-width: 100%;
-    height: auto;
 }
 </style>

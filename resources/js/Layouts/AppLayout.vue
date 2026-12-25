@@ -124,11 +124,20 @@ const getFieldKey = (field, index) => {
         return explicitKey;
     }
 
+    const type = field instanceof HTMLInputElement ? field.type || 'input' : field.tagName.toLowerCase();
     // Los id "…-campo-N" solo unen etiqueta y campo: usarlos aquí invalidaría los enlaces ya compartidos.
     const id = field.getAttribute('id');
-    const nameOrId = field.getAttribute('name') || (id && !id.includes('-campo-') ? id : 'field');
-    const type = field instanceof HTMLInputElement ? field.type || 'input' : field.tagName.toLowerCase();
-    return `${type}:${nameOrId}:${index}`;
+    if (id && !id.includes('-campo-')) {
+        // Sin la posición, el campo se encuentra aunque aparezcan o desaparezcan otros.
+        return `${type}:${id}`;
+    }
+
+    return `${type}:${field.getAttribute('name') || 'field'}:${index}`;
+};
+
+const getFieldKeys = (field, index) => {
+    const key = getFieldKey(field, index);
+    return key.split(':').length === 2 ? [key, `${key}:${index}`] : [key];
 };
 
 const encodeSharePayload = (payload) => {
@@ -194,6 +203,28 @@ const triggerAutoRunFromSharedReport = async () => {
     return true;
 };
 
+const applyFieldValue = (field, value) => {
+    const notify = (name) => field.dispatchEvent(new Event(name, { bubbles: true }));
+
+    if (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio')) {
+        field.checked = Boolean(value);
+        notify('change');
+        return;
+    }
+
+    if (field instanceof HTMLSelectElement && field.multiple && Array.isArray(value)) {
+        Array.from(field.options).forEach((option) => {
+            option.selected = value.includes(option.value);
+        });
+        notify('change');
+        return;
+    }
+
+    field.value = value ?? '';
+    notify('input');
+    notify('change');
+};
+
 const applySharedReportState = async (encodedPayload) => {
     if (!encodedPayload) {
         return false;
@@ -207,34 +238,24 @@ const applySharedReportState = async (encodedPayload) => {
         return false;
     }
 
-    await nextTick();
-    const fields = getShareableFields();
-    fields.forEach((field, index) => {
-        const key = getFieldKey(field, index);
-        if (!(key in parsed.values)) {
-            return;
-        }
+    // Algunos campos solo aparecen después de elegir una opción: se repite hasta completarlos todos.
+    const applied = new Set();
+    for (let pass = 0; pass < 5; pass++) {
+        await nextTick();
+        const before = applied.size;
+        getShareableFields().forEach((field, index) => {
+            const key = getFieldKeys(field, index).find((candidate) => candidate in parsed.values);
+            if (key && !applied.has(key)) {
+                applied.add(key);
+                applyFieldValue(field, parsed.values[key]);
+            }
+        });
+        if (applied.size === before) break;
+    }
 
-        const value = parsed.values[key];
-
-        if (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio')) {
-            field.checked = Boolean(value);
-            field.dispatchEvent(new Event('change', { bubbles: true }));
-            return;
-        }
-
-        if (field instanceof HTMLSelectElement && field.multiple && Array.isArray(value)) {
-            Array.from(field.options).forEach((option) => {
-                option.selected = value.includes(option.value);
-            });
-            field.dispatchEvent(new Event('change', { bubbles: true }));
-            return;
-        }
-
-        field.value = value ?? '';
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-        field.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    if (!applied.size) {
+        return false;
+    }
 
     await triggerAutoRunFromSharedReport();
 
@@ -258,6 +279,8 @@ const restoreSharedReportFromUrl = async () => {
 
         if (restored) {
             updateShareMessage('success', 'Se cargó la consulta compartida.');
+        } else {
+            updateShareMessage('error', 'Este enlace se creó con otra versión de la herramienta y no se pudo cargar.');
         }
     } catch {
         lastAppliedShareToken.value = token;

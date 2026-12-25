@@ -1,179 +1,36 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { beautify, findCssErrors } from '@/lib/formatters';
+import { ref } from 'vue';
+import { beautify, findCssErrors, minifyCss } from '@/lib/formatters';
+import CodeWorkbench from '@/Components/CodeWorkbench.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
-defineOptions({
-    layout: AppLayout,
-});
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
 
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
+const input = ref('body{margin:0;padding:0;background:#f8fafc;}h1{color:#1e3a8a;font-weight:bold;}@media (max-width:600px){h1{font-size:1.4rem}}');
+const mode = ref('format');
 
-const cssInput = ref(`body{margin:0;padding:0;background:#f8fafc;}h1{color:#1e3a8a;font-weight:bold;}`);
-const formattedCss = ref('');
-const errors = ref([]);
-const copied = ref(false);
-const downloadUrl = ref('');
-
-const stats = computed(() => ({
-    originalLength: cssInput.value.length,
-    formattedLength: formattedCss.value.length,
-}));
-
-async function formatCss() {
-    copied.value = false;
-    errors.value = [];
-    formattedCss.value = '';
-    downloadUrl.value = '';
-
-    const input = (cssInput.value || '').trim();
-    if (!input) {
-        errors.value = ['Pega algún CSS para formatear.'];
-        return;
-    }
-
-    errors.value = findCssErrors(input);
-
-    try {
-        const pretty = await beautify('css', input);
-        formattedCss.value = pretty;
-        downloadUrl.value = URL.createObjectURL(new Blob([pretty], { type: 'text/css' }));
-    } catch (error) {
-        console.error(error);
-        errors.value = ['No pudimos procesar el CSS. Revisa que esté completo.'];
-    }
+function firstError(css) {
+    const [first] = findCssErrors(css);
+    if (!first) return undefined;
+    const [, message, line, column] = first.match(/^([\s\S]*) \(línea (\d+), columna (\d+)\)\.$/);
+    return { message, line: Number(line), column: Number(column) };
 }
 
-async function copyOutput() {
-    if (!formattedCss.value) return;
-    try {
-        await navigator.clipboard.writeText(formattedCss.value);
-        copied.value = true;
-        setTimeout(() => (copied.value = false), 1500);
-    } catch (error) {
-        console.error(error);
+async function process(text, { mode: current, indent }) {
+    const error = firstError(text);
+    if (current === 'minify') {
+        if (error) return { output: '', error };
+        return { output: minifyCss(text), extension: 'css' };
     }
+    const output = await beautify('css', text, indent);
+    const rules = (output.match(/\{/g) || []).length;
+    return { output, extension: 'css', error, note: `${rules} ${rules === 1 ? 'bloque' : 'bloques'}` };
 }
-
-function downloadFile() {
-    if (!downloadUrl.value) return;
-    const a = document.createElement('a');
-    a.href = downloadUrl.value;
-    a.download = 'css-formateado.css';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-}
-
-const previewText = computed(
-    () => formattedCss.value || 'El CSS formateado aparecerá aquí después de procesarlo.'
-);
-
-onMounted(() => {
-    formatCss();
-
-});
-
-onBeforeUnmount(() => {
-    if (downloadUrl.value) {
-        URL.revokeObjectURL(downloadUrl.value);
-    }
-});
 </script>
 
 <template>
     <div class="tool-page">
-
-        <section class="py-4">
-            <div class="container">
-                <div class="row g-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">CSS de entrada</h2>
-                                        <p class="text-muted small mb-0">Pega tu código o escríbelo directamente.</p>
-                                    </div>
-                                    <div class="d-flex gap-2">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" @click="cssInput = ''">
-                                            Limpiar
-                                        </button>
-                                        <button type="button" class="btn btn-primary btn-sm" @click="formatCss">
-                                            Formatear y validar
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <textarea aria-label="CSS de entrada"
-                                    v-model="cssInput"
-                                    spellcheck="false"
-                                    rows="16"
-                                    class="form-control font-monospace"
-                                    placeholder="Pega tu CSS aquí..."
-                                ></textarea>
-
-                                <div v-if="errors.length" class="alert alert-warning mt-3 mb-0" role="alert">
-                                    <p class="fw-semibold mb-2 small">Posibles problemas detectados:</p>
-                                    <ul class="mb-0 ps-3 small">
-                                        <li v-for="(err, idx) in errors" :key="idx">
-                                            {{ err }}
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body d-flex flex-column">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">CSS formateado</h2>
-                                        <p class="text-muted small mb-0">Copia o descarga tu código limpio.</p>
-                                    </div>
-                                    <div class="d-flex gap-2 align-items-center">
-                                        <button
-                                            type="button"
-                                            class="btn btn-outline-primary btn-sm"
-                                            @click="copyOutput"
-                                            :disabled="!formattedCss"
-                                        >
-                                            {{ copied ? 'Copiado' : 'Copiar' }}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="btn btn-outline-success btn-sm"
-                                            @click="downloadFile"
-                                            :disabled="!downloadUrl"
-                                        >
-                                            Descargar
-                                        </button>
-                                        <span class="badge bg-light text-body border">
-                                            {{ stats.formattedLength }} caracteres
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="flex-grow-1 mb-3">
-                                    <pre class="form-control h-100 font-monospace bg-light" style="min-height: 320px; white-space: pre-wrap;">{{ previewText }}</pre>
-                                </div>
-
-                                <p class="text-muted small mb-0">
-                                    Todo se procesa en tu navegador: no subimos ni guardamos tu CSS.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </section>
+        <CodeWorkbench v-model="input" v-model:mode="mode" input-title="CSS de entrada" output-title="Resultado" placeholder="Pega tu CSS, SCSS o LESS aquí..." accept=".css,.scss,.less,.txt,text/css" file-name="css-formateado" language="css" mime="text/css" :modes="[['format', 'Formatear'], ['minify', 'Minificar']]" :process="process" history-key="cssFormatterHistory" />
     </div>
 </template>

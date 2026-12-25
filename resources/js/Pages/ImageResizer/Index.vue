@@ -1,452 +1,266 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { exportCanvas, loadImage } from '@/lib/images';
-import ToolIcon from '@/Components/ToolIcon.vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { baseName } from '@/lib/files';
+import { createCanvas, exportCanvas, loadImage, writableType } from '@/lib/images';
+import { useImageBatch } from '@/lib/useImageBatch';
+import DropZone from '@/Components/DropZone.vue';
+import ImageQueue from '@/Components/ImageQueue.vue';
+import ImageResults from '@/Components/ImageResults.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-defineOptions({
-    layout: AppLayout,
-});
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
 
-// -------------------- ESTADO --------------------
-const files = ref([]);
-const resized = ref([]);
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
 
-const targetWidth = ref(null);
-const targetHeight = ref(null);
-const keepAspect = ref(true);
+const presetGroups = [
+    { label: 'Instagram', items: [['Publicación cuadrada', 1080, 1080], ['Publicación vertical', 1080, 1350], ['Historia o reel', 1080, 1920]] },
+    { label: 'Facebook', items: [['Portada de página', 820, 312], ['Enlace compartido', 1200, 630]] },
+    { label: 'YouTube y TikTok', items: [['Miniatura de YouTube', 1280, 720], ['Video vertical', 1080, 1920]] },
+    { label: 'LinkedIn y X', items: [['Portada de LinkedIn', 1584, 396], ['Encabezado de X', 1500, 500]] },
+    { label: 'WhatsApp', items: [['Foto de perfil', 640, 640]] },
+    { label: 'Pantalla', items: [['Full HD', 1920, 1080], ['HD', 1280, 720]] },
+];
 
-const preset = ref('none'); // none | ig_square | ig_story | fb_cover | web_1920 | web_1200
+const unit = ref('px'); // px | percent
+const width = ref(1080);
+const height = ref(null);
+const percent = ref(50);
+const preset = ref('');
+const fit = ref('inside'); // inside | cover | contain | stretch
+const position = ref('center');
+const background = ref('#ffffff');
+const transparent = ref(false);
+const allowUpscale = ref(true);
+const format = ref('original');
+const quality = ref(90);
+const rotation = ref(0);
+const flip = ref(false);
 
-const isProcessing = ref(false);
-const errorMessage = ref(null);
+const fits = [
+    { value: 'inside', label: 'Mantener proporción', help: 'La imagen cabe completa dentro de esas medidas. Puedes dejar vacío el ancho o el alto.' },
+    { value: 'cover', label: 'Recortar para llenar', help: 'Medida exacta sin deformar: se recorta lo que sobra.' },
+    { value: 'contain', label: 'Agregar bordes', help: 'Medida exacta con la imagen completa y color de relleno.' },
+    { value: 'stretch', label: 'Estirar', help: 'Medida exacta, pero la imagen se puede deformar.' },
+];
+const fitHelp = computed(() => fits.find((item) => item.value === fit.value).help);
 
-// -------------------- HELPERS --------------------
-function onFileChange(e) {
-    addFilesFromFileList(e.target.files);
-    e.target.value = '';
-}
-
-const isDragActive = ref(false);
-
-const handleDragEnter = () => {
-    isDragActive.value = true;
-};
-
-const handleDragLeave = (event) => {
-    if (event.target === event.currentTarget) {
-        isDragActive.value = false;
-    }
-};
-
-const handleDragOver = (event) => {
-    event.preventDefault();
-    if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = 'copy';
-    }
-};
-
-const handleDrop = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    isDragActive.value = false;
-    addFilesFromFileList(event.dataTransfer?.files);
-};
-
-function formatBytes(bytes) {
-    if (!bytes && bytes !== 0) return '';
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    const value = bytes / Math.pow(1024, i);
-    return `${value.toFixed(2)} ${sizes[i]}`;
-}
-
-const hasSizeConfig = computed(() => {
-    return !!targetWidth.value || !!targetHeight.value || preset.value !== 'none';
-});
-
-function addFilesFromFileList(fileList) {
-    const selected = Array.from(fileList || []).filter((file) => file.type.startsWith('image/'));
-    if (!selected.length) {
-        errorMessage.value = 'Solo puedes subir imágenes (JPG, PNG, WebP).';
-        return;
-    }
-
-    errorMessage.value = null;
-    files.value = [...files.value, ...selected];
-    resized.value = [];
-}
-
-// -------------------- PRESETS --------------------
 function applyPreset() {
-    switch (preset.value) {
-        case 'ig_square':
-            targetWidth.value = 1080;
-            targetHeight.value = 1080;
-            keepAspect.value = false;
-            break;
-        case 'ig_story':
-            targetWidth.value = 1080;
-            targetHeight.value = 1920;
-            keepAspect.value = false;
-            break;
-        case 'fb_cover':
-            targetWidth.value = 1200;
-            targetHeight.value = 628;
-            keepAspect.value = false;
-            break;
-        case 'web_1920':
-            targetWidth.value = 1920;
-            targetHeight.value = null;
-            keepAspect.value = true;
-            break;
-        case 'web_1200':
-            targetWidth.value = 1200;
-            targetHeight.value = null;
-            keepAspect.value = true;
-            break;
-        default:
-            targetWidth.value = null;
-            targetHeight.value = null;
-            keepAspect.value = true;
-            break;
-    }
+    if (!preset.value) return;
+    [width.value, height.value] = preset.value.split('x').map(Number);
+    unit.value = 'px';
+    if (fit.value === 'inside') fit.value = 'cover';
 }
 
-// -------------------- REDIMENSIONADO --------------------
-async function resizeImages() {
-    if (!files.value.length) {
-        errorMessage.value = 'Por favor selecciona al menos una imagen.';
-        return;
+const isReady = computed(() => {
+    if (unit.value === 'percent') return percent.value > 0;
+    return fit.value === 'inside' ? width.value > 0 || height.value > 0 : width.value > 0 && height.value > 0;
+});
+
+function render(image, sourceWidth, sourceHeight, opaque) {
+    const turned = rotation.value % 180 !== 0;
+    const w = turned ? sourceHeight : sourceWidth;
+    const h = turned ? sourceWidth : sourceHeight;
+
+    const mode = unit.value === 'percent' ? 'inside' : fit.value;
+    let scale = 1;
+    if (unit.value === 'percent') scale = percent.value / 100;
+    else if (mode === 'inside') scale = Math.min((width.value || Infinity) / w, (height.value || Infinity) / h);
+    if (mode === 'inside' && !allowUpscale.value) scale = Math.min(1, scale);
+
+    const targetWidth = mode === 'inside' ? w * scale : width.value;
+    const targetHeight = mode === 'inside' ? h * scale : height.value;
+    if (targetWidth * targetHeight > 60e6) {
+        throw Object.assign(new Error('TOO_LARGE'), { userMessage: 'la medida pedida es demasiado grande (máximo 60 megapíxeles)' });
     }
 
-    if (!hasSizeConfig.value) {
-        errorMessage.value = 'Define al menos un ancho, un alto o selecciona un tamaño predefinido.';
-        return;
+    const { canvas, context } = createCanvas(targetWidth, targetHeight);
+    if (mode === 'contain' && (!transparent.value || opaque)) {
+        context.fillStyle = background.value;
+        context.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    errorMessage.value = null;
-    isProcessing.value = true;
-    resized.value = [];
-
-    for (const file of files.value) {
-        try {
-            resized.value.push(await resizeSingle(file));
-        } catch (error) {
-            console.error(error);
-            errorMessage.value = `No pudimos procesar "${file.name}". El archivo puede estar dañado o el tamaño pedido es demasiado grande.`;
-        }
+    let drawWidth = canvas.width;
+    let drawHeight = canvas.height;
+    if (mode === 'cover' || mode === 'contain') {
+        const ratio = Math[mode === 'cover' ? 'max' : 'min'](canvas.width / w, canvas.height / h);
+        drawWidth = w * ratio;
+        drawHeight = h * ratio;
     }
+    const horizontal = { left: 0, right: 1 }[position.value] ?? 0.5;
+    const vertical = { top: 0, bottom: 1 }[position.value] ?? 0.5;
+    const x = (canvas.width - drawWidth) * (mode === 'cover' ? horizontal : 0.5);
+    const y = (canvas.height - drawHeight) * (mode === 'cover' ? vertical : 0.5);
 
-    isProcessing.value = false;
+    context.translate(x + drawWidth / 2, y + drawHeight / 2);
+    if (flip.value) context.scale(-1, 1);
+    context.rotate((rotation.value * Math.PI) / 180);
+    const [boxWidth, boxHeight] = turned ? [drawHeight, drawWidth] : [drawWidth, drawHeight];
+    context.drawImage(image, -boxWidth / 2, -boxHeight / 2, boxWidth, boxHeight);
+    return canvas;
 }
 
-async function resizeSingle(file) {
-    const { image, release } = await loadImage(file);
+const { files, results, isProcessing, progress, error, add, remove, clear, run } = useImageBatch(async (file) => {
+    const { image, width: w, height: h, release } = await loadImage(file);
     try {
-        const { canvas, ctx, newWidth, newHeight } = createCanvasWithResize(image);
-        ctx.drawImage(image, 0, 0, newWidth, newHeight);
-        const { blob, extension } = await exportCanvas(canvas, file.type, 0.92);
-
-        return {
-            name: `${file.name.replace(/\.[^.]+$/, '')}_resized.${extension}`,
-            originalSize: file.size,
-            newSize: blob.size,
-            width: newWidth,
-            height: newHeight,
-            url: URL.createObjectURL(blob),
-        };
+        const type = format.value === 'original' ? writableType(file) : format.value;
+        const canvas = render(image, w, h, type === 'image/jpeg');
+        const { blob, extension } = await exportCanvas(canvas, type, type === 'image/png' ? 1 : quality.value / 100, { background: background.value });
+        return { name: `${baseName(file.name)}-${canvas.width}x${canvas.height}.${extension}`, blob, width: canvas.width, height: canvas.height };
     } finally {
         release();
     }
-}
+});
 
-function createCanvasWithResize(img) {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-
-    const srcW = img.width;
-    const srcH = img.height;
-
-    let tw = targetWidth.value ? Number(targetWidth.value) : null;
-    let th = targetHeight.value ? Number(targetHeight.value) : null;
-
-    let newW = srcW;
-    let newH = srcH;
-
-    if (!tw && !th) {
-        canvas.width = srcW;
-        canvas.height = srcH;
-        return { canvas, ctx, newWidth: srcW, newHeight: srcH };
+// Vista previa en vivo de la primera imagen
+const previewUrl = ref('');
+const previewSize = ref('');
+let previewId = 0;
+let timer;
+async function updatePreview() {
+    const id = ++previewId;
+    const first = files.value[0];
+    if (!first || !isReady.value) {
+        previewUrl.value = '';
+        return;
     }
-
-    if (keepAspect.value) {
-        if (tw && th) {
-            const ratio = Math.min(tw / srcW, th / srcH);
-            newW = Math.round(srcW * ratio);
-            newH = Math.round(srcH * ratio);
-        } else if (tw && !th) {
-            const ratio = tw / srcW;
-            newW = tw;
-            newH = Math.round(srcH * ratio);
-        } else if (!tw && th) {
-            const ratio = th / srcH;
-            newH = th;
-            newW = Math.round(srcW * ratio);
-        }
-    } else {
-        newW = tw || srcW;
-        newH = th || srcH;
+    try {
+        const { image, width: w, height: h, release } = await loadImage(first.file);
+        if (id !== previewId) return release();
+        const canvas = render(image, w, h, format.value === 'image/jpeg');
+        release();
+        const ratio = Math.min(1, 900 / Math.max(canvas.width, canvas.height));
+        const { canvas: small, context } = createCanvas(canvas.width * ratio, canvas.height * ratio);
+        context.drawImage(canvas, 0, 0, small.width, small.height);
+        previewSize.value = `${canvas.width} × ${canvas.height} px`;
+        previewUrl.value = small.toDataURL('image/png');
+    } catch {
+        previewUrl.value = '';
     }
-
-    canvas.width = newW;
-    canvas.height = newH;
-
-    return { canvas, ctx, newWidth: newW, newHeight: newH };
 }
-
-function download(file) {
-    const a = document.createElement('a');
-    a.href = file.url;
-    a.download = file.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-}
-
-function downloadAll() {
-    resized.value.forEach((f, index) => {
-        setTimeout(() => download(f), index * 400);
-    });
-}
-
-// -------------------- JSON-LD SEO --------------------
+watch(
+    [() => files.value[0]?.id, unit, width, height, percent, fit, position, background, transparent, allowUpscale, format, rotation, flip],
+    () => {
+        clearTimeout(timer);
+        timer = setTimeout(updatePreview, 200);
+    }
+);
+onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
     <div class="tool-page">
         <div class="container py-4">
-
-            <!-- TARJETA PRINCIPAL -->
-            <div class="row justify-content-center mb-4">
-                <div class="col-12">
+            <div class="row g-4">
+                <div class="col-lg-5">
                     <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 p-md-5">
-                            <div class="row g-4 align-items-start">
-                                <!-- CONFIGURACIÓN -->
-                                <div class="col-lg-5">
-                                    <div class="mb-3 text-center text-lg-start">
-                                        <h2 class="h5 fw-bold mb-2">
-                                            Sube tus imágenes
-                                        </h2>
-                                        <p class="small text-muted mb-0">
-                                            Formatos admitidos: JPG, PNG, WebP. Puedes seleccionar varias imágenes a la
-                                            vez.
-                                        </p>
-                                    </div>
+                        <div class="card-body p-4">
+                            <DropZone multiple paste hint="JPG, PNG, WebP, AVIF, GIF o HEIC, una o varias a la vez" @files="add" />
 
-                                    <div
-                                        class="upload-area mb-3 mx-auto mx-lg-0"
-                                        :class="{ 'drag-active': isDragActive }"
-                                        @dragenter.prevent="handleDragEnter"
-                                        @dragleave.prevent="handleDragLeave"
-                                        @dragover="handleDragOver"
-                                        @drop="handleDrop"
-                                    >
-                                        <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                            <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
-                                            <p class="fw-semibold mb-1">
-                                                Selecciona imágenes o suéltalas aquí
-                                            </p>
-                                            <p class="small text-muted mb-0">
-                                                Se aplicará la misma configuración de tamaño a todas.
-                                            </p>
-                                            <input type="file" class="visually-hidden" multiple accept="image/*" @change="onFileChange" />
-                                        </label>
-                                    </div>
+                            <div class="mt-3 mb-3">
+                                <label for="resize-preset" class="form-label small fw-semibold">Medida para</label>
+                                <select id="resize-preset" v-model="preset" class="form-select" @change="applyPreset">
+                                    <option value="">Escribir mis medidas</option>
+                                    <optgroup v-for="group in presetGroups" :key="group.label" :label="group.label">
+                                        <option v-for="[label, w, h] in group.items" :key="label" :value="`${w}x${h}x${label}`">{{ label }} ({{ w }} × {{ h }})</option>
+                                    </optgroup>
+                                </select>
+                            </div>
 
-                                    <!-- LISTA DE ARCHIVOS -->
-                                    <div v-if="files.length" class="mb-3">
-                                        <div class="border rounded p-2 bg-white small">
-                                            <div v-for="file in files" :key="file.name"
-                                                class="d-flex justify-content-between align-items-center">
-                                                <span class="text-truncate me-2">
-                                                    {{ file.name }}
-                                                </span>
-                                                <span class="text-muted">
-                                                    {{ formatBytes(file.size) }}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
+                            <div class="btn-group w-100 mb-3" role="group" aria-label="Unidad">
+                                <button type="button" class="btn btn-sm" :class="unit === 'px' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="unit === 'px'" @click="unit = 'px'">Píxeles</button>
+                                <button type="button" class="btn btn-sm" :class="unit === 'percent' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="unit === 'percent'" @click="unit = 'percent'">Porcentaje</button>
+                            </div>
 
-                                    <!-- PRESETS -->
-                                    <div class="mb-3">
-                                        <h3 class="h6 fw-bold mb-2">
-                                            Tamaños predefinidos
-                                        </h3>
-                                        <select aria-label="Tamaño predefinido" class="form-select form-select-sm mb-2" v-model="preset"
-                                            @change="applyPreset">
-                                            <option value="none">
-                                                Sin preset (usa las dimensiones manuales)
-                                            </option>
-                                            <option value="ig_square">
-                                                Instagram cuadrado (1080 x 1080)
-                                            </option>
-                                            <option value="ig_story">
-                                                Instagram historia (1080 x 1920)
-                                            </option>
-                                            <option value="fb_cover">
-                                                Portada Facebook (1200 x 628)
-                                            </option>
-                                            <option value="web_1920">
-                                                Web ancho (1920px lado más largo)
-                                            </option>
-                                            <option value="web_1200">
-                                                Web mediano (1200px lado más largo)
-                                            </option>
-                                        </select>
-                                        <p class="small text-muted mb-0">
-                                            Puedes ajustar los valores manualmente después de elegir un preset.
-                                        </p>
+                            <template v-if="unit === 'px'">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label for="resize-width" class="form-label small fw-semibold">Ancho (px)</label>
+                                        <input id="resize-width" v-model.number="width" type="number" class="form-control" min="1" @input="preset = ''" />
                                     </div>
-
-                                    <!-- ANCHO / ALTO -->
-                                    <div class="mb-3">
-                                        <h3 class="h6 fw-bold mb-2">
-                                            Dimensiones personalizadas
-                                        </h3>
-                                        <div class="row g-2">
-                                            <div class="col-6">
-                                                <label for="image-resizer-campo-1" class="form-label small text-muted mb-1">
-                                                    Ancho (px)
-                                                </label>
-                                                <input id="image-resizer-campo-1" type="number" class="form-control form-control-sm"
-                                                    v-model.number="targetWidth" />
-                                            </div>
-                                            <div class="col-6">
-                                                <label for="image-resizer-campo-2" class="form-label small text-muted mb-1">
-                                                    Alto (px)
-                                                </label>
-                                                <input id="image-resizer-campo-2" type="number" class="form-control form-control-sm"
-                                                    v-model.number="targetHeight" />
-                                            </div>
-                                        </div>
-                                        <div class="form-check mt-2">
-                                            <input class="form-check-input" type="checkbox" id="keepAspect"
-                                                v-model="keepAspect" />
-                                            <label class="form-check-label small" for="keepAspect">
-                                                Mantener proporción de la imagen
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <div class="d-grid gap-2">
-                                        <button type="button" class="btn btn-primary"
-                                            :disabled="!files.length || isProcessing" @click="resizeImages">
-                                            <span v-if="!isProcessing">
-                                                Redimensionar imágenes
-                                            </span>
-                                            <span v-else>
-                                                Procesando...
-                                            </span>
-                                        </button>
-                                        <p class="small text-muted mb-0">
-                                            El tiempo de procesamiento depende de la cantidad y tamaño de las imágenes.
-                                        </p>
-                                    </div>
-
-                                    <div v-if="errorMessage" class="alert alert-danger mt-3 py-2 small" role="alert">
-                                        {{ errorMessage }}
+                                    <div class="col-6">
+                                        <label for="resize-height" class="form-label small fw-semibold">Alto (px)</label>
+                                        <input id="resize-height" v-model.number="height" type="number" class="form-control" min="1" @input="preset = ''" />
                                     </div>
                                 </div>
-
-                                <!-- RESULTADOS -->
-                                <div class="col-lg-7">
-                                    <h2 class="h6 fw-bold mb-3 text-center text-lg-start">
-                                        Resultado de las imágenes redimensionadas
-                                    </h2>
-
-                                    <div v-if="!resized.length" class="text-muted small">
-                                        Aún no has redimensionado ninguna imagen. Configura el tamaño y haz clic en
-                                        <strong>“Redimensionar imágenes”</strong>.
+                                <div class="mb-3">
+                                    <label for="resize-fit" class="form-label small fw-semibold">Ajuste</label>
+                                    <select id="resize-fit" v-model="fit" class="form-select">
+                                        <option v-for="item in fits" :key="item.value" :value="item.value">{{ item.label }}</option>
+                                    </select>
+                                    <p class="small text-muted mt-1 mb-0">{{ fitHelp }}</p>
+                                </div>
+                                <div v-if="fit === 'cover'" class="mb-3">
+                                    <label for="resize-position" class="form-label small fw-semibold">Parte que se conserva</label>
+                                    <select id="resize-position" v-model="position" class="form-select">
+                                        <option value="center">Centro</option>
+                                        <option value="top">Arriba</option>
+                                        <option value="bottom">Abajo</option>
+                                        <option value="left">Izquierda</option>
+                                        <option value="right">Derecha</option>
+                                    </select>
+                                </div>
+                                <div v-if="fit === 'contain'" class="d-flex flex-wrap gap-3 align-items-center mb-3">
+                                    <label for="resize-background" class="small fw-semibold">Color de relleno</label>
+                                    <input id="resize-background" v-model="background" type="color" class="form-control form-control-color" :disabled="transparent" />
+                                    <div class="form-check">
+                                        <input id="resize-transparent" v-model="transparent" class="form-check-input" type="checkbox" />
+                                        <label class="form-check-label" for="resize-transparent">Transparente (PNG o WebP)</label>
                                     </div>
+                                </div>
+                            </template>
+                            <div v-else class="mb-3">
+                                <label for="resize-percent" class="form-label small fw-semibold">Tamaño: {{ percent }} % del original</label>
+                                <input id="resize-percent" v-model.number="percent" type="range" class="form-range" min="5" max="200" step="5" />
+                            </div>
 
-                                    <div v-else class="card border-0 shadow-sm">
-                                        <div
-                                            class="card-header bg-white d-flex justify-content-between align-items-center">
-                                            <span class="small fw-semibold">
-                                                Imágenes listas para descargar
-                                            </span>
-                                            <button type="button" class="btn btn-link btn-sm text-decoration-none"
-                                                @click="downloadAll">
-                                                Descargar todas
-                                            </button>
-                                        </div>
-                                        <div class="card-body p-3">
-                                            <div class="list-group list-group-flush">
-                                                <div v-for="file in resized" :key="file.url"
-                                                    class="list-group-item d-flex justify-content-between align-items-center flex-wrap">
-                                                    <div class="me-2">
-                                                        <div class="small fw-semibold text-truncate">
-                                                            {{ file.name }}
-                                                        </div>
-                                                        <div class="small text-muted">
-                                                            {{ file.width }} x {{ file.height }} px ·
-                                                            Original: {{ formatBytes(file.originalSize) }} ·
-                                                            Nuevo: {{ formatBytes(file.newSize) }}
-                                                        </div>
-                                                    </div>
-                                                    <button type="button" class="btn btn-outline-primary btn-sm"
-                                                        @click="download(file)">
-                                                        Descargar
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                            <div v-if="unit === 'px' && fit === 'inside'" class="form-check form-switch mb-3">
+                                <input id="resize-upscale" v-model="allowUpscale" class="form-check-input" type="checkbox" />
+                                <label class="form-check-label" for="resize-upscale">Agrandar las imágenes pequeñas</label>
+                            </div>
 
-                                    <p class="small text-muted mt-3 mb-0">
-                                        Usar tamaños adecuados mejora la velocidad de carga de tu sitio y la experiencia
-                                        del usuario, además de ayudar al rendimiento SEO de tus páginas.
-                                    </p>
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" @click="rotation = (rotation + 90) % 360">Girar 90°</button>
+                                <button type="button" class="btn btn-sm" :class="flip ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="flip" @click="flip = !flip">Voltear</button>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label for="resize-format" class="form-label small fw-semibold">Formato</label>
+                                    <select id="resize-format" v-model="format" class="form-select">
+                                        <option value="original">Original</option>
+                                        <option value="image/jpeg">JPG</option>
+                                        <option value="image/png">PNG</option>
+                                        <option value="image/webp">WebP</option>
+                                        <option value="image/avif">AVIF</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label for="resize-quality" class="form-label small fw-semibold">Calidad: {{ quality }} %</label>
+                                    <input id="resize-quality" v-model.number="quality" type="range" class="form-range" min="30" max="100" :disabled="format === 'image/png'" />
                                 </div>
                             </div>
+
+                            <button type="button" class="btn btn-primary w-100" :disabled="!files.length || !isReady || isProcessing" @click="run">
+                                {{ isProcessing ? `Procesando... ${progress} %` : 'Redimensionar imágenes' }}
+                            </button>
+                            <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-4">
+                            <p v-if="!files.length" class="text-muted text-center py-5 mb-0">Agrega una imagen para ver aquí cómo quedará.</p>
+                            <ImageResults :results="results" zip-name="imagenes-redimensionadas.zip" />
+                            <figure v-if="previewUrl" class="mb-0 text-center">
+                                <img :src="previewUrl" alt="Vista previa con las medidas elegidas" class="checkerboard border rounded" style="max-width: 100%; max-height: 420px" />
+                                <figcaption class="small text-muted mt-1">Vista previa: {{ previewSize }}</figcaption>
+                            </figure>
+                            <ImageQueue :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
                         </div>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </template>
-
-<style scoped>
-.upload-area {
-    max-width: 420px;
-    height: 190px;
-    border: 2px dashed #ced4da;
-    border-radius: 0.75rem;
-    background-color: #f8f9fa;
-    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
-        transform 0.15s ease-in-out;
-}
-
-.upload-area:hover {
-    background-color: #eef2f7;
-    border-color: var(--bs-primary);
-    transform: translateY(-1px);
-    cursor: pointer;
-}
-
-.upload-area.drag-active {
-    border-color: var(--bs-primary);
-    background-color: #e3f2ff;
-    transform: translateY(-1px);
-}
-</style>

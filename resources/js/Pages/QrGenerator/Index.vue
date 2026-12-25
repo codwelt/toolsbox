@@ -1,597 +1,415 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { contrast, luminance } from '@/lib/color';
+import { createZip, downloadBlob, downloadText } from '@/lib/files';
+import { createCanvas, exportCanvas, loadImage } from '@/lib/images';
+import { buildContent, buildQrSvg, contentTypes, drawSvg } from '@/lib/qr';
+import DropZone from '@/Components/DropZone.vue';
+import Segmented from '@/Components/Segmented.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
+defineOptions({ layout: AppLayout });
 defineProps({ seo: { type: Object, required: true } });
 
-defineOptions({ layout: AppLayout });
-
-const form = ref({
-    type: 'url',
-    data: {
-        url: 'https://toolsbox.codwelt.com',
-        text: 'Texto de ejemplo',
-        email: { to: 'hola@ejemplo.com', subject: 'Hola', body: 'Mensaje desde mi QR' },
-        location: { query: 'Bogotá, Colombia', lat: '', lng: '' },
-        phone: '+573001112233',
-        sms: { number: '+573001112233', message: 'Hola desde SMS QR' },
-        whatsapp: { number: '+573001112233', message: 'Hola desde WhatsApp QR' },
-        zoom: { url: 'https://zoom.us/j/123456789' },
-        wifi: { ssid: 'MiWiFi', password: 'contraseña', security: 'WPA', hidden: false },
-        vcard: {
-            firstName: 'Ada',
-            lastName: 'Lovelace',
-            org: 'Analytical Engines',
-            title: 'Matemática',
-            phone: '+573001112233',
-            email: 'ada@example.com',
-            url: 'https://example.com',
-            address: 'Londres, Reino Unido',
-            note: 'Pionera de la computación',
-        },
-        event: {
-            title: 'Demo Toolsbox',
-            location: 'Online',
-            description: 'Presentación de herramientas',
-            start: '2025-01-10T10:00',
-            end: '2025-01-10T11:00',
-        },
-    },
-    size: 360,
-    margin: 4,
-    errorCorrection: 'M',
-    darkColor: '#0b2239',
-    lightColor: '#ffffff',
-    useGradient: true,
-    gradientType: 'linear',
-    gradientStart: '#0b2239',
-    gradientEnd: '#00bcd4',
-    backgroundColor: '#ffffff',
-    frame: false,
-    frameColor: '#ffffff',
-    framePadding: 16,
-    logoUrl: '',
+const mode = ref('one'); // one | many
+const type = ref('url');
+const data = reactive({
+    url: 'https://toolsbox.codwelt.com', text: '', waNumber: '', waMessage: '',
+    ssid: '', password: '', security: 'WPA', hidden: false,
+    firstName: '', lastName: '', mobile: '', workPhone: '', cardEmail: '', cardUrl: '', org: '', jobTitle: '', address: '', note: '',
+    emailTo: '', emailSubject: '', emailBody: '', phone: '', smsNumber: '', smsMessage: '',
+    place: '', lat: '', lng: '', eventTitle: '', eventStart: '', eventEnd: '', eventPlace: '', eventNotes: '',
 });
+const style = reactive({
+    shape: 'square', eyeShape: 'square', color: '#062a33', customEyes: false, eyeColor: '#0a6b75',
+    useGradient: false, gradientType: 'linear', gradientTo: '#0a6b75', transparent: false, background: '#ffffff',
+    margin: 4, size: 1000, errorCorrection: 'M', logoSize: 22, caption: '', captionBackground: '#062a33', captionColor: '#ffffff',
+});
+const many = ref('');
+const logo = ref('');
+const logoName = ref('');
 
-const canvasRef = ref(null);
-const downloadUrl = ref('');
-const copied = ref(false);
-const errorMessage = ref('');
-const errorCorrectionOptions = [
-    { value: 'L', label: 'L (baja, más datos)' },
-    { value: 'M', label: 'M (media)' },
-    { value: 'Q', label: 'Q (alta)' },
-    { value: 'H', label: 'H (máxima precisión)' },
+const currentType = computed(() => contentTypes.find((item) => item.value === type.value));
+const fields = computed(() => currentType.value.fields.filter(({ unless }) => !unless || data[unless[0]] !== unless[1]));
+const lines = computed(() => many.value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 500));
+const content = computed(() => (mode.value === 'one' ? buildContent(type.value, data) : lines.value[0] || ''));
+
+const themes = [
+    { name: 'Clásico', shape: 'square', eyeShape: 'square', color: '#000000', useGradient: false, customEyes: false, background: '#ffffff' },
+    { name: 'Suave', shape: 'rounded', eyeShape: 'rounded', color: '#062a33', useGradient: true, gradientTo: '#0a6b75', customEyes: false, background: '#ffffff' },
+    { name: 'Puntos', shape: 'dots', eyeShape: 'circle', color: '#1e3a8a', useGradient: false, customEyes: true, eyeColor: '#be123c', background: '#ffffff' },
+    { name: 'Cálido', shape: 'rounded', eyeShape: 'rounded', color: '#7c2d12', useGradient: true, gradientTo: '#b45309', customEyes: false, background: '#fffbeb' },
 ];
 
-function buildDataString() {
-    const t = form.value.type;
-    const d = form.value.data;
-    switch (t) {
-        case 'url':
-            return d.url || '';
-        case 'text':
-            return d.text || '';
-        case 'email':
-            return `MATMSG:TO:${d.email.to};SUB:${d.email.subject};BODY:${d.email.body};;`;
-        case 'location':
-            if (d.location.lat && d.location.lng) return `geo:${d.location.lat},${d.location.lng}`;
-            return d.location.query ? `geo:0,0?q=${encodeURIComponent(d.location.query)}` : '';
-        case 'phone':
-            return d.phone ? `tel:${d.phone}` : '';
-        case 'sms':
-            return d.sms.number ? `SMSTO:${d.sms.number}:${d.sms.message || ''}` : '';
-        case 'whatsapp':
-            return d.whatsapp.number ? `https://wa.me/${d.whatsapp.number.replace(/\D/g, '')}?text=${encodeURIComponent(d.whatsapp.message || '')}` : '';
-        case 'zoom':
-            return d.zoom.url || '';
-        case 'wifi':
-            return `WIFI:T:${d.wifi.security || 'WPA'};S:${escapeWifi(d.wifi.ssid)};P:${escapeWifi(d.wifi.password)};${d.wifi.hidden ? 'H:true;' : ''};`;
-        case 'vcard':
-            return `BEGIN:VCARD\nVERSION:3.0\nN:${d.vcard.lastName};${d.vcard.firstName};;;\nFN:${d.vcard.firstName} ${d.vcard.lastName}\nORG:${d.vcard.org}\nTITLE:${d.vcard.title}\nTEL;TYPE=CELL:${d.vcard.phone}\nEMAIL:${d.vcard.email}\nURL:${d.vcard.url}\nADR;TYPE=HOME:;;${d.vcard.address};;;;\nNOTE:${d.vcard.note}\nEND:VCARD`;
-        case 'event':
-            return `BEGIN:VEVENT\nSUMMARY:${d.event.title}\nLOCATION:${d.event.location}\nDESCRIPTION:${d.event.description}\nDTSTART:${formatDateICS(d.event.start)}\nDTEND:${formatDateICS(d.event.end)}\nEND:VEVENT`;
-        default:
-            return '';
+const view = ref(null);
+const error = ref('');
+const check = ref(''); // '' | ok | fail
+const status = ref('');
+const isReady = ref(false);
+const isWorking = ref(false);
+let logoImage = null;
+let renderId = 0;
+
+const warning = computed(() => {
+    const paper = style.transparent ? '#ffffff' : style.background;
+    const inks = [style.color, style.useGradient && style.gradientTo, style.customEyes && style.eyeColor].filter(Boolean);
+    if (inks.some((ink) => luminance(ink) > luminance(paper))) return 'El código es más claro que el fondo. Muchas cámaras no leen los códigos invertidos.';
+    if (inks.some((ink) => contrast(ink, paper) < 4)) return 'Hay poco contraste entre el código y el fondo. Usa un color más oscuro.';
+    return '';
+});
+
+async function openLogo([file]) {
+    try {
+        const { image, width, height, release } = await loadImage(file);
+        const ratio = Math.min(1, 512 / Math.max(width, height));
+        const { canvas, context } = createCanvas(width * ratio, height * ratio);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        release();
+        logoImage = canvas;
+        logo.value = canvas.toDataURL('image/png');
+        logoName.value = file.name;
+        error.value = '';
+    } catch {
+        error.value = 'No pudimos leer el logo. Puede estar dañado.';
     }
 }
 
-function escapeWifi(value) {
-    return (value || '').replace(/([\\;,:"])/g, '\\$1');
+function removeLogo() {
+    logo.value = '';
+    logoName.value = '';
+    logoImage = null;
 }
 
-function formatDateICS(value) {
-    if (!value) return '';
-    const date = new Date(value);
-    const pad = (n) => `${n}`.padStart(2, '0');
-    return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
+async function build(text) {
+    const { default: QRCode } = await import('qrcode');
+    // Con un logo encima hace falta la máxima corrección de errores para que siga siendo legible.
+    const { modules } = QRCode.create(text, { errorCorrectionLevel: logo.value ? 'H' : style.errorCorrection });
+    return buildQrSvg(modules, {
+        margin: Math.min(12, Math.max(0, Math.round(style.margin) || 0)),
+        shape: style.shape,
+        eyeShape: style.eyeShape,
+        color: style.color,
+        eyeColor: style.customEyes ? style.eyeColor : '',
+        gradient: style.useGradient ? { type: style.gradientType, from: style.color, to: style.gradientTo } : null,
+        background: style.transparent ? '' : style.background,
+        logo: logo.value,
+        logoSize: style.logoSize,
+        caption: style.caption.trim(),
+        captionBackground: style.captionBackground,
+        captionColor: style.captionColor,
+    });
 }
 
-let drawId = 0;
+async function rasterize(code, requested) {
+    // Módulos de píxeles enteros y nunca menores de 4 px: un código muy denso sale más grande, pero se puede leer.
+    const unit = Math.max(4, Math.round(Math.min(4000, Math.max(100, requested || 0)) / code.width));
+    const width = unit * code.width;
+    const image = await drawSvg(code.svg(false, width));
+    const { canvas, context } = createCanvas(width, Math.round(unit * code.height));
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    if (code.logoBox && logoImage) {
+        const box = code.logoBox.size * unit;
+        const ratio = Math.min(box / logoImage.width, box / logoImage.height);
+        const [w, h] = [logoImage.width * ratio, logoImage.height * ratio];
+        context.drawImage(logoImage, code.logoBox.x * unit + (box - w) / 2, code.logoBox.y * unit + (box - h) / 2, w, h);
+    }
+    return canvas;
+}
 
-function showQrError(message) {
-    errorMessage.value = message;
+/** Lee el código generado con un decodificador real, para avisar si el diseño lo dejó ilegible. */
+async function verify(canvas, expected, code) {
+    const { default: jsQR } = await import('jsqr');
+    // Se prueba a varias distancias, como al acercar o alejar la cámara.
+    return [8, 5, 14].some((unit) => {
+        const { canvas: flat, context } = createCanvas(code.width * unit, code.height * unit);
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, flat.width, flat.height);
+        context.drawImage(canvas, 0, 0, flat.width, flat.height);
+        const pixels = context.getImageData(0, 0, flat.width, flat.height);
+        return jsQR(pixels.data, flat.width, flat.height, { inversionAttempts: 'dontInvert' })?.data === expected;
+    });
+}
+
+function clearView() {
     // Sin esto se podría descargar el código anterior creyendo que es el nuevo.
-    canvasRef.value.width = 0;
-    downloadUrl.value = '';
+    if (view.value) view.value.width = 0;
+    isReady.value = false;
+    check.value = '';
 }
 
-async function generateQr() {
-    drawId++;
-    errorMessage.value = '';
-    const data = buildDataString();
-    if (!data) {
-        showQrError('Completa los datos del código antes de generarlo.');
+const isTooLong = (reason) => /too big|too long|amount of data/i.test(reason?.message || '');
+
+async function render() {
+    const id = ++renderId;
+    const text = content.value;
+    error.value = '';
+    if (!text) {
+        clearView();
         return;
     }
-
-    const { default: QRCode } = await import('qrcode');
     try {
-        // Con un logo encima hace falta la máxima corrección de errores para que siga siendo legible.
-        const errorCorrectionLevel = form.value.logoUrl ? 'H' : form.value.errorCorrection;
-        drawQr(QRCode.create(data, { errorCorrectionLevel }).modules);
-    } catch (error) {
-        console.error(error);
-        showQrError('El contenido es demasiado largo para un código QR. Acórtalo o usa la corrección L.');
+        const code = await build(text);
+        const canvas = await rasterize(code, 640);
+        if (id !== renderId || !view.value) return;
+        view.value.width = canvas.width;
+        view.value.height = canvas.height;
+        view.value.getContext('2d').drawImage(canvas, 0, 0);
+        isReady.value = true;
+        const readable = await verify(canvas, text, code);
+        if (id === renderId) check.value = readable ? 'ok' : 'fail';
+    } catch (reason) {
+        if (id !== renderId) return;
+        clearView();
+        error.value = isTooLong(reason) ? 'El contenido es demasiado largo para un código QR. Acórtalo o usa la corrección L.' : 'No se pudo generar el código.';
     }
 }
 
-function drawQr(modules) {
-    const margin = Math.max(0, Number(form.value.margin) || 0);
-    const moduleCount = modules.size;
-    const totalModules = moduleCount + margin * 2;
-    // Módulos de píxeles enteros y nunca menores de 4 px: un código muy denso sale más grande, pero se puede leer.
-    const requestedSize = Math.max(180, Number(form.value.size) || 320);
-    const moduleSize = Math.max(4, Math.floor(requestedSize / totalModules));
-    const size = Math.max(requestedSize, moduleSize * totalModules);
-    const framePadding = form.value.frame ? Math.max(6, Number(form.value.framePadding) || 0) : 0;
-    const totalSize = size + framePadding * 2;
+let timer;
+watch([type, mode, data, style, many, logo], () => {
+    clearTimeout(timer);
+    timer = setTimeout(render, 200);
+}, { deep: true });
+onMounted(render);
+onBeforeUnmount(() => clearTimeout(timer));
 
-    const canvas = canvasRef.value;
-    if (!canvas) return;
-    canvas.width = totalSize;
-    canvas.height = totalSize;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.fillStyle = form.value.backgroundColor || '#ffffff';
-    ctx.fillRect(0, 0, totalSize, totalSize);
-
-    if (form.value.frame) {
-        ctx.strokeStyle = form.value.frameColor || '#ffffff';
-        ctx.lineWidth = framePadding;
-        ctx.strokeRect(framePadding / 2, framePadding / 2, totalSize - framePadding, totalSize - framePadding);
-    }
-
-    const offset = framePadding + Math.floor((size - moduleCount * moduleSize) / 2);
-    let gradient = null;
-    if (form.value.useGradient) {
-        gradient =
-            form.value.gradientType === 'radial'
-                ? ctx.createRadialGradient(totalSize / 2, totalSize / 2, totalSize * 0.1, totalSize / 2, totalSize / 2, totalSize * 0.6)
-                : ctx.createLinearGradient(0, 0, totalSize, totalSize);
-        gradient.addColorStop(0, form.value.gradientStart || '#000000');
-        gradient.addColorStop(1, form.value.gradientEnd || '#000000');
-    }
-
-    for (let r = 0; r < moduleCount; r++) {
-        for (let c = 0; c < moduleCount; c++) {
-            const isDark = modules.get(r, c);
-            ctx.fillStyle = isDark ? gradient || form.value.darkColor || '#000000' : form.value.lightColor || '#ffffff';
-            ctx.fillRect(offset + c * moduleSize, offset + r * moduleSize, moduleSize, moduleSize);
+async function download(format) {
+    isWorking.value = true;
+    status.value = '';
+    try {
+        const code = await build(content.value);
+        if (format === 'svg') downloadText(code.svg(true, style.size), 'codigo-qr.svg', 'image/svg+xml');
+        else {
+            const { blob, extension } = await exportCanvas(await rasterize(code, style.size), format, 1);
+            downloadBlob(blob, `codigo-qr.${extension}`);
         }
-    }
-
-    if (form.value.logoUrl) {
-        const currentDraw = drawId;
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-            if (currentDraw !== drawId) return;
-            const logoSize = size * 0.2;
-            const x = (totalSize - logoSize) / 2;
-            const y = (totalSize - logoSize) / 2;
-            ctx.save();
-            ctx.fillStyle = '#ffffffcc';
-            ctx.fillRect(x - 6, y - 6, logoSize + 12, logoSize + 12);
-            ctx.drawImage(img, x, y, logoSize, logoSize);
-            ctx.restore();
-            updateDownloadUrl();
-        };
-        img.onerror = () => {
-            if (currentDraw !== drawId) return;
-            errorMessage.value = 'No pudimos cargar el logo: su sitio no permite usarlo. El código se generó sin logo.';
-            updateDownloadUrl();
-        };
-        img.src = form.value.logoUrl;
-    } else {
-        updateDownloadUrl();
+    } catch {
+        error.value = 'No se pudo crear el archivo.';
+    } finally {
+        isWorking.value = false;
     }
 }
 
-function updateDownloadUrl() {
-    const canvas = canvasRef.value;
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
-        if (!blob) return;
-        if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
-        downloadUrl.value = URL.createObjectURL(blob);
-    });
+async function copyImage() {
+    try {
+        const png = build(content.value).then((code) => rasterize(code, style.size)).then((canvas) => exportCanvas(canvas, 'image/png', 1)).then(({ blob }) => blob);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+        status.value = 'Imagen copiada.';
+    } catch {
+        status.value = 'Tu navegador no permitió copiar. Usa Descargar.';
+    }
 }
 
-function downloadPng() {
-    if (!downloadUrl.value) return;
-    const a = document.createElement('a');
-    a.href = downloadUrl.value;
-    a.download = 'codigo-qr.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+async function downloadMany(format) {
+    isWorking.value = true;
+    status.value = '';
+    try {
+        const items = [];
+        for (const [index, line] of lines.value.entries()) {
+            const code = await build(line);
+            const blob = format === 'svg' ? new Blob([code.svg(true, style.size)], { type: 'image/svg+xml' }) : (await exportCanvas(await rasterize(code, style.size), 'image/png', 1)).blob;
+            const label = line.replace(/^https?:\/\//, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40);
+            items.push({ name: `${String(index + 1).padStart(3, '0')}-${label || 'qr'}.${format}`, blob });
+            status.value = `Creando ${index + 1} de ${lines.value.length}...`;
+        }
+        downloadBlob(await createZip(items), 'codigos-qr.zip');
+        status.value = `ZIP listo con ${items.length} códigos.`;
+    } catch (reason) {
+        error.value = isTooLong(reason) ? 'Una de las líneas es demasiado larga para un código QR.' : 'No se pudo crear el ZIP.';
+        status.value = '';
+    } finally {
+        isWorking.value = false;
+    }
 }
-
-function copyPng() {
-    const canvas = canvasRef.value;
-    if (!canvas || !navigator.clipboard || !window.ClipboardItem) return;
-    canvas.toBlob((blob) => {
-        if (!blob) return;
-        navigator.clipboard
-            .write([new ClipboardItem({ 'image/png': blob })])
-            .then(() => {
-                copied.value = true;
-                setTimeout(() => (copied.value = false), 1500);
-            })
-            .catch((error) => console.error(error));
-    });
-}
-
-const typeOptions = [
-    { value: 'url', label: 'Enlace' },
-    { value: 'text', label: 'Texto' },
-    { value: 'email', label: 'Correo' },
-    { value: 'location', label: 'Ubicación' },
-    { value: 'phone', label: 'Teléfono' },
-    { value: 'sms', label: 'SMS' },
-    { value: 'whatsapp', label: 'WhatsApp' },
-    { value: 'zoom', label: 'Zoom' },
-    { value: 'wifi', label: 'WiFi' },
-    { value: 'vcard', label: 'vCard' },
-    { value: 'event', label: 'Evento' },
-];
-
-// La vista previa se actualiza sola mientras se edita.
-let previewTimer = null;
-watch(
-    form,
-    () => {
-        clearTimeout(previewTimer);
-        previewTimer = setTimeout(generateQr, 250);
-    },
-    { deep: true }
-);
-onBeforeUnmount(() => clearTimeout(previewTimer));
-
-onMounted(() => {
-    generateQr();
-});
-
-onBeforeUnmount(() => {
-    if (downloadUrl.value) URL.revokeObjectURL(downloadUrl.value);
-});
 </script>
 
 <template>
     <div class="tool-page">
-
-        <section class="py-4">
-            <div class="container">
-                <div class="row g-4">
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">Configura tu código QR</h2>
-                                        <p class="text-muted small mb-0">Elige el tipo de contenido y estilo.</p>
+        <div class="container py-4">
+            <div class="row g-4">
+                <div class="col-lg-7 d-grid gap-4 align-content-start">
+                    <section class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-3">
+                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                                <h2 class="h5 mb-0">1. Contenido</h2>
+                                <div style="width: 15rem"><Segmented v-model="mode" label="Cantidad de códigos" :options="[['one', 'Un código'], ['many', 'Varios']]" /></div>
+                            </div>
+                            <template v-if="mode === 'one'">
+                                <Segmented v-model="type" label="Tipo de QR" wrap :options="contentTypes.map((item) => [item.value, item.label])" />
+                                <div class="row g-3">
+                                    <div v-for="field in fields" :key="field.key" :class="field.half ? 'col-sm-6' : 'col-12'">
+                                        <div v-if="field.type === 'checkbox'" class="form-check">
+                                            <input :id="`qr-${field.key}`" v-model="data[field.key]" type="checkbox" class="form-check-input" />
+                                            <label :for="`qr-${field.key}`" class="form-check-label">{{ field.label }}</label>
+                                        </div>
+                                        <template v-else>
+                                            <label :for="`qr-${field.key}`" class="form-label small fw-semibold">{{ field.label }}</label>
+                                            <select v-if="field.options" :id="`qr-${field.key}`" v-model="data[field.key]" class="form-select">
+                                                <option v-for="[value, label] in field.options" :key="value" :value="value">{{ label }}</option>
+                                            </select>
+                                            <textarea v-else-if="field.type === 'textarea'" :id="`qr-${field.key}`" v-model="data[field.key]" class="form-control" rows="3"></textarea>
+                                            <input v-else :id="`qr-${field.key}`" v-model="data[field.key]" :type="field.type || 'text'" :placeholder="field.placeholder" :data-share-skip="field.secret || null" class="form-control" autocomplete="off" />
+                                        </template>
                                     </div>
-                                    <button class="btn btn-outline-secondary btn-sm" type="button" @click="generateQr">Generar</button>
                                 </div>
+                            </template>
+                            <div v-else>
+                                <label for="qr-many" class="form-label small fw-semibold">Un enlace o texto por línea (hasta 500)</label>
+                                <textarea id="qr-many" v-model="many" class="form-control" rows="7" placeholder="https://mitienda.com/producto-1&#10;https://mitienda.com/producto-2"></textarea>
+                                <p class="small text-muted mt-1 mb-0">Todos llevan el mismo diseño. La vista previa muestra el primero.</p>
+                            </div>
+                        </div>
+                    </section>
 
-                                <div class="mb-3">
-                                    <label for="qr-generator-campo-1" class="form-label small fw-semibold">Tipo de QR</label>
-                                    <select id="qr-generator-campo-1" class="form-select" v-model="form.type">
-                                        <option v-for="opt in typeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                    <section class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-3">
+                            <h2 class="h5 mb-0">2. Diseño</h2>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button v-for="{ name, ...values } in themes" :key="name" type="button" class="btn btn-sm btn-outline-secondary" @click="Object.assign(style, values, { transparent: false })">{{ name }}</button>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label for="qr-shape" class="form-label small fw-semibold">Forma de los puntos</label>
+                                    <select id="qr-shape" v-model="style.shape" class="form-select">
+                                        <option value="square">Cuadrados</option>
+                                        <option value="rounded">Redondeados</option>
+                                        <option value="dots">Círculos</option>
                                     </select>
                                 </div>
-
-                                <div v-if="form.type === 'url'" class="mb-3">
-                                    <label for="qr-generator-campo-2" class="form-label small fw-semibold">Enlace de destino</label>
-                                    <input id="qr-generator-campo-2" type="url" class="form-control" v-model="form.data.url" />
+                                <div class="col-sm-6">
+                                    <label for="qr-eyes" class="form-label small fw-semibold">Forma de las esquinas</label>
+                                    <select id="qr-eyes" v-model="style.eyeShape" class="form-select">
+                                        <option value="square">Cuadradas</option>
+                                        <option value="rounded">Redondeadas</option>
+                                        <option value="circle">Circulares</option>
+                                    </select>
                                 </div>
-
-                                <div v-if="form.type === 'text'" class="mb-3">
-                                    <label for="qr-generator-campo-3" class="form-label small fw-semibold">Texto</label>
-                                    <textarea id="qr-generator-campo-3" class="form-control" rows="2" v-model="form.data.text"></textarea>
+                            </div>
+                            <div class="d-grid gap-2">
+                                <div class="color-row">
+                                    <label for="qr-color">Color del código</label>
+                                    <input id="qr-color" v-model="style.color" type="color" class="form-control form-control-color" />
                                 </div>
-
-                                <div v-if="form.type === 'email'" class="row g-3 mb-3">
-                                    <div class="col-12">
-                                        <label for="qr-generator-campo-4" class="form-label small fw-semibold">Correo destinatario</label>
-                                        <input id="qr-generator-campo-4" type="email" class="form-control" v-model="form.data.email.to" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-5" class="form-label small fw-semibold">Asunto</label>
-                                        <input id="qr-generator-campo-5" type="text" class="form-control" v-model="form.data.email.subject" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-6" class="form-label small fw-semibold">Mensaje</label>
-                                        <input id="qr-generator-campo-6" type="text" class="form-control" v-model="form.data.email.body" />
-                                    </div>
+                                <div class="color-row">
+                                    <div class="form-check"><input id="qr-gradient" v-model="style.useGradient" class="form-check-input" type="checkbox" /><label for="qr-gradient" class="form-check-label">Degradado hacia</label></div>
+                                    <select v-if="style.useGradient" id="qr-gradient-type" v-model="style.gradientType" class="form-select form-select-sm w-auto" aria-label="Tipo de degradado">
+                                        <option value="linear">Lineal</option>
+                                        <option value="radial">Radial</option>
+                                    </select>
+                                    <input id="qr-gradient-to" v-model="style.gradientTo" type="color" class="form-control form-control-color" aria-label="Color final del degradado" :disabled="!style.useGradient" />
                                 </div>
-
-                                <div v-if="form.type === 'location'" class="row g-3 mb-3">
-                                    <div class="col-12">
-                                        <label for="qr-generator-campo-7" class="form-label small fw-semibold">Dirección o lugar</label>
-                                        <input id="qr-generator-campo-7" type="text" class="form-control" v-model="form.data.location.query" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-8" class="form-label small fw-semibold">Latitud (opcional)</label>
-                                        <input id="qr-generator-campo-8" type="text" class="form-control" v-model="form.data.location.lat" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-9" class="form-label small fw-semibold">Longitud (opcional)</label>
-                                        <input id="qr-generator-campo-9" type="text" class="form-control" v-model="form.data.location.lng" />
-                                    </div>
+                                <div class="color-row">
+                                    <div class="form-check"><input id="qr-custom-eyes" v-model="style.customEyes" class="form-check-input" type="checkbox" /><label for="qr-custom-eyes" class="form-check-label">Otro color en las esquinas</label></div>
+                                    <input id="qr-eye-color" v-model="style.eyeColor" type="color" class="form-control form-control-color" aria-label="Color de las esquinas" :disabled="!style.customEyes" />
                                 </div>
-
-                                <div v-if="form.type === 'phone'" class="mb-3">
-                                    <label for="qr-generator-campo-10" class="form-label small fw-semibold">Teléfono</label>
-                                    <input id="qr-generator-campo-10" type="text" class="form-control" v-model="form.data.phone" />
+                                <div class="color-row">
+                                    <span>Fondo</span>
+                                    <div class="form-check"><input id="qr-transparent" v-model="style.transparent" class="form-check-input" type="checkbox" /><label for="qr-transparent" class="form-check-label">Transparente</label></div>
+                                    <input id="qr-background" v-model="style.background" type="color" class="form-control form-control-color" aria-label="Color de fondo" :disabled="style.transparent" />
                                 </div>
-
-                                <div v-if="form.type === 'sms'" class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-11" class="form-label small fw-semibold">Número</label>
-                                        <input id="qr-generator-campo-11" type="text" class="form-control" v-model="form.data.sms.number" />
+                            </div>
+                            <div>
+                                <DropZone compact :title="logoName || 'Agregar tu logo al centro'" hint="PNG, JPG o SVG" @files="openLogo" />
+                                <div v-if="logo" class="d-flex align-items-center gap-3 mt-2">
+                                    <div class="flex-grow-1">
+                                        <label for="qr-logo-size" class="form-label small mb-0">Tamaño del logo: {{ style.logoSize }} %</label>
+                                        <input id="qr-logo-size" v-model.number="style.logoSize" type="range" class="form-range" min="12" max="28" />
                                     </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-12" class="form-label small fw-semibold">Mensaje</label>
-                                        <input id="qr-generator-campo-12" type="text" class="form-control" v-model="form.data.sms.message" />
-                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeLogo">Quitar logo</button>
                                 </div>
-
-                                <div v-if="form.type === 'whatsapp'" class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-13" class="form-label small fw-semibold">Número</label>
-                                        <input id="qr-generator-campo-13" type="text" class="form-control" v-model="form.data.whatsapp.number" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-14" class="form-label small fw-semibold">Mensaje</label>
-                                        <input id="qr-generator-campo-14" type="text" class="form-control" v-model="form.data.whatsapp.message" />
-                                    </div>
+                            </div>
+                            <div class="row g-3 align-items-end">
+                                <div class="col">
+                                    <label for="qr-caption" class="form-label small fw-semibold">Texto debajo (opcional)</label>
+                                    <input id="qr-caption" v-model="style.caption" type="text" class="form-control" maxlength="40" placeholder="Escanéame" />
                                 </div>
-
-                                <div v-if="form.type === 'zoom'" class="mb-3">
-                                    <label for="qr-generator-campo-15" class="form-label small fw-semibold">Enlace de Zoom</label>
-                                    <input id="qr-generator-campo-15" type="url" class="form-control" v-model="form.data.zoom.url" />
+                                <div v-if="style.caption" class="col-auto d-flex gap-2">
+                                    <input id="qr-caption-bg" v-model="style.captionBackground" type="color" class="form-control form-control-color" aria-label="Fondo del texto" />
+                                    <input id="qr-caption-color" v-model="style.captionColor" type="color" class="form-control form-control-color" aria-label="Color del texto" />
                                 </div>
-
-                                <div v-if="form.type === 'wifi'" class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-16" class="form-label small fw-semibold">SSID</label>
-                                        <input id="qr-generator-campo-16" type="text" class="form-control" v-model="form.data.wifi.ssid" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-17" class="form-label small fw-semibold">Password</label>
-                                        <input id="qr-generator-campo-17" type="text" class="form-control" v-model="form.data.wifi.password" data-share-skip />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-18" class="form-label small fw-semibold">Seguridad</label>
-                                        <select id="qr-generator-campo-18" class="form-select" v-model="form.data.wifi.security">
-                                            <option value="WPA">WPA/WPA2</option>
-                                            <option value="WEP">WEP</option>
-                                            <option value="nopass">Sin contraseña</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-6 d-flex align-items-center">
-                                        <div class="form-check mt-3">
-                                            <input class="form-check-input" type="checkbox" v-model="form.data.wifi.hidden" id="hiddenWifi" />
-                                            <label class="form-check-label small" for="hiddenWifi">Red oculta</label>
-                                        </div>
-                                    </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-sm-4">
+                                    <label for="qr-size" class="form-label small fw-semibold">Ancho en PNG (px)</label>
+                                    <input id="qr-size" v-model.number="style.size" type="number" class="form-control" min="100" max="4000" />
                                 </div>
-
-                                <div v-if="form.type === 'vcard'" class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-19" class="form-label small fw-semibold">Nombre</label>
-                                        <input id="qr-generator-campo-19" type="text" class="form-control" v-model="form.data.vcard.firstName" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-20" class="form-label small fw-semibold">Apellido</label>
-                                        <input id="qr-generator-campo-20" type="text" class="form-control" v-model="form.data.vcard.lastName" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-21" class="form-label small fw-semibold">Teléfono</label>
-                                        <input id="qr-generator-campo-21" type="text" class="form-control" v-model="form.data.vcard.phone" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-22" class="form-label small fw-semibold">Correo</label>
-                                        <input id="qr-generator-campo-22" type="email" class="form-control" v-model="form.data.vcard.email" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-23" class="form-label small fw-semibold">Empresa</label>
-                                        <input id="qr-generator-campo-23" type="text" class="form-control" v-model="form.data.vcard.org" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-24" class="form-label small fw-semibold">Cargo</label>
-                                        <input id="qr-generator-campo-24" type="text" class="form-control" v-model="form.data.vcard.title" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-25" class="form-label small fw-semibold">Sitio web</label>
-                                        <input id="qr-generator-campo-25" type="url" class="form-control" v-model="form.data.vcard.url" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-26" class="form-label small fw-semibold">Dirección</label>
-                                        <input id="qr-generator-campo-26" type="text" class="form-control" v-model="form.data.vcard.address" />
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="qr-generator-campo-27" class="form-label small fw-semibold">Nota</label>
-                                        <textarea id="qr-generator-campo-27" class="form-control" rows="2" v-model="form.data.vcard.note"></textarea>
-                                    </div>
+                                <div class="col-sm-4">
+                                    <label for="qr-margin" class="form-label small fw-semibold">Margen (módulos)</label>
+                                    <input id="qr-margin" v-model.number="style.margin" type="number" class="form-control" min="0" max="12" />
                                 </div>
-
-                                <div v-if="form.type === 'event'" class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-28" class="form-label small fw-semibold">Título</label>
-                                        <input id="qr-generator-campo-28" type="text" class="form-control" v-model="form.data.event.title" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-29" class="form-label small fw-semibold">Lugar</label>
-                                        <input id="qr-generator-campo-29" type="text" class="form-control" v-model="form.data.event.location" />
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="qr-generator-campo-30" class="form-label small fw-semibold">Descripción</label>
-                                        <textarea id="qr-generator-campo-30" class="form-control" rows="2" v-model="form.data.event.description"></textarea>
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-31" class="form-label small fw-semibold">Inicio</label>
-                                        <input id="qr-generator-campo-31" type="datetime-local" class="form-control" v-model="form.data.event.start" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-32" class="form-label small fw-semibold">Fin</label>
-                                        <input id="qr-generator-campo-32" type="datetime-local" class="form-control" v-model="form.data.event.end" />
-                                    </div>
+                                <div class="col-sm-4">
+                                    <label for="qr-correction" class="form-label small fw-semibold">Corrección de errores</label>
+                                    <select id="qr-correction" v-model="style.errorCorrection" class="form-select" :disabled="Boolean(logo)">
+                                        <option value="L">L (más datos)</option>
+                                        <option value="M">M (normal)</option>
+                                        <option value="Q">Q (alta)</option>
+                                        <option value="H">H (máxima)</option>
+                                    </select>
                                 </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-33" class="form-label small fw-semibold">Tamaño (px)</label>
-                                        <input id="qr-generator-campo-33" type="number" class="form-control" v-model.number="form.size" min="180" max="1024" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-34" class="form-label small fw-semibold">Margen (módulos)</label>
-                                        <input id="qr-generator-campo-34" type="number" class="form-control" v-model.number="form.margin" min="0" max="12" />
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-35" class="form-label small fw-semibold">Precisión</label>
-                                        <select id="qr-generator-campo-35" class="form-select" v-model="form.errorCorrection">
-                                            <option v-for="opt in errorCorrectionOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-36" class="form-label small fw-semibold">Color de fondo</label>
-                                        <input id="qr-generator-campo-36" type="color" class="form-control form-control-color" v-model="form.backgroundColor" />
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-37" class="form-label small fw-semibold">Color principal</label>
-                                        <input id="qr-generator-campo-37" type="color" class="form-control form-control-color" v-model="form.darkColor" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="qr-generator-campo-38" class="form-label small fw-semibold">Color claro</label>
-                                        <input id="qr-generator-campo-38" type="color" class="form-control form-control-color" v-model="form.lightColor" />
-                                    </div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" v-model="form.useGradient" id="useGradient" />
-                                        <label class="form-check-label small" for="useGradient">Usar degradado</label>
-                                    </div>
-                                    <div v-if="form.useGradient" class="row g-3 mt-2">
-                                        <div class="col-6">
-                                            <label for="qr-generator-campo-39" class="form-label small fw-semibold">Color inicio</label>
-                                            <input id="qr-generator-campo-39" type="color" class="form-control form-control-color" v-model="form.gradientStart" />
-                                        </div>
-                                        <div class="col-6">
-                                            <label for="qr-generator-campo-40" class="form-label small fw-semibold">Color fin</label>
-                                            <input id="qr-generator-campo-40" type="color" class="form-control form-control-color" v-model="form.gradientEnd" />
-                                        </div>
-                                        <div class="col-12">
-                                            <label for="qr-generator-campo-41" class="form-label small fw-semibold">Tipo</label>
-                                            <select id="qr-generator-campo-41" class="form-select" v-model="form.gradientType">
-                                                <option value="linear">Lineal</option>
-                                                <option value="radial">Radial</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label for="qr-generator-campo-42" class="form-label small fw-semibold">Logo dentro del QR (URL)</label>
-                                    <input id="qr-generator-campo-42" type="url" class="form-control" v-model="form.logoUrl" placeholder="https://..." />
-                                </div>
-
-                                <div class="row g-3 mb-3">
-                                    <div class="col-6">
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" v-model="form.frame" id="frameCheck" />
-                                            <label class="form-check-label small" for="frameCheck">Agregar marco</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-6" v-if="form.frame">
-                                        <label for="qr-generator-campo-43" class="form-label small fw-semibold">Color marco</label>
-                                        <input id="qr-generator-campo-43" type="color" class="form-control form-control-color" v-model="form.frameColor" />
-                                    </div>
-                                    <div class="col-12" v-if="form.frame">
-                                        <label for="qr-generator-campo-44" class="form-label small fw-semibold">Grosor marco (px)</label>
-                                        <input id="qr-generator-campo-44" type="number" class="form-control" v-model.number="form.framePadding" min="6" max="60" />
-                                    </div>
-                                </div>
-
-                                <button class="btn btn-primary w-100" type="button" @click="generateQr">Generar código QR</button>
-                                <div v-if="errorMessage" class="alert alert-danger small mt-3 mb-0" role="alert">{{ errorMessage }}</div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="card shadow-sm border-0 preview-card">
-                            <div class="card-body d-flex flex-column">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">Vista previa</h2>
-                                        <p class="text-muted small mb-0">Personaliza y descarga tu QR.</p>
-                                    </div>
-                                    <div class="d-flex gap-2 align-items-center">
-                                        <button class="btn btn-outline-primary btn-sm" type="button" @click="copyPng" :disabled="!downloadUrl">
-                                            {{ copied ? 'Copiado' : 'Copiar' }}
-                                        </button>
-                                        <button class="btn btn-outline-success btn-sm" type="button" @click="downloadPng" :disabled="!downloadUrl">
-                                            Descargar
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div class="qr-preview mb-3 d-flex justify-content-center align-items-center flex-grow-1">
-                                    <canvas ref="canvasRef" class="img-fluid shadow-sm"></canvas>
-                                </div>
-
-                                <p class="text-muted small mb-0">Todo se genera en tu navegador. No almacenamos tu información.</p>
-                            </div>
-                        </div>
-                    </div>
+                    </section>
                 </div>
 
+                <div class="col-lg-5">
+                    <section class="card shadow-sm border-0 preview-card">
+                        <div class="card-body p-4">
+                            <h2 class="h5 mb-3">Tu código QR</h2>
+                            <div class="qr-stage" :class="{ checkerboard: style.transparent }">
+                                <canvas v-show="isReady" ref="view" role="img" aria-label="Código QR generado"></canvas>
+                                <p v-if="!isReady && !error" class="text-muted text-center mb-0">Completa los datos y el código aparecerá aquí.</p>
+                            </div>
+                            <div aria-live="polite">
+                                <p v-if="check === 'ok'" class="text-success small fw-semibold mt-3 mb-0">✓ Comprobado: el código se lee bien.</p>
+                                <div v-else-if="check === 'fail'" class="alert alert-warning small mt-3 mb-0">No logramos leer este diseño. Usa más contraste, un logo más pequeño o más margen.</div>
+                                <div v-if="warning && check !== 'fail'" class="alert alert-warning small mt-2 mb-0">{{ warning }}</div>
+                                <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
+                            </div>
+                            <div v-if="mode === 'one'" class="d-grid gap-2 mt-3">
+                                <button type="button" class="btn btn-primary" :disabled="!isReady || isWorking" @click="download('image/png')">Descargar PNG</button>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!isReady || isWorking" @click="download('svg')">SVG</button>
+                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!isReady || isWorking" @click="download('image/jpeg')">JPG</button>
+                                    <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!isReady || isWorking" @click="copyImage">Copiar</button>
+                                </div>
+                                <p class="small text-muted mb-0">Para imprimir en grande usa SVG: no pierde nitidez.</p>
+                            </div>
+                            <div v-else class="d-flex gap-2 mt-3">
+                                <button type="button" class="btn btn-primary flex-fill" :disabled="!lines.length || isWorking" @click="downloadMany('png')">ZIP con {{ lines.length }} PNG</button>
+                                <button type="button" class="btn btn-outline-primary flex-fill" :disabled="!lines.length || isWorking" @click="downloadMany('svg')">ZIP con SVG</button>
+                            </div>
+                            <p v-if="status" class="small mt-2 mb-0" role="status">{{ status }}</p>
+                            <p class="small text-muted mt-3 mb-0">Se crea en tu navegador. El código es estático: no caduca ni pasa por nuestro sitio.</p>
+                        </div>
+                    </section>
+                </div>
             </div>
-        </section>
+        </div>
     </div>
 </template>
 
 <style scoped>
-.qr-preview {
-    min-height: 360px;
-    background: #f8f9fa;
-    border-radius: 12px;
-    padding: 16px;
+.qr-stage {
+    display: grid;
+    place-items: center;
+    min-height: 320px;
+    padding: 1rem;
+    background-color: #f8fafa;
+    border-radius: 0.8rem;
 }
 
-canvas {
+.qr-stage canvas {
     max-width: 100%;
-    height: auto;
+    max-height: 440px;
+}
+
+.color-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.color-row > :last-child {
+    margin-left: auto;
 }
 </style>

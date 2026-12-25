@@ -1,477 +1,342 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { contrast, dominantColors, formats, hexToRgb, hslToRgb, parseColor, readableOn, rgbToHex, rgbToHsl, shades } from '@/lib/color';
+import { copyText, downloadText } from '@/lib/files';
+import { createCanvas, loadImage } from '@/lib/images';
+import DropZone from '@/Components/DropZone.vue';
+import Segmented from '@/Components/Segmented.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
 
-defineOptions({
-    layout: AppLayout,
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
+
+const colorInput = ref('#2563EB');
+const lastValid = ref('#2563EB');
+const parsed = computed(() => parseColor(colorInput.value));
+const base = computed(() => {
+    if (parsed.value) lastValid.value = parsed.value;
+    return lastValid.value;
 });
+const setBase = (hex) => (colorInput.value = hex);
 
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
+const canPick = ref(false);
+onMounted(() => (canPick.value = 'EyeDropper' in window));
+async function pickFromScreen() {
+    try {
+        setBase((await new window.EyeDropper().open()).sRGBHex.toUpperCase());
+    } catch {
+        // La persona canceló la selección.
+    }
+}
+
+const copied = ref('');
+async function copy(value) {
+    copied.value = (await copyText(value)) ? value : '';
+    setTimeout(() => (copied.value = ''), 1500);
+}
+
+// -------------------- ARMONÍAS --------------------
+const harmony = ref('analogous');
+const harmonies = {
+    analogous: { label: 'Análogos', help: 'Tonos vecinos en la rueda: tranquilos y fáciles de combinar.', deltas: [-60, -30, 0, 30, 60] },
+    complementary: { label: 'Complementario', help: 'El color opuesto, para lograr el mayor contraste de tono.', deltas: [0, 180] },
+    triad: { label: 'Tríada', help: 'Tres tonos a la misma distancia: vivos y equilibrados.', deltas: [0, 120, 240] },
+    split: { label: 'Complementario dividido', help: 'Los dos vecinos del opuesto: contraste más suave.', deltas: [0, 150, 210] },
+    square: { label: 'Cuadrado', help: 'Cuatro tonos cada 90°. Funciona mejor si uno domina.', deltas: [0, 90, 180, 270] },
+    mono: { label: 'Monocromático', help: 'Un solo tono con distinta luminosidad.', lights: [-30, -15, 0, 15, 30] },
+};
+const harmonyColors = computed(() => {
+    const { h, s, l } = rgbToHsl(hexToRgb(base.value));
+    const { deltas, lights } = harmonies[harmony.value];
+    if (lights) return lights.map((delta) => (delta ? rgbToHex(hslToRgb({ h, s, l: Math.min(96, Math.max(6, l + delta)) })) : base.value));
+    return deltas.map((delta) => (delta ? rgbToHex(hslToRgb({ h: (h + delta + 360) % 360, s, l })) : base.value));
 });
+const scale = computed(() => shades(base.value));
 
-const colorInput = ref('#2563eb');
-const sanitizedHex = computed(() => sanitizeHex(colorInput.value));
-const isValidHex = computed(() => sanitizedHex.value.length === 7);
-
-const colorMeta = computed(() => {
-    if (!isValidHex.value) {
-        return null;
-    }
-
-    const hex = sanitizedHex.value;
-    const rgb = hexToRgb(hex);
-    const hsl = rgbToHsl(rgb);
-    const hsv = rgbToHsv(rgb);
-    const cmyk = rgbToCmyk(rgb);
-
-    return {
-        hex,
-        rgb,
-        hsl,
-        hsv,
-        cmyk,
-        palette: buildPalette(hsl),
-    };
-});
-
-const paletteDefinitions = [
-    {
-        label: 'Colores complementarios',
-        description: 'El color opuesto en la rueda cromática para generar contraste inmediato.',
-        deltas: [0, 180],
-        labels: ['Color base', 'Complementario'],
-    },
-    {
-        label: 'La triada de colores',
-        description: 'Tres tonos equidistantes que mantienen armonía y energía balanceada.',
-        deltas: [0, 120, 240],
-        labels: ['Color base', 'Triada 1', 'Triada 2'],
-    },
-    {
-        label: 'Colores análogos',
-        description: 'Tonos cercanos entre sí que mantienen unidad cromática.',
-        deltas: [-30, 0, 30],
-        labels: ['Análogo oscuro', 'Color base', 'Análogo claro'],
-    },
-    {
-        label: 'Splits complementarios',
-        description: 'El complementario y los dos tonos adyacentes para más sutileza.',
-        deltas: [0, 150, 210],
-        labels: ['Color base', 'Split 1', 'Split 2'],
-    },
-    {
-        label: 'Cuadrado cromático',
-        description: 'Cuatro tonos distribuidos cada 90° para paletas dinámicas.',
-        deltas: [0, 90, 180, 270],
-        labels: ['Color base', 'Cuadrado 1', 'Cuadrado 2', 'Cuadrado 3'],
-    },
-];
-
-const paletteGroups = computed(() => {
-    if (!colorMeta.value) {
-        return [];
-    }
-
-    const baseHsl = colorMeta.value.hsl;
-
-    const normalizeHue = (value) => ((value % 360) + 360) % 360;
-
-    return paletteDefinitions.map((definition) => ({
-        label: definition.label,
-        description: definition.description,
-        colors: definition.deltas.map((delta, index) => {
-            const hue = normalizeHue(baseHsl.h + delta);
-            const rgb = hslToRgb({ h: hue, s: baseHsl.s, l: baseHsl.l });
-
-            return {
-                hex: rgbToHex(rgb),
-                textColor: getContrastColor(rgb),
-                label: definition.labels?.[index] || (delta === 0 ? 'Color base' : `${delta >= 0 ? '+' : ''}${delta}°`),
-            };
-        }),
-    }));
-});
-
-const formatList = computed(() => {
-    const meta = colorMeta.value;
-    if (!meta) {
-        return [];
-    }
-
-    const { hex, rgb, hsl, hsv, cmyk } = meta;
-
-    return [
-        { label: 'HEX', value: hex },
-        { label: 'RGB', value: `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` },
-        { label: 'RGBA', value: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 1)` },
-        { label: 'HSL', value: `hsl(${Math.round(hsl.h)}, ${Math.round(hsl.s)}%, ${Math.round(hsl.l)}%)` },
-        { label: 'HSV', value: `hsv(${Math.round(hsv.h)}, ${Math.round(hsv.s)}%, ${Math.round(hsv.v)}%)` },
-        {
-            label: 'CMYK',
-            value: `${Math.round(cmyk.c)}% · ${Math.round(cmyk.m)}% · ${Math.round(cmyk.y)}% · ${Math.round(cmyk.k)}%`,
-        },
-    ];
-});
-
-const previewStyle = computed(() => ({
-    background: colorMeta.value ? colorMeta.value.hex : '#e2e8f0',
-}));
-
-const previewContrastColor = computed(() => (colorMeta.value ? getContrastColor(colorMeta.value.rgb) : '#0f172a'));
-
-onMounted(() => {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-});
-
-function sanitizeHex(value) {
-    if (!value) {
-        return '';
-    }
-
-    const cleaned = value.trim().replace(/[^a-fA-F0-9]/g, '');
-
-    if (cleaned.length === 3) {
-        return `#${cleaned
-            .split('')
-            .map((char) => `${char}${char}`)
-            .join('')
-            .toUpperCase()}`;
-    }
-
-    if (cleaned.length >= 6) {
-        return `#${cleaned.slice(0, 6).toUpperCase()}`;
-    }
-
-    return '';
+// -------------------- PALETA PROPIA --------------------
+const palette = ref([]);
+function toPalette(colors) {
+    palette.value = colors.slice(0, 8).map((hex) => ({ hex, locked: palette.value.find((item) => item.hex === hex)?.locked || false }));
 }
-
-function hexToRgb(hex) {
-    const clean = hex.replace('#', '');
-    const r = parseInt(clean.substring(0, 2), 16);
-    const g = parseInt(clean.substring(2, 4), 16);
-    const b = parseInt(clean.substring(4, 6), 16);
-
-    return { r, g, b };
-}
-
-function rgbToHex({ r, g, b }) {
-    const toHex = (value) => value.toString(16).padStart(2, '0');
-    return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
-}
-
-function rgbToHsl({ r, g, b }) {
-    const rNorm = r / 255;
-    const gNorm = g / 255;
-    const bNorm = b / 255;
-    const max = Math.max(rNorm, gNorm, bNorm);
-    const min = Math.min(rNorm, gNorm, bNorm);
-    const delta = max - min;
-
-    let h = 0;
-    if (delta !== 0) {
-        if (max === rNorm) {
-            h = ((gNorm - bNorm) / delta) % 6;
-        } else if (max === gNorm) {
-            h = (bNorm - rNorm) / delta + 2;
-        } else {
-            h = (rNorm - gNorm) / delta + 4;
-        }
-        h *= 60;
-        if (h < 0) {
-            h += 360;
-        }
-    }
-
-    const l = (max + min) / 2;
-    const s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
-
-    return {
-        h,
-        s: s * 100,
-        l: l * 100,
-    };
-}
-
-function rgbToHsv({ r, g, b }) {
-    const rNorm = r / 255;
-    const gNorm = g / 255;
-    const bNorm = b / 255;
-    const max = Math.max(rNorm, gNorm, bNorm);
-    const min = Math.min(rNorm, gNorm, bNorm);
-    const delta = max - min;
-
-    let h = 0;
-    if (delta !== 0) {
-        if (max === rNorm) {
-            h = ((gNorm - bNorm) / delta) % 6;
-        } else if (max === gNorm) {
-            h = (bNorm - rNorm) / delta + 2;
-        } else {
-            h = (rNorm - gNorm) / delta + 4;
-        }
-        h *= 60;
-        if (h < 0) {
-            h += 360;
-        }
-    }
-
-    const s = max === 0 ? 0 : delta / max;
-    const v = max;
-
-    return {
-        h,
-        s: s * 100,
-        v: v * 100,
-    };
-}
-
-function rgbToCmyk({ r, g, b }) {
-    const rNorm = r / 255;
-    const gNorm = g / 255;
-    const bNorm = b / 255;
-    const k = 1 - Math.max(rNorm, gNorm, bNorm);
-
-    if (k === 1) {
-        return { c: 0, m: 0, y: 0, k: 100 };
-    }
-
-    const c = (1 - rNorm - k) / (1 - k);
-    const m = (1 - gNorm - k) / (1 - k);
-    const y = (1 - bNorm - k) / (1 - k);
-
-    return {
-        c: c * 100,
-        m: m * 100,
-        y: y * 100,
-        k: k * 100,
-    };
-}
-
-function hslToRgb({ h, s, l }) {
-    const hNorm = h / 360;
-    const sNorm = s / 100;
-    const lNorm = l / 100;
-
-    if (sNorm === 0) {
-        const gray = Math.round(lNorm * 255);
-        return { r: gray, g: gray, b: gray };
-    }
-
-    const q = lNorm < 0.5 ? lNorm * (1 + sNorm) : lNorm + sNorm - lNorm * sNorm;
-    const p = 2 * lNorm - q;
-
-    const r = hueToRgb(p, q, hNorm + 1 / 3);
-    const g = hueToRgb(p, q, hNorm);
-    const b = hueToRgb(p, q, hNorm - 1 / 3);
-
-    return {
-        r: Math.round(r * 255),
-        g: Math.round(g * 255),
-        b: Math.round(b * 255),
-    };
-}
-
-function hueToRgb(p, q, t) {
-    let temp = t;
-
-    if (temp < 0) {
-        temp += 1;
-    }
-    if (temp > 1) {
-        temp -= 1;
-    }
-    if (temp < 1 / 6) {
-        return p + (q - p) * 6 * temp;
-    }
-    if (temp < 1 / 2) {
-        return q;
-    }
-    if (temp < 2 / 3) {
-        return p + (q - p) * (2 / 3 - temp) * 6;
-    }
-
-    return p;
-}
-
-function buildPalette(hsl) {
-    const steps = [
-        { delta: -28, label: 'Muy oscuro' },
-        { delta: -12, label: 'Oscuro' },
-        { delta: 0, label: 'Base' },
-        { delta: 12, label: 'Claro' },
-        { delta: 28, label: 'Muy claro' },
-    ];
-
-    return steps.map(({ delta, label }) => {
-        const lightness = clamp(hsl.l + delta, 3, 97);
-        const rgb = hslToRgb({ h: hsl.h, s: hsl.s, l: lightness });
-
-        return {
-            label,
-            hex: rgbToHex(rgb),
-            textColor: getContrastColor(rgb),
-            delta,
-        };
+toPalette(harmonyColors.value);
+function shuffle() {
+    const size = palette.value.length || 5;
+    const anchor = palette.value.find((item) => item.locked);
+    const hue = anchor ? rgbToHsl(hexToRgb(anchor.hex)).h : Math.random() * 360;
+    const spread = [25, 40, 120, 150, 180][Math.floor(Math.random() * 5)];
+    const saturation = 35 + Math.random() * 45;
+    palette.value = Array.from({ length: size }, (_, index) => {
+        const current = palette.value[index];
+        if (current?.locked) return current;
+        const l = 22 + (index / Math.max(1, size - 1)) * 66 + (Math.random() * 8 - 4);
+        return { hex: rgbToHex(hslToRgb({ h: (hue + spread * (index % 3) + 360) % 360, s: saturation, l })), locked: false };
     });
 }
 
-function clamp(value, min, max) {
-    return Math.min(Math.max(value, min), max);
+// -------------------- DESDE UNA IMAGEN --------------------
+const imageColors = ref([]);
+const imageError = ref('');
+const imageUrl = ref('');
+const amount = ref(6);
+let imagePixels = null;
+async function openImage([file]) {
+    imageError.value = '';
+    try {
+        const { image, width, height, release } = await loadImage(file);
+        const ratio = Math.min(1, 240 / Math.max(width, height));
+        const { canvas, context } = createCanvas(width * ratio, height * ratio);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        release();
+        imagePixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        imageUrl.value = canvas.toDataURL();
+        extract();
+    } catch {
+        imageError.value = 'No pudimos leer la imagen.';
+    }
+}
+function extract() {
+    if (imagePixels) imageColors.value = dominantColors(imagePixels, amount.value);
 }
 
-function getContrastColor({ r, g, b }) {
-    // Luminancia relativa (WCAG): se elige el texto con más contraste sobre el color.
-    const channel = (value) => {
-        const c = value / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    };
-    const luminance = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-    return luminance > 0.179 ? '#000000' : '#ffffff';
-}
+// -------------------- CONTRASTE --------------------
+const textInput = ref('#FFFFFF');
+const backgroundInput = ref('#2563EB');
+const textColor = computed(() => parseColor(textInput.value));
+const backgroundColor = computed(() => parseColor(backgroundInput.value));
+const ratio = computed(() => (textColor.value && backgroundColor.value ? contrast(textColor.value, backgroundColor.value) : 0));
+const levels = computed(() => [
+    ['Texto normal, AA', 4.5], ['Texto normal, AAA', 7], ['Texto grande, AA', 3], ['Texto grande, AAA', 4.5], ['Botones e iconos', 3],
+].map(([label, minimum]) => ({ label, minimum, passes: ratio.value >= minimum })));
+/** Aclara u oscurece el texto lo justo para llegar a 4,5. */
+const suggestion = computed(() => {
+    if (!textColor.value || !backgroundColor.value || ratio.value >= 4.5) return '';
+    const hsl = rgbToHsl(hexToRgb(textColor.value));
+    for (let step = 1; step <= 100; step++) {
+        for (const l of [hsl.l - step, hsl.l + step]) {
+            if (l < 0 || l > 100) continue;
+            const hex = rgbToHex(hslToRgb({ ...hsl, l }));
+            if (contrast(hex, backgroundColor.value) >= 4.5) return hex;
+        }
+    }
+    return '';
+});
+
+// -------------------- EXPORTAR --------------------
+const exportSource = ref('scale');
+const exportFormat = ref('css');
+const exportText = computed(() => {
+    const isScale = exportSource.value === 'scale';
+    const items = isScale ? scale.value.map(({ step, hex }) => [step, hex]) : palette.value.map(({ hex }, index) => [index + 1, hex]);
+    const line = (build) => items.map(([key, hex]) => build(key, hex)).join('\n');
+    switch (exportFormat.value) {
+        case 'scss':
+            return line((key, hex) => `$color-${key}: ${hex};`);
+        case 'tailwind4':
+            return `@theme {\n${line((key, hex) => `    --color-marca-${key}: ${hex};`)}\n}`;
+        case 'tailwind3':
+            return `// tailwind.config.js → theme.extend.colors\nmarca: {\n${line((key, hex) => `    ${key}: '${hex}',`)}\n},`;
+        case 'json':
+            return JSON.stringify(Object.fromEntries(items), null, 2);
+        case 'list':
+            return items.map(([, hex]) => hex).join(', ');
+        default:
+            return `:root {\n${line((key, hex) => `    --color-${key}: ${hex};`)}\n}`;
+    }
+});
+const extensions = { css: 'css', scss: 'scss', tailwind4: 'css', tailwind3: 'js', json: 'json', list: 'txt' };
 </script>
 
 <template>
     <div class="tool-page">
-
-        <section class="py-4">
-            <div class="container">
-                <div class="row g-4">
-                    <div class="col-lg-5">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">Color base</h2>
-                                        <p class="text-muted small mb-0">Escribe un hexadecimal completo (ej: #ef4444).</p>
-                                    </div>
-                                    <span :class="[ 'badge', isValidHex ? 'bg-success' : colorInput ? 'bg-warning text-dark' : 'bg-secondary-subtle text-dark' ]">
-                                        {{ isValidHex ? 'Válido' : colorInput ? 'Pendiente' : 'Listo' }}
-                                    </span>
-                                </div>
-
-                                <div class="input-group input-group-lg">
-                                    <span class="input-group-text fw-semibold">HEX</span>
-                                    <input aria-label="Color en formato HEX"
-                                        v-model="colorInput"
-                                        type="text"
-                                        placeholder="#1A2B3C"
-                                        class="form-control form-control-lg"
-                                    />
-                                </div>
-
-                                <p v-if="colorInput && !isValidHex" class="form-text text-danger mt-2">
-                                    Ingresa un hexadecimal válido de 6 caracteres.
-                                </p>
-
-                                <div class="rounded-3 overflow-hidden mt-3" :style="previewStyle">
-                                    <div class="p-4 text-center" :style="{ color: previewContrastColor }">
-                                        <p class="mb-1 small">Vista previa del color</p>
-                                        <strong class="fs-5">{{ colorMeta ? colorMeta.hex : '#______' }}</strong>
-                                    </div>
-                                </div>
-
-                                <div class="mt-3 text-muted small">
-                                    Todos los cálculos se realizan en tu navegador y no se comparte el valor con terceros.
-                                </div>
+        <div class="container py-4 d-grid gap-4">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <section class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4">
+                            <h2 class="h5 mb-3">Color base</h2>
+                            <label for="color-input" class="form-label small fw-semibold">HEX, RGB, HSL o CMYK</label>
+                            <div class="d-flex gap-2">
+                                <input :value="base" type="color" class="form-control form-control-color flex-none" aria-label="Selector de color" data-share-skip @input="setBase($event.target.value.toUpperCase())" />
+                                <input id="color-input" v-model="colorInput" type="text" class="form-control" placeholder="#1A2B3C o rgb(26, 43, 60)" autocomplete="off" />
+                                <button v-if="canPick" type="button" class="btn btn-outline-primary flex-none" @click="pickFromScreen">Cuentagotas</button>
                             </div>
+                            <p v-if="colorInput && !parsed" class="text-danger small mt-2 mb-0" role="alert">Ingresa un color válido, por ejemplo #2563EB, rgb(37, 99, 235) o hsl(221, 83%, 53%).</p>
+                            <div class="color-sample mt-3" :style="{ background: base, color: readableOn(base) }">{{ base }}</div>
                         </div>
-                    </div>
-
-                    <div class="col-lg-7">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body d-flex flex-column">
-                                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">Conversiones disponibles</h2>
-                                        <p class="text-muted small mb-0">Copialas directamente para usar en CSS, diseño o impresión.</p>
-                                    </div>
-                                    <span class="badge bg-secondary-subtle text-dark">{{ formatList.length }} formatos</span>
-                                </div>
-
-                                <ul v-if="formatList.length" class="list-group list-group-flush mb-3">
-                                    <li
-                                        v-for="format in formatList"
-                                        :key="format.label"
-                                        class="list-group-item d-flex justify-content-between align-items-center small"
-                                    >
-                                        <span class="text-muted">{{ format.label }}</span>
-                                        <span class="fw-semibold text-end">{{ format.value }}</span>
-                                    </li>
-                                </ul>
-
-                                <p v-else class="text-muted small mb-0">
-                                    Ingresa un hexadecimal válido para ver todas las conversiones disponibles.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                    </section>
                 </div>
-
-                <div class="row g-4 mt-4" v-if="colorMeta">
-                    <div class="col-12">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-body">
-                                <h2 class="h5 fw-semibold mb-3">Paleta tonal relacionada</h2>
-                                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-5 g-3">
-                                    <div v-for="swatch in colorMeta.palette" :key="swatch.hex">
-                                        <div
-                                            class="rounded-3 p-3 h-100 d-flex flex-column justify-content-between"
-                                            :style="{ backgroundColor: swatch.hex, color: swatch.textColor }"
-                                        >
-                                            <span class="small text-uppercase">{{ swatch.label }}</span>
-                                            <strong class="fs-5">{{ swatch.hex }}</strong>
-                                            <span class="small">
-                                                {{ swatch.delta === 0 ? 'Color base' : swatch.delta > 0 ? `+${swatch.delta}% luminosidad` : `${swatch.delta}% luminosidad` }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                <div class="col-lg-7">
+                    <section class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4">
+                            <h2 class="h5 mb-2">Conversiones</h2>
+                            <ul class="list-group list-group-flush">
+                                <li v-for="format in formats(base)" :key="format.label" class="list-group-item px-0 d-flex align-items-center gap-3">
+                                    <span class="text-muted small" style="width: 3.8rem">{{ format.label }}</span>
+                                    <span class="fw-semibold flex-grow-1 font-monospace small">{{ format.value }}</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Copiar ${format.label}`" @click="copy(format.value)">{{ copied === format.value ? 'Copiado' : 'Copiar' }}</button>
+                                </li>
+                            </ul>
                         </div>
-                    </div>
+                    </section>
                 </div>
-
-                <div class="row g-4 mt-4" v-if="paletteGroups.length">
-                    <div class="col-lg-6" v-for="group in paletteGroups" :key="group.label">
-                        <div class="card shadow-sm border-0 h-100">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <div>
-                                        <h2 class="h5 fw-semibold mb-1">{{ group.label }}</h2>
-                                        <p class="text-muted small mb-0">{{ group.description }}</p>
-                                    </div>
-                                </div>
-
-                                <div class="row row-cols-1 row-cols-sm-2 g-3 mt-3">
-                                    <div v-for="color in group.colors" :key="color.hex" class="col">
-                                        <div
-                                            class="rounded-3 p-3 h-100 d-flex flex-column justify-content-between"
-                                            :style="{ backgroundColor: color.hex, color: color.textColor }"
-                                        >
-                                            <span class="small text-uppercase">{{ color.label }}</span>
-                                            <strong class="fs-5">{{ color.hex }}</strong>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
             </div>
-        </section>
+
+            <section class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-1">Escala de tonos</h2>
+                    <p class="text-muted small">Lista para botones, fondos y bordes. Toca un tono para copiarlo.</p>
+                    <div class="swatches">
+                        <button v-for="item in scale" :key="item.step" type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Copiar ${item.hex}, tono ${item.step}`" @click="copy(item.hex)">
+                            <strong>{{ item.step }}</strong><span>{{ copied === item.hex ? 'Copiado' : item.hex }}</span><span v-if="item.isBase">base</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card shadow-sm border-0">
+                <div class="card-body p-4 d-grid gap-3">
+                    <h2 class="h5 mb-0">Combinaciones</h2>
+                    <Segmented v-model="harmony" label="Tipo de armonía" wrap :options="Object.entries(harmonies).map(([value, item]) => [value, item.label])" />
+                    <p class="text-muted small mb-0">{{ harmonies[harmony].help }}</p>
+                    <div class="swatches">
+                        <button v-for="hex in harmonyColors" :key="hex" type="button" :style="{ background: hex, color: readableOn(hex) }" :aria-label="`Copiar ${hex}`" @click="copy(hex)"><strong>{{ copied === hex ? 'Copiado' : hex }}</strong></button>
+                    </div>
+                    <div><button type="button" class="btn btn-sm btn-outline-primary" @click="toPalette(harmonyColors)">Usar en mi paleta</button></div>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <section class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4 d-grid gap-3 align-content-start">
+                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                                <h2 class="h5 mb-0">Mi paleta</h2>
+                                <button type="button" class="btn btn-sm btn-primary" @click="shuffle">Generar otra</button>
+                            </div>
+                            <p class="small text-muted mb-0">Fija los colores que te gusten y genera el resto.</p>
+                            <ul class="list-unstyled d-grid gap-2 mb-0">
+                                <li v-for="(item, index) in palette" :key="index" class="palette-row">
+                                    <button type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Copiar ${item.hex}`" @click="copy(item.hex)">{{ copied === item.hex ? 'Copiado' : item.hex }}</button>
+                                    <button type="button" class="btn btn-sm" :class="item.locked ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="item.locked" :aria-label="`Fijar ${item.hex}`" @click="item.locked = !item.locked">{{ item.locked ? 'Fijo' : 'Fijar' }}</button>
+                                </li>
+                            </ul>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-lg-6">
+                    <section class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4 d-grid gap-3 align-content-start">
+                            <h2 class="h5 mb-0">Colores de una imagen</h2>
+                            <DropZone :compact="Boolean(imageUrl)" title="Sube una foto o un logo" hint="Se analiza en tu navegador" @files="openImage" />
+                            <div v-if="imageError" class="alert alert-danger small mb-0" role="alert">{{ imageError }}</div>
+                            <template v-if="imageColors.length">
+                                <div class="d-flex gap-3 align-items-center">
+                                    <img :src="imageUrl" alt="Imagen analizada" class="rounded" style="max-width: 110px; max-height: 90px" />
+                                    <div class="flex-grow-1">
+                                        <label for="image-amount" class="form-label small mb-0">Cantidad de colores: {{ amount }}</label>
+                                        <input id="image-amount" v-model.number="amount" type="range" class="form-range" min="3" max="8" @input="extract" />
+                                    </div>
+                                </div>
+                                <div class="swatches">
+                                    <button v-for="item in imageColors" :key="item.hex" type="button" :style="{ background: item.hex, color: readableOn(item.hex) }" :aria-label="`Usar ${item.hex} como color base`" @click="setBase(item.hex)"><strong>{{ item.hex }}</strong><span>{{ item.percent }} %</span></button>
+                                </div>
+                                <div><button type="button" class="btn btn-sm btn-outline-primary" @click="toPalette(imageColors.map((item) => item.hex))">Usar en mi paleta</button></div>
+                            </template>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <section class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4 d-grid gap-3 align-content-start">
+                            <h2 class="h5 mb-0">Contraste para leer bien (WCAG)</h2>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="contrast-text" class="form-label small fw-semibold">Texto</label>
+                                    <div class="d-flex gap-2"><input :value="textColor || '#000000'" type="color" class="form-control form-control-color flex-none" aria-label="Elegir color del texto" data-share-skip @input="textInput = $event.target.value.toUpperCase()" /><input id="contrast-text" v-model="textInput" type="text" class="form-control" /></div>
+                                </div>
+                                <div class="col-6">
+                                    <label for="contrast-background" class="form-label small fw-semibold">Fondo</label>
+                                    <div class="d-flex gap-2"><input :value="backgroundColor || '#ffffff'" type="color" class="form-control form-control-color flex-none" aria-label="Elegir color de fondo" data-share-skip @input="backgroundInput = $event.target.value.toUpperCase()" /><input id="contrast-background" v-model="backgroundInput" type="text" class="form-control" /></div>
+                                </div>
+                            </div>
+                            <template v-if="ratio">
+                                <div class="p-3 rounded" aria-hidden="true" :style="{ color: textColor, background: backgroundColor }"><span class="fs-4 fw-bold d-block">Título de ejemplo</span>Texto normal para comprobar la lectura.</div>
+                                <p class="mb-0">Relación de contraste: <strong>{{ ratio.toFixed(2) }} : 1</strong></p>
+                                <ul class="list-unstyled small mb-0">
+                                    <li v-for="level in levels" :key="level.label" class="d-flex justify-content-between border-bottom py-1"><span>{{ level.label }} (mínimo {{ level.minimum }})</span><strong :class="level.passes ? 'text-success' : 'text-danger'">{{ level.passes ? 'Cumple' : 'No cumple' }}</strong></li>
+                                </ul>
+                                <p v-if="suggestion" class="small mb-0">Prueba el texto en <button type="button" class="btn btn-sm btn-outline-primary" @click="textInput = suggestion">{{ suggestion }}</button> para cumplir AA.</p>
+                            </template>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-lg-6">
+                    <section class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4 d-grid gap-3 align-content-start">
+                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                                <h2 class="h5 mb-0">Exportar</h2>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-primary" @click="copy(exportText)">{{ copied === exportText ? 'Copiado' : 'Copiar' }}</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" @click="downloadText(exportText, `colores.${extensions[exportFormat]}`)">Descargar</button>
+                                </div>
+                            </div>
+                            <Segmented v-model="exportSource" label="Colores que se exportan" :options="[['scale', 'Escala de tonos'], ['palette', 'Mi paleta']]" />
+                            <Segmented v-model="exportFormat" label="Formato de exportación" wrap :options="[['css', 'CSS'], ['scss', 'SCSS'], ['tailwind4', 'Tailwind 4'], ['tailwind3', 'Tailwind 3'], ['json', 'JSON'], ['list', 'Lista']]" />
+                            <pre class="tool-output small" tabindex="0">{{ exportText }}</pre>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
 
 <style scoped>
-input.form-control {
-    text-transform: uppercase;
+.flex-none {
+    flex: none;
+}
+
+.color-sample {
+    display: grid;
+    place-items: center;
+    min-height: 150px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    border: 1px solid var(--tb-line);
+    border-radius: 0.8rem;
+}
+
+.swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 0.4rem;
+}
+
+.swatches button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 74px;
+    padding: 0.4rem 0.2rem;
+    font-size: 0.8rem;
+    border: 1px solid rgba(6, 42, 51, 0.15);
+    border-radius: 0.6rem;
+}
+
+.palette-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.palette-row > :first-child {
+    flex: 1;
+    min-height: 44px;
+    font-weight: 600;
+    border: 1px solid rgba(6, 42, 51, 0.15);
+    border-radius: 0.6rem;
 }
 </style>

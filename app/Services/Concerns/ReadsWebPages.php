@@ -6,10 +6,16 @@ use App\Exceptions\BlockedUrlException;
 use App\Services\SafeHttpClient;
 use DOMDocument;
 use DOMXPath;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 trait ReadsWebPages
 {
+    /** Respuesta directa del sitio; null si el contenido vino del lector público o se pegó a mano. */
+    private ?Response $pageResponse = null;
+
+    private ?int $pageMilliseconds = null;
+
     private function normalizeUrl(string $url): ?string
     {
         $url = trim($url);
@@ -32,9 +38,16 @@ trait ReadsWebPages
     {
         $headers = ['Accept' => 'text/html,application/xhtml+xml', 'User-Agent' => $userAgent];
 
+        $this->pageResponse = null;
+        $this->pageMilliseconds = null;
+
         try {
+            $start = microtime(true);
             $response = app(SafeHttpClient::class)->get($url, $headers, $timeout);
             if ($response->successful()) {
+                $this->pageResponse = $response;
+                $this->pageMilliseconds = (int) round((microtime(true) - $start) * 1000);
+
                 return [$this->toUtf8($response->body(), $response->header('Content-Type')), false];
             }
         } catch (BlockedUrlException $e) {
@@ -98,5 +111,24 @@ trait ReadsWebPages
         $root = ($preferMain ? $xpath->query('//main')->item(0) : null) ?? $xpath->query('//body')->item(0) ?? $copy;
 
         return trim(preg_replace('/\s+/u', ' ', $root->textContent) ?? '');
+    }
+
+    /** Encabezados H1-H6 del lector público, que devuelve Markdown. */
+    private function readerToHtml(string $text): string
+    {
+        $title = preg_match('/^Title:\s*(.+)$/m', $text, $match) ? '<title>'.e(trim($match[1])).'</title>' : '';
+        $content = preg_replace('/^.*?Markdown Content:\s*/s', '', $text) ?? $text;
+        $body = '';
+        foreach (preg_split('/\r?\n/', $content) ?: [] as $line) {
+            $line = trim($line);
+            if (preg_match('/^(#{1,6})\s+(.+)$/', $line, $match)) {
+                $level = strlen($match[1]);
+                $body .= "<h{$level}>".e($match[2])."</h{$level}>\n";
+            } elseif ($line !== '') {
+                $body .= '<p>'.e($line)."</p>\n";
+            }
+        }
+
+        return "<html><head>{$title}</head><body>{$body}</body></html>";
     }
 }

@@ -1,422 +1,297 @@
 <script setup>
-import { ref } from 'vue';
-import axios from 'axios';
-import { serverErrorMessage } from '@/lib/httpError';
-import ToolIcon from '@/Components/ToolIcon.vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { baseName } from '@/lib/files';
+import { createCanvas, exportCanvas, loadImage, writableType } from '@/lib/images';
+import { useImageBatch } from '@/lib/useImageBatch';
+import DropZone from '@/Components/DropZone.vue';
+import ImageQueue from '@/Components/ImageQueue.vue';
+import ImageResults from '@/Components/ImageResults.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-defineOptions({
-    layout: AppLayout,
-});
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
 
-// -------------------- ESTADO --------------------
-const baseFile = ref(null);
-const watermarkFile = ref(null);
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
 
-const basePreview = ref(null);
-const watermarkPreview = ref(null);
-const resultPreview = ref(null);
-
-const baseInfo = ref(null);
-const watermarkInfo = ref(null);
-
-const position = ref('bottom-right');
+const kind = ref('text'); // text | image
+const text = ref('© Tu marca');
+const font = ref('Arial');
+const bold = ref(true);
+const color = ref('#ffffff');
+const shadow = ref(true);
 const opacity = ref(60);
-const scalePercent = ref(30);
-const outputFormat = ref('png');
+const size = ref(30);
+const rotation = ref(0);
+const margin = ref(4);
+const position = ref('bottom-right');
+const spacing = ref(60);
+const format = ref('original');
+const logoName = ref('');
+let logo = null;
+const logoVersion = ref(0);
 
-const isProcessing = ref(false);
-const errorMessage = ref(null);
+const positions = [
+    ['top-left', 'Arriba a la izquierda'], ['top', 'Arriba al centro'], ['top-right', 'Arriba a la derecha'],
+    ['left', 'Centro izquierda'], ['center', 'Centro'], ['right', 'Centro derecha'],
+    ['bottom-left', 'Abajo a la izquierda'], ['bottom', 'Abajo al centro'], ['bottom-right', 'Abajo a la derecha'],
+];
+const fonts = ['Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Impact'];
+const isReady = computed(() => (kind.value === 'text' ? text.value.trim() !== '' : logoVersion.value > 0));
 
-// -------------------- HELPERS --------------------
-function formatBytes(bytes) {
-    if (!bytes && bytes !== 0) return '';
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    const value = bytes / Math.pow(1024, i);
-    return `${value.toFixed(2)} ${sizes[i]}`;
-}
-
-function onBaseChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    baseFile.value = file;
-    baseInfo.value = {
-        name: file.name,
-        size: formatBytes(file.size),
-        type: file.type,
-    };
-    errorMessage.value = null;
-    resultPreview.value = null;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-        basePreview.value = event.target?.result || null;
-    };
-    reader.readAsDataURL(file);
-}
-
-function onWatermarkChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    watermarkFile.value = file;
-    watermarkInfo.value = {
-        name: file.name,
-        size: formatBytes(file.size),
-        type: file.type,
-    };
-    errorMessage.value = null;
-    resultPreview.value = null;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-        watermarkPreview.value = event.target?.result || null;
-    };
-    reader.readAsDataURL(file);
-}
-
-// -------------------- API CALL --------------------
-async function applyWatermark() {
-    if (!baseFile.value) {
-        errorMessage.value = 'Por favor sube la imagen base.';
-        return;
-    }
-    if (!watermarkFile.value) {
-        errorMessage.value = 'Por favor sube la imagen que será la marca de agua.';
-        return;
-    }
-
-    errorMessage.value = null;
-    isProcessing.value = true;
-    resultPreview.value = null;
-
+async function openLogo([file]) {
     try {
-        const formData = new FormData();
-        formData.append('base_image', baseFile.value);
-        formData.append('watermark_image', watermarkFile.value);
-        formData.append('position', position.value);
-        formData.append('opacity', opacity.value.toString());
-        formData.append('scale_percent', scalePercent.value ? scalePercent.value.toString() : '');
-        formData.append('output_format', outputFormat.value);
+        const { image, width, height, release } = await loadImage(file);
+        const { canvas, context } = createCanvas(width, height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        release();
+        logo = canvas;
+        logoName.value = file.name;
+        logoVersion.value++;
+    } catch {
+        error.value = 'No pudimos leer el logo. Puede estar dañado.';
+    }
+}
 
-        const response = await axios.post(
-            '/api/tools/watermark',
-            formData,
-            {
-                responseType: 'blob',
-            }
-        );
+/** Marca ya dibujada, con el ancho pedido, en su propio canvas. */
+function buildMark(photoWidth) {
+    const target = Math.max(8, (photoWidth * size.value) / 100);
+    if (kind.value === 'image') {
+        const { canvas, context } = createCanvas(target, (target * logo.height) / logo.width);
+        context.drawImage(logo, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    }
+    const lines = text.value.split('\n');
+    const face = (pixels) => `${bold.value ? '700' : '400'} ${pixels}px "${font.value}", sans-serif`;
+    const { context: ruler } = createCanvas(1, 1);
+    ruler.font = face(100);
+    const widest = Math.max(1, ...lines.map((line) => ruler.measureText(line).width));
+    const pixels = (target / widest) * 100;
+    const pad = pixels * 0.15;
+    const { canvas, context } = createCanvas(target + pad * 2, lines.length * pixels * 1.25 + pad);
+    context.font = face(pixels);
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillStyle = color.value;
+    if (shadow.value) {
+        context.shadowColor = 'rgba(0, 0, 0, 0.6)';
+        context.shadowBlur = pixels * 0.08;
+        context.shadowOffsetY = pixels * 0.03;
+    }
+    lines.forEach((line, index) => context.fillText(line, canvas.width / 2, pad / 2 + pixels * 1.25 * (index + 0.5)));
+    return canvas;
+}
 
-        const blob = response.data;
-        const url = URL.createObjectURL(blob);
-        resultPreview.value = url;
-    } catch (error) {
-        console.error(error);
-        errorMessage.value = await serverErrorMessage(error, 'Ocurrió un error al aplicar la marca de agua.');
+function render(image, width, height) {
+    const { canvas, context } = createCanvas(width, height);
+    context.drawImage(image, 0, 0, width, height);
+    if (!isReady.value) return canvas;
+    const mark = buildMark(width);
+    const angle = (rotation.value * Math.PI) / 180;
+    const boxWidth = Math.abs(mark.width * Math.cos(angle)) + Math.abs(mark.height * Math.sin(angle));
+    const boxHeight = Math.abs(mark.width * Math.sin(angle)) + Math.abs(mark.height * Math.cos(angle));
+    const stamp = (x, y) => {
+        context.save();
+        context.translate(x, y);
+        context.rotate(angle);
+        context.drawImage(mark, -mark.width / 2, -mark.height / 2);
+        context.restore();
+    };
+    context.globalAlpha = opacity.value / 100;
+    if (position.value === 'tile') {
+        const gapX = boxWidth * (1 + spacing.value / 100);
+        const gapY = boxHeight * (1 + spacing.value / 100);
+        let row = 0;
+        for (let y = boxHeight / 2; y < height + boxHeight; y += gapY, row++) {
+            for (let x = row % 2 ? 0 : gapX / 2; x < width + boxWidth; x += gapX) stamp(x, y);
+        }
+    } else {
+        const edge = (Math.min(width, height) * margin.value) / 100;
+        const x = position.value.includes('left') ? edge + boxWidth / 2 : position.value.includes('right') ? width - edge - boxWidth / 2 : width / 2;
+        const y = position.value.includes('top') ? edge + boxHeight / 2 : position.value.includes('bottom') ? height - edge - boxHeight / 2 : height / 2;
+        stamp(x, y);
+    }
+    context.globalAlpha = 1;
+    return canvas;
+}
+
+const { files, results, isProcessing, progress, error, add, remove, clear, run } = useImageBatch(async (file) => {
+    const { image, width, height, release } = await loadImage(file);
+    try {
+        const canvas = render(image, width, height);
+        const type = format.value === 'original' ? writableType(file) : format.value;
+        const { blob, extension } = await exportCanvas(canvas, type, type === 'image/png' ? 1 : 0.92);
+        return { name: `${baseName(file.name)}-marca.${extension}`, blob, width: canvas.width, height: canvas.height };
     } finally {
-        isProcessing.value = false;
+        release();
     }
-}
+});
 
-function downloadResult() {
-    if (!resultPreview.value) return;
-
-    let filename = 'imagen_marca_agua.png';
-    if (baseFile.value) {
-        const baseName = baseFile.value.name.replace(/\.[^.]+$/, '');
-        const ext = outputFormat.value === 'jpeg' ? 'jpg' : 'png';
-        filename = `${baseName}_watermark.${ext}`;
+// Vista previa en vivo sobre la primera foto
+const view = ref(null);
+const hasPreview = ref(false);
+let base = null;
+let timer;
+watch(
+    () => files.value[0]?.id,
+    async () => {
+        base = null;
+        hasPreview.value = false;
+        const first = files.value[0];
+        if (!first) return;
+        try {
+            const { image, width, height, release } = await loadImage(first.file);
+            const ratio = Math.min(1, 1200 / Math.max(width, height));
+            const { canvas, context } = createCanvas(width * ratio, height * ratio);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            release();
+            base = canvas;
+            hasPreview.value = true;
+            await nextTick();
+            paint();
+        } catch {
+            error.value = `No pudimos leer ${first.name}.`;
+        }
     }
-
-    const a = document.createElement('a');
-    a.href = resultPreview.value;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+);
+function paint() {
+    if (!base || !view.value) return;
+    const result = render(base, base.width, base.height);
+    view.value.width = result.width;
+    view.value.height = result.height;
+    view.value.getContext('2d').drawImage(result, 0, 0);
 }
-
-// -------------------- JSON-LD SEO --------------------
+watch([kind, text, font, bold, color, shadow, opacity, size, rotation, margin, position, spacing, logoVersion], () => {
+    clearTimeout(timer);
+    timer = setTimeout(paint, 60);
+});
+onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
     <div class="tool-page">
         <div class="container py-4">
-
-            <!-- TARJETA PRINCIPAL -->
-            <div class="row justify-content-center mb-4">
-                <div class="col-12">
+            <div class="row g-4">
+                <div class="col-lg-5">
                     <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 p-md-5">
-                            <div class="row g-4">
-                                <!-- CARGA E OPCIONES -->
-                                <div class="col-lg-5">
-                                    <div class="mb-3">
-                                        <h2 class="h6 fw-bold mb-2">
-                                            1. Sube tu imagen base
-                                        </h2>
-                                        <p class="small text-muted mb-1">
-                                            Esta es la imagen sobre la que se aplicará la marca de agua.
-                                        </p>
-                                        <div class="upload-area mb-2">
-                                            <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                                <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
-                                                <p class="fw-semibold mb-1">
-                                                    Selecciona la imagen base o suéltala aquí
-                                                </p>
-                                                <p class="small text-muted mb-0">
-                                                    Formatos recomendados: JPG, PNG.
-                                                </p>
-                                                <input
-                                                    type="file"
-                                                    class="visually-hidden"
-                                                    accept="image/*"
-                                                    @change="onBaseChange"
-                                                />
-                                            </label>
-                                        </div>
-                                        <div v-if="baseInfo" class="border rounded p-2 bg-white small">
-                                            <div class="fw-semibold text-truncate">
-                                                {{ baseInfo.name }}
-                                            </div>
-                                            <div class="text-muted">
-                                                {{ baseInfo.size }} · {{ baseInfo.type }}
-                                            </div>
-                                        </div>
+                        <div class="card-body p-4 d-grid gap-3">
+                            <DropZone multiple paste title="Selecciona tus fotos o suéltalas aquí" hint="Una o varias: a todas se les pone la misma marca" @files="add" />
+
+                            <div class="btn-group w-100" role="group" aria-label="Tipo de marca de agua">
+                                <button type="button" class="btn btn-sm" :class="kind === 'text' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="kind === 'text'" @click="kind = 'text'">Texto</button>
+                                <button type="button" class="btn btn-sm" :class="kind === 'image' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="kind === 'image'" @click="kind = 'image'">Logo</button>
+                            </div>
+
+                            <template v-if="kind === 'text'">
+                                <div>
+                                    <label for="mark-text" class="form-label small fw-semibold">Texto de la marca</label>
+                                    <textarea id="mark-text" v-model="text" class="form-control" rows="2"></textarea>
+                                </div>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col">
+                                        <label for="mark-font" class="form-label small fw-semibold">Letra</label>
+                                        <select id="mark-font" v-model="font" class="form-select">
+                                            <option v-for="name in fonts" :key="name">{{ name }}</option>
+                                        </select>
                                     </div>
-
-                                    <div class="mb-3">
-                                        <h2 class="h6 fw-bold mb-2">
-                                            2. Sube tu logo o marca de agua
-                                        </h2>
-                                        <p class="small text-muted mb-1">
-                                            Este archivo se colocará sobre la imagen base como marca de agua.
-                                        </p>
-                                        <div class="upload-area mb-2">
-                                            <label class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                                <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
-                                                <p class="fw-semibold mb-1">
-                                                    Selecciona tu logo o marca de agua
-                                                </p>
-                                                <p class="small text-muted mb-0">
-                                                    Ideal en PNG con fondo transparente.
-                                                </p>
-                                                <input
-                                                    type="file"
-                                                    class="visually-hidden"
-                                                    accept="image/*"
-                                                    @change="onWatermarkChange"
-                                                />
-                                            </label>
-                                        </div>
-                                        <div v-if="watermarkInfo" class="border rounded p-2 bg-white small">
-                                            <div class="fw-semibold text-truncate">
-                                                {{ watermarkInfo.name }}
-                                            </div>
-                                            <div class="text-muted">
-                                                {{ watermarkInfo.size }} · {{ watermarkInfo.type }}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- CONTROLES -->
-                                    <div class="mb-3">
-                                        <h2 class="h6 fw-bold mb-2">
-                                            3. Ajusta la marca de agua
-                                        </h2>
-
-                                        <div class="mb-2">
-                                            <label for="watermark-campo-1" class="form-label small text-muted mb-1">
-                                                Posición
-                                            </label>
-                                            <select id="watermark-campo-1"
-                                                class="form-select form-select-sm"
-                                                v-model="position"
-                                            >
-                                                <option value="top-left">Arriba izquierda</option>
-                                                <option value="top-right">Arriba derecha</option>
-                                                <option value="bottom-left">Abajo izquierda</option>
-                                                <option value="bottom-right">Abajo derecha</option>
-                                                <option value="center">Centrada</option>
-                                            </select>
-                                        </div>
-
-                                        <div class="mb-2">
-                                            <label for="watermark-campo-2" class="form-label small text-muted mb-1">
-                                                Opacidad de la marca de agua ({{ opacity }}%)
-                                            </label>
-                                            <input id="watermark-campo-2"
-                                                type="range"
-                                                class="form-range"
-                                                min="10"
-                                                max="100"
-                                                v-model.number="opacity"
-                                            />
-                                        </div>
-
-                                        <div class="mb-2">
-                                            <label for="watermark-campo-3" class="form-label small text-muted mb-1">
-                                                Tamaño de la marca de agua (% del ancho de la imagen)
-                                            </label>
-                                            <input id="watermark-campo-3"
-                                                type="number"
-                                                class="form-control form-control-sm"
-                                                v-model.number="scalePercent"
-                                                min="10"
-                                                max="200"
-                                            />
-                                            <p class="small text-muted mt-1 mb-0">
-                                                Ejemplo: 30% hará que el logo mida aprox. el 30% del ancho de la imagen base.
-                                            </p>
-                                        </div>
-
-                                        <div class="mb-2">
-                                            <label for="watermark-campo-4" class="form-label small text-muted mb-1">
-                                                Formato de salida
-                                            </label>
-                                            <select id="watermark-campo-4"
-                                                class="form-select form-select-sm"
-                                                v-model="outputFormat"
-                                            >
-                                                <option value="png">PNG (recomendado)</option>
-                                                <option value="jpeg">JPEG</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div class="d-grid gap-2">
-                                        <button
-                                            type="button"
-                                            class="btn btn-primary"
-                                            :disabled="isProcessing"
-                                            @click="applyWatermark"
-                                        >
-                                            <span v-if="!isProcessing">
-                                                Aplicar marca de agua
-                                            </span>
-                                            <span v-else>
-                                                Procesando...
-                                            </span>
-                                        </button>
-                                        <p class="small text-muted mb-0">
-                                            La nueva imagen se generará con tu marca de agua y podrás descargarla al instante.
-                                        </p>
-                                    </div>
-
-                                    <div
-                                        v-if="errorMessage"
-                                        class="alert alert-danger mt-3 py-2 small"
-                                        role="alert"
-                                    >
-                                        {{ errorMessage }}
+                                    <div class="col-auto">
+                                        <label for="mark-color" class="form-label small fw-semibold">Color</label>
+                                        <input id="mark-color" v-model="color" type="color" class="form-control form-control-color" />
                                     </div>
                                 </div>
+                                <div class="d-flex gap-4">
+                                    <div class="form-check"><input id="mark-bold" v-model="bold" class="form-check-input" type="checkbox" /><label class="form-check-label" for="mark-bold">Negrita</label></div>
+                                    <div class="form-check"><input id="mark-shadow" v-model="shadow" class="form-check-input" type="checkbox" /><label class="form-check-label" for="mark-shadow">Sombra</label></div>
+                                </div>
+                            </template>
+                            <DropZone v-else compact :title="logoName || 'Elige tu logo'" hint="Mejor en PNG o SVG con fondo transparente" @files="openLogo" />
 
-                                <!-- PREVIEW -->
-                                <div class="col-lg-7">
-                                    <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <h3 class="h6 fw-bold mb-2 text-center">
-                                                Imagen base
-                                            </h3>
-                                            <div class="preview-box border rounded bg-white d-flex align-items-center justify-content-center">
-                                                <img
-                                                    v-if="basePreview"
-                                                    :src="basePreview"
-                                                    alt="Vista previa base"
-                                                    class="img-fluid"
-                                                />
-                                                <span
-                                                    v-else
-                                                    class="text-muted small text-center px-2"
-                                                >
-                                                    Sube una imagen base para ver la vista previa aquí.
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-md-6">
-                                            <h3 class="h6 fw-bold mb-2 text-center">
-                                                Resultado con marca de agua
-                                            </h3>
-                                            <div class="preview-box border rounded bg-white d-flex align-items-center justify-content-center">
-                                                <img
-                                                    v-if="resultPreview"
-                                                    :src="resultPreview"
-                                                    alt="Vista previa con marca de agua"
-                                                    class="img-fluid"
-                                                />
-                                                <span
-                                                    v-else
-                                                    class="text-muted small text-center px-2"
-                                                >
-                                                    Aquí verás el resultado una vez apliques la marca de agua.
-                                                </span>
-                                            </div>
-
-                                            <div
-                                                v-if="resultPreview"
-                                                class="text-center mt-3"
-                                            >
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-outline-primary btn-sm"
-                                                    @click="downloadResult"
-                                                >
-                                                    Descargar imagen con marca de agua
-                                                </button>
-                                            </div>
-                                        </div>
+                            <fieldset>
+                                <legend class="fs-6 fw-semibold small">Posición</legend>
+                                <div class="d-flex gap-3 align-items-center">
+                                    <div class="position-grid">
+                                        <button v-for="[value, label] in positions" :key="value" type="button" :aria-label="label" :title="label" :aria-pressed="position === value" :class="{ active: position === value }" @click="position = value"></button>
                                     </div>
+                                    <button type="button" class="btn btn-sm" :class="position === 'tile' ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="position === 'tile'" @click="position = 'tile'">Repetir en toda la foto</button>
+                                </div>
+                            </fieldset>
 
-                                    <p class="small text-muted mt-3 mb-0">
-                                        Añadir marcas de agua a tus imágenes es una buena práctica para proteger tu trabajo
-                                        creativo y reforzar el reconocimiento de marca en redes sociales, portafolios y sitios web.
-                                    </p>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label for="mark-size" class="form-label small fw-semibold">Tamaño: {{ size }} %</label>
+                                    <input id="mark-size" v-model.number="size" type="range" class="form-range" min="5" max="100" />
+                                </div>
+                                <div class="col-6">
+                                    <label for="mark-opacity" class="form-label small fw-semibold">Opacidad: {{ opacity }} %</label>
+                                    <input id="mark-opacity" v-model.number="opacity" type="range" class="form-range" min="5" max="100" />
+                                </div>
+                                <div class="col-6">
+                                    <label for="mark-rotation" class="form-label small fw-semibold">Giro: {{ rotation }}°</label>
+                                    <input id="mark-rotation" v-model.number="rotation" type="range" class="form-range" min="-90" max="90" step="5" />
+                                </div>
+                                <div v-if="position === 'tile'" class="col-6">
+                                    <label for="mark-spacing" class="form-label small fw-semibold">Separación: {{ spacing }} %</label>
+                                    <input id="mark-spacing" v-model.number="spacing" type="range" class="form-range" min="0" max="200" step="10" />
+                                </div>
+                                <div v-else class="col-6">
+                                    <label for="mark-margin" class="form-label small fw-semibold">Margen: {{ margin }} %</label>
+                                    <input id="mark-margin" v-model.number="margin" type="range" class="form-range" min="0" max="20" />
                                 </div>
                             </div>
+
+                            <div>
+                                <label for="mark-format" class="form-label small fw-semibold">Formato de salida</label>
+                                <select id="mark-format" v-model="format" class="form-select">
+                                    <option value="original">El mismo del original</option>
+                                    <option value="image/jpeg">JPG</option>
+                                    <option value="image/png">PNG</option>
+                                    <option value="image/webp">WebP</option>
+                                </select>
+                            </div>
+
+                            <button type="button" class="btn btn-primary" :disabled="!files.length || !isReady || isProcessing" @click="run">
+                                {{ isProcessing ? `Aplicando... ${progress} %` : 'Aplicar marca de agua' }}
+                            </button>
+                            <div v-if="error" class="alert alert-danger small mb-0" role="alert">{{ error }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-4">
+                            <ImageResults :results="results" zip-name="fotos-con-marca.zip" />
+                            <div>
+                                <h2 class="h5 mb-3">Vista previa</h2>
+                                <canvas v-show="hasPreview" ref="view" role="img" aria-label="Vista previa con la marca de agua" class="d-block mx-auto rounded border" style="max-width: 100%; max-height: 520px"></canvas>
+                                <p v-if="!hasPreview" class="text-muted text-center py-5 mb-0">Agrega una foto para ver la marca mientras la ajustas.</p>
+                                <p class="small text-muted mt-3 mb-0">Las fotos no salen de tu navegador.</p>
+                            </div>
+                            <ImageQueue :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
                         </div>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </template>
 
 <style scoped>
-.upload-area {
-    max-width: 420px;
-    height: 150px;
-    border: 2px dashed #ced4da;
-    border-radius: 0.75rem;
-    background-color: #f8f9fa;
-    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
-        transform 0.15s ease-in-out;
+.position-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 38px);
+    gap: 4px;
 }
 
-.upload-area:hover {
-    background-color: #eef2f7;
-    border-color: var(--bs-primary);
-    transform: translateY(-1px);
-    cursor: pointer;
+.position-grid button {
+    height: 30px;
+    background: #fff;
+    border: 1px solid #9dbabf;
+    border-radius: 0.35rem;
 }
 
-.preview-box {
-    width: 100%;
-    height: 260px;
-    overflow: hidden;
+.position-grid button:hover {
+    background: #e8f3f3;
 }
 
-.preview-box img {
-    max-height: 100%;
-    object-fit: contain;
+.position-grid button.active {
+    background: var(--bs-primary);
 }
 </style>

@@ -1,441 +1,166 @@
 <script setup>
-import { computed, ref, onBeforeUnmount } from 'vue';
+import { computed, ref } from 'vue';
 import axios from 'axios';
 import { serverErrorMessage } from '@/lib/httpError';
-import ToolIcon from '@/Components/ToolIcon.vue';
+import { baseName } from '@/lib/files';
+import { createCanvas, exportCanvas, loadImage } from '@/lib/images';
+import { useImageBatch } from '@/lib/useImageBatch';
+import DropZone from '@/Components/DropZone.vue';
+import ImageQueue from '@/Components/ImageQueue.vue';
+import ImageResults from '@/Components/ImageResults.vue';
 import AppLayout from './../../Layouts/AppLayout.vue';
-defineOptions({
-    layout: AppLayout,
-});
-defineProps({
-    seo: {
-        type: Object,
-        required: true,
-    },
-});
 
-const availableFormats = [
-    { value: 'png', label: 'PNG', helper: 'Mantiene transparencia y alta compatibilidad.' },
-    { value: 'jpg', label: 'JPG', helper: 'Ideal para fotos y menor peso.' },
-    { value: 'webp', label: 'WEBP', helper: 'Buena compresión con calidad equilibrada.' },
-    { value: 'gif', label: 'GIF', helper: 'Animaciones o imágenes simples.' },
-    { value: 'bmp', label: 'BMP', helper: 'Formato sin compresión.' },
-    { value: 'tiff', label: 'TIFF', helper: 'Flujos de trabajo de impresión.' },
+defineOptions({ layout: AppLayout });
+defineProps({ seo: { type: Object, required: true } });
+
+const formats = [
+    { value: 'jpg', label: 'JPG', type: 'image/jpeg', help: 'Se abre en todas partes. Ideal para fotos; no guarda transparencia.' },
+    { value: 'png', label: 'PNG', type: 'image/png', help: 'Sin pérdida y con transparencia.' },
+    { value: 'webp', label: 'WebP', type: 'image/webp', help: 'Pesa menos que JPG y PNG. Recomendado para sitios web.' },
+    { value: 'avif', label: 'AVIF', type: 'image/avif', help: 'El más liviano. Tarda más en crearse.' },
+    { value: 'gif', label: 'GIF', help: 'Conserva la animación si el original es GIF.' },
+    { value: 'bmp', label: 'BMP', help: 'Sin compresión, para programas antiguos.' },
+    { value: 'tiff', label: 'TIFF', help: 'Para impresión y archivo.' },
 ];
 
-// -------------------- ESTADO --------------------
-const mode = ref('file'); // file | url
-
-const files = ref([]);
-const results = ref([]);
-
+const mode = ref('file');
 const imageUrl = ref('');
-const targetFormat = ref('png');
+const targetFormat = ref('jpg');
+const quality = ref(90);
+const background = ref('#ffffff');
+const selected = computed(() => formats.find((item) => item.value === targetFormat.value));
 
-const isProcessing = ref(false);
-const errorMessage = ref(null);
-const targetFormatLabel = computed(() => {
-    const found = availableFormats.find((format) => format.value === targetFormat.value);
-    return found ? found.label : targetFormat.value.toUpperCase();
+const SERVER_LIMIT = 5 * 1024 * 1024;
+const fail = (userMessage) => Object.assign(new Error(userMessage), { userMessage });
+
+async function convertOnServer(fields) {
+    const data = new FormData();
+    Object.entries({ target_format: targetFormat.value, ...fields }).forEach(([key, value]) => data.append(key, value));
+    try {
+        return (await axios.post('/api/tools/webp-to-png', data, { responseType: 'blob' })).data;
+    } catch (reason) {
+        throw fail(await serverErrorMessage(reason, 'no se pudo convertir'));
+    }
+}
+
+const { files, results, isProcessing, progress, error, add, remove, clear, clearResults, run } = useImageBatch(async (file) => {
+    const name = `${baseName(file.name)}.${targetFormat.value}`;
+    const isTiff = file.type === 'image/tiff';
+    // Un GIF animado solo conserva el movimiento si lo convierte el servidor.
+    const animated = file.type === 'image/gif' && targetFormat.value === 'webp';
+
+    if (selected.value.type && !isTiff && !animated) {
+        const { image, width, height, release } = await loadImage(file);
+        try {
+            const { canvas, context } = createCanvas(width, height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const { blob } = await exportCanvas(canvas, selected.value.type, targetFormat.value === 'png' ? 1 : quality.value / 100, { background: background.value });
+            return { name, blob, width: canvas.width, height: canvas.height };
+        } finally {
+            release();
+        }
+    }
+
+    if (targetFormat.value === 'avif') {
+        // El servidor solo abre el TIFF; el AVIF se escribe aquí.
+        if (file.size > SERVER_LIMIT) throw fail('para TIFF el máximo es 5 MB');
+        const png = await convertOnServer({ source_type: 'file', image: file, target_format: 'png' });
+        const { image, width, height, release } = await loadImage(png);
+        const { canvas, context } = createCanvas(width, height);
+        context.drawImage(image, 0, 0, width, height);
+        release();
+        return { name, blob: (await exportCanvas(canvas, 'image/avif', quality.value / 100)).blob, width, height };
+    }
+    let upload = file;
+    if (!/image\/(jpeg|png|webp|gif|bmp|x-ms-bmp|tiff|svg\+xml)/.test(file.type)) {
+        // El servidor no lee HEIC ni AVIF: se le envía un PNG hecho aquí.
+        const { image, width, height, release } = await loadImage(file);
+        const { canvas, context } = createCanvas(width, height);
+        context.drawImage(image, 0, 0, width, height);
+        release();
+        upload = new File([(await exportCanvas(canvas, 'image/png', 1)).blob], `${baseName(file.name)}.png`, { type: 'image/png' });
+    }
+    if (upload.size > SERVER_LIMIT) throw fail(`para ${selected.value.label} el máximo es 5 MB`);
+    return { name, blob: await convertOnServer({ source_type: 'file', image: upload }) };
 });
 
-const selectedFiles = computed(() => files.value.filter((file) => file.selected));
-
-// -------------------- HANDLERS --------------------
-function onFileChange(e) {
-    const fileList = e.target.files;
-    handleNewFiles(fileList);
-}
-
-function onFileDrop(e) {
-    const fileList = e.dataTransfer?.files;
-    handleNewFiles(fileList);
-}
-
-function handleNewFiles(fileList) {
-    const list = Array.from(fileList || []);
-    const newFiles = list.filter((file) => file.type?.startsWith('image/'));
-
-    if (!newFiles.length) return;
-
-    newFiles.forEach((file) => {
-        const id = `${file.name}-${file.lastModified}-${Math.random().toString(16).slice(2)}`;
-        const preview = URL.createObjectURL(file);
-
-        files.value.push({
-            id,
-            file,
-            name: file.name,
-            size: formatBytes(file.size),
-            type: file.type,
-            preview,
-            selected: true,
-        });
-    });
-
-    errorMessage.value = null;
-    results.value = [];
-}
-
-function useUrlMode() {
-    mode.value = 'url';
-    files.value.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
-    files.value = [];
-    results.value.forEach((r) => URL.revokeObjectURL(r.url));
-    results.value = [];
-    errorMessage.value = null;
-}
-
-function useFileMode() {
-    mode.value = 'file';
-    imageUrl.value = '';
-    results.value.forEach((r) => URL.revokeObjectURL(r.url));
-    results.value = [];
-    errorMessage.value = null;
-}
-
-function formatBytes(bytes) {
-    if (!bytes && bytes !== 0) return '';
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    const value = bytes / Math.pow(1024, i);
-    return `${value.toFixed(2)} ${sizes[i]}`;
-}
-
-// -------------------- CONVERSIÓN --------------------
-async function convert() {
-    errorMessage.value = null;
-    results.value.forEach((r) => URL.revokeObjectURL(r.url));
-    results.value = [];
-
+async function convertUrl() {
+    error.value = '';
+    clearResults();
     isProcessing.value = true;
-
     try {
-        if (mode.value === 'file') {
-            if (!selectedFiles.value.length) {
-                errorMessage.value = 'Selecciona al menos una imagen para convertir.';
-                return;
-            }
-
-            for (const item of selectedFiles.value) {
-                const formData = new FormData();
-                formData.append('source_type', 'file');
-                formData.append('image', item.file);
-                formData.append('target_format', targetFormat.value);
-
-                const response = await axios.post('/api/tools/webp-to-png', formData, {
-                    responseType: 'blob',
-                });
-
-                const blob = response.data;
-                const url = URL.createObjectURL(blob);
-                results.value.push({
-                    id: item.id,
-                    name: item.name,
-                    url,
-                    format: targetFormat.value,
-                });
-            }
-        } else {
-            if (!imageUrl.value) {
-                errorMessage.value = 'Por favor ingresa una URL de imagen.';
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('source_type', 'url');
-            formData.append('image_url', imageUrl.value);
-            formData.append('target_format', targetFormat.value);
-
-            const response = await axios.post('/api/tools/webp-to-png', formData, {
-                responseType: 'blob',
-            });
-
-            const blob = response.data;
-            const url = URL.createObjectURL(blob);
-            results.value.push({
-                id: 'url',
-                name: imageUrl.value,
-                url,
-                format: targetFormat.value,
-            });
-        }
-    } catch (error) {
-        console.error(error);
-        errorMessage.value = await serverErrorMessage(error, 'Ocurrió un error al convertir la imagen.');
+        if (targetFormat.value === 'avif') throw fail('Desde una URL puedes elegir JPG, PNG, WebP, GIF, BMP o TIFF.');
+        const blob = await convertOnServer({ source_type: 'url', image_url: imageUrl.value });
+        const name = baseName(imageUrl.value.split(/[?#]/)[0]);
+        results.value = [{ id: 'url', source: imageUrl.value, preview: URL.createObjectURL(blob), name: `${name}.${targetFormat.value}`, blob }];
+    } catch (reason) {
+        error.value = reason.userMessage || 'No se pudo convertir la imagen.';
     } finally {
         isProcessing.value = false;
     }
 }
-
-function downloadResult(result) {
-    if (!result?.url) return;
-
-    const baseName = result.name?.toString().split('/').pop()?.replace(/\.[^.]+$/, '') || 'imagen_convertida';
-    const filename = `${baseName}.${result.format || targetFormat.value}`;
-
-    const a = document.createElement('a');
-    a.href = result.url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-}
-
-function removeFile(id) {
-    const file = files.value.find((f) => f.id === id);
-    if (file?.preview) {
-        URL.revokeObjectURL(file.preview);
-    }
-    files.value = files.value.filter((f) => f.id !== id);
-    results.value = results.value.filter((r) => r.id !== id);
-}
-
-// -------------------- JSON-LD SEO --------------------
-onBeforeUnmount(() => {
-    files.value.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
-    results.value.forEach((r) => r.url && URL.revokeObjectURL(r.url));
-});
 </script>
 
 <template>
     <div class="tool-page">
         <div class="container py-4">
-
-            <!-- TARJETA PRINCIPAL -->
-            <div class="row justify-content-center mb-4">
-                <div class="col-12">
+            <div class="row g-4">
+                <div class="col-lg-5">
                     <div class="card shadow-sm border-0">
-                        <div class="card-body p-4 p-md-5">
-                            <div class="row g-4">
-                                <!-- ORIGEN -->
-                                <div class="col-lg-5">
-                                    <div class="btn-group btn-group-sm mb-3" role="group">
-                                        <button type="button" class="btn"
-                                            :class="mode === 'file' ? 'btn-primary' : 'btn-outline-primary'"
-                                            @click="useFileMode">
-                                            Subir archivo
-                                        </button>
-                                        <button type="button" class="btn"
-                                            :class="mode === 'url' ? 'btn-primary' : 'btn-outline-primary'"
-                                            @click="useUrlMode">
-                                            Desde URL
-                                        </button>
-                                    </div>
-
-                                    <!-- SUBIR ARCHIVO -->
-                                    <div v-if="mode === 'file'">
-                                        <div class="mb-3 text-center text-lg-start">
-                                            <h2 class="h6 fw-bold mb-2">
-                                                Sube tu imagen
-                                            </h2>
-                                            <p class="small text-muted mb-0">
-                                                Formatos admitidos: PNG, JPG, WEBP, GIF, BMP y TIFF. Tamaño máximo: 5
-                                                MB.
-                                            </p>
-                                            <p class="small text-muted mb-0">
-                                                Carga varias imágenes a la vez, actívalas con el checkbox y decide cuáles
-                                                quieres convertir.
-                                            </p>
-                                        </div>
-
-                                        <div class="upload-area mb-3 mx-auto mx-lg-0" @dragover.prevent
-                                            @dragenter.prevent @drop.prevent="onFileDrop">
-                                            <label
-                                                class="w-100 h-100 d-flex flex-column align-items-center justify-content-center cursor-pointer">
-                                                <div class="mb-2 display-6 text-primary"><ToolIcon name="cloud-arrow-up" /></div>
-                                                <p class="fw-semibold mb-1">
-                                                    Selecciona una imagen o suéltala aquí
-                                                </p>
-                                                <p class="small text-muted mb-0">
-                                                    Elige el formato de salida y generaremos copias optimizadas de todas
-                                                    las imágenes seleccionadas.
-                                                </p>
-                                                <input type="file" class="visually-hidden" accept="image/*" multiple
-                                                    @change="onFileChange" />
-                                            </label>
-                                        </div>
-
-                                        <div v-if="files.length" class="mb-3">
-                                            <p class="small text-muted mb-2">
-                                            Selecciona qué imágenes convertir o elimínalas de la lista.
-                                            </p>
-                                            <div class="list-group small">
-                                                <div class="list-group-item d-flex align-items-center justify-content-between gap-2"
-                                                    v-for="file in files" :key="file.id">
-                                                    <div class="d-flex align-items-center gap-2 flex-grow-1">
-                                                        <input class="form-check-input mt-0" type="checkbox"
-                                                            v-model="file.selected" :id="`file-${file.id}`" />
-                                                        <label class="form-check-label w-100" :for="`file-${file.id}`">
-                                                            <div class="fw-semibold text-truncate">
-                                                                {{ file.name }}
-                                                            </div>
-                                                            <div class="text-muted">
-                                                                {{ file.size }} · {{ file.type }}
-                                                            </div>
-                                                        </label>
-                                                    </div>
-                                                    <button type="button" class="btn btn-link text-danger btn-sm p-0"
-                                                        @click="removeFile(file.id)">
-                                                        Eliminar
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- DESDE URL -->
-                                    <div v-else>
-                                        <div class="mb-3 text-center text-lg-start">
-                                            <h2 class="h6 fw-bold mb-2">
-                                                Usa una URL de imagen
-                                            </h2>
-                                            <p class="small text-muted mb-0">
-                                                Pega la URL pública de cualquier imagen (png, jpg, webp, gif...) para
-                                                convertirla.
-                                            </p>
-                                        </div>
-
-                                        <div class="mb-3">
-                                            <label for="webp-to-png-campo-1" class="form-label small text-muted mb-1">
-                                                URL de la imagen
-                                            </label>
-                                            <input id="webp-to-png-campo-1" type="url" class="form-control form-control-sm"
-                                                placeholder="https://ejemplo.com/imagen.jpg" v-model="imageUrl" />
-                                        </div>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="webp-to-png-campo-2" class="form-label small text-muted mb-1">
-                                            Formato de salida
-                                        </label>
-                                        <select id="webp-to-png-campo-2" class="form-select form-select-sm" v-model="targetFormat">
-                                            <option v-for="option in availableFormats" :key="option.value"
-                                                :value="option.value">
-                                                {{ option.label }} — {{ option.helper }}
-                                            </option>
-                                        </select>
-                                    </div>
-
-                                    <div class="d-grid gap-2">
-                                        <button type="button" class="btn btn-primary" :disabled="isProcessing ||
-                                            (mode === 'file' && !selectedFiles.length) ||
-                                            (mode === 'url' && !imageUrl)
-                                            " @click="convert">
-                                            <span v-if="!isProcessing">
-                                                Convertir a {{ targetFormatLabel }}
-                                            </span>
-                                            <span v-else>
-                                                Procesando...
-                                            </span>
-                                        </button>
-                                        <p class="small text-muted mb-0">
-                                            El archivo resultante se generará en formato {{ targetFormatLabel }}
-                                            manteniendo la resolución original siempre que el formato lo permita.
-                                        </p>
-                                    </div>
-
-                                    <div v-if="errorMessage" class="alert alert-danger mt-3 py-2 small" role="alert">
-                                        {{ errorMessage }}
-                                    </div>
-                                </div>
-
-                                <!-- PREVIEWS -->
-                                <div class="col-lg-7">
-                                    <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <h3 class="h6 fw-bold mb-2 text-center">
-                                                Imágenes originales
-                                            </h3>
-                                            <div
-                                                class="preview-box border rounded bg-white d-flex align-items-center justify-content-center">
-                                                <div v-if="files.length"
-                                                    class="d-flex flex-wrap gap-2 w-100 h-100 overflow-auto p-2">
-                                                    <div v-for="file in files" :key="file.id"
-                                                        class="border rounded p-1 d-flex flex-column align-items-center"
-                                                        style="width: 110px;">
-                                                        <img :src="file.preview" :alt="file.name"
-                                                            class="img-fluid rounded" />
-                                                        <small class="text-truncate w-100 mt-1">{{ file.name }}</small>
-                                                    </div>
-                                                </div>
-                                                <span v-else class="text-muted small text-center px-2">
-                                                    Aún no has cargado ninguna imagen.
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-md-6">
-                                            <h3 class="h6 fw-bold mb-2 text-center">
-                                                Imágenes convertidas a {{ targetFormatLabel }}
-                                            </h3>
-                                            <div
-                                                class="preview-box border rounded bg-white d-flex align-items-center justify-content-center">
-                                                <div v-if="results.length"
-                                                    class="d-flex flex-wrap gap-2 w-100 h-100 overflow-auto p-2">
-                                                    <div v-for="result in results" :key="result.id"
-                                                        class="border rounded p-1 d-flex flex-column align-items-center"
-                                                        style="width: 110px;">
-                                                        <img :src="result.url" :alt="`Vista previa en ${targetFormatLabel}`"
-                                                            class="img-fluid rounded" />
-                                                        <small class="text-truncate w-100 mt-1">
-                                                            {{ result.name }}
-                                                        </small>
-                                                        <button type="button" class="btn btn-outline-primary btn-sm mt-1 w-100"
-                                                            @click="downloadResult(result)">
-                                                            Descargar
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <span v-else class="text-muted small text-center px-2">
-                                                    El resultado aparecerá aquí una vez se complete la conversión.
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <p class="small text-muted mt-3 mb-0">
-                                        Esta herramienta es ideal para transformar imágenes en lote cuando un programa
-                                        no soporta el formato original, necesitas optimizar para web o quieres copiar
-                                        una librería completa a otro tipo de archivo.
-                                    </p>
-                                </div>
+                        <div class="card-body p-4">
+                            <div class="btn-group w-100 mb-3" role="group" aria-label="Origen de la imagen">
+                                <button type="button" class="btn btn-sm" :class="mode === 'file' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'file'" @click="mode = 'file'">Subir archivos</button>
+                                <button type="button" class="btn btn-sm" :class="mode === 'url' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="mode === 'url'" @click="mode = 'url'">Desde URL</button>
                             </div>
+
+                            <DropZone v-if="mode === 'file'" multiple paste accept="image/*,.heic,.heif,.tif,.tiff" hint="HEIC de iPhone, JPG, PNG, WebP, AVIF, GIF, SVG, BMP o TIFF" @files="add" />
+                            <div v-else>
+                                <label for="convert-url" class="form-label small fw-semibold">URL de la imagen</label>
+                                <input id="convert-url" v-model="imageUrl" type="url" class="form-control" placeholder="https://..." />
+                                <p class="small text-muted mt-1 mb-0">La descarga nuestro servidor. Máximo 5 MB.</p>
+                            </div>
+
+                            <fieldset class="my-3">
+                                <legend class="form-label small fw-semibold fs-6">Convertir a</legend>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button v-for="item in formats" :key="item.value" type="button" class="btn btn-sm" :class="targetFormat === item.value ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="targetFormat === item.value" @click="targetFormat = item.value">{{ item.label }}</button>
+                                </div>
+                                <p class="small text-muted mt-2 mb-0">{{ selected.help }}</p>
+                            </fieldset>
+
+                            <div v-if="mode === 'file' && ['jpg', 'webp', 'avif'].includes(targetFormat)" class="mb-3">
+                                <label for="convert-quality" class="form-label small fw-semibold">Calidad: {{ quality }} %</label>
+                                <input id="convert-quality" v-model.number="quality" type="range" class="form-range" min="30" max="100" />
+                            </div>
+                            <div v-if="mode === 'file' && targetFormat === 'jpg'" class="d-flex align-items-center gap-2 mb-3">
+                                <label for="convert-background" class="small fw-semibold">Color para las zonas transparentes</label>
+                                <input id="convert-background" v-model="background" type="color" class="form-control form-control-color" />
+                            </div>
+
+                            <button v-if="mode === 'file'" type="button" class="btn btn-primary w-100" :disabled="!files.length || isProcessing" @click="run">
+                                {{ isProcessing ? `Convirtiendo... ${progress} %` : `Convertir a ${selected.label}` }}
+                            </button>
+                            <button v-else type="button" class="btn btn-primary w-100" :disabled="!imageUrl || isProcessing" @click="convertUrl">
+                                {{ isProcessing ? 'Convirtiendo...' : `Convertir a ${selected.label}` }}
+                            </button>
+                            <p class="small text-muted mt-2 mb-0">
+                                {{ selected.type && mode === 'file' ? 'Se convierte en tu navegador. Los TIFF y los GIF animados pasan por nuestro servidor.' : 'Esta conversión se hace en nuestro servidor y no se guarda.' }}
+                            </p>
+                            <div v-if="error" class="alert alert-danger small mt-3 mb-0" role="alert">{{ error }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4 d-grid gap-4">
+                            <p v-if="!files.length && !results.length" class="text-muted text-center py-5 mb-0">Tus imágenes convertidas aparecerán aquí, listas para descargar una por una o en un ZIP.</p>
+                            <ImageResults :results="results" zip-name="imagenes-convertidas.zip" />
+                            <ImageQueue v-if="mode === 'file'" :files="files" :disabled="isProcessing" @remove="remove" @clear="clear" />
                         </div>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </template>
-
-<style scoped>
-.upload-area {
-    max-width: 420px;
-    height: 190px;
-    border: 2px dashed #ced4da;
-    border-radius: 0.75rem;
-    background-color: #f8f9fa;
-    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
-        transform 0.15s ease-in-out;
-}
-
-.upload-area:hover {
-    background-color: #eef2f7;
-    border-color: var(--bs-primary);
-    transform: translateY(-1px);
-    cursor: pointer;
-}
-
-.preview-box {
-    width: 100%;
-    height: 260px;
-    overflow: auto;
-}
-
-.preview-box img {
-    max-height: 100%;
-    object-fit: contain;
-}
-</style>

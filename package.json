@@ -6,7 +6,8 @@
         "build": "vite build && vite build --ssr && node scripts/prerender.mjs",
         "dev": "vite",
         "build:emoji-library": "node scripts/buildEmojiLibrary.js",
-        "generate:countries": "node scripts/generateCountries.js"
+        "generate:countries": "node scripts/generateCountries.js",
+        "build:ai-runtime": "gzip -9 -c node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm > resources/models/ort-runtime.bin"
     },
     "devDependencies": {
         "@inertiajs/vue3": "^2.0.0",
@@ -24,11 +25,23 @@
         "vite": "^7.2.2"
     },
     "dependencies": {
+        "@jsquash/avif": "^2.1.1",
+        "@jsquash/webp": "^1.5.0",
         "@popperjs/core": "^2.11.8",
         "acorn": "^8.19.2",
         "bootstrap": "^5.3.8",
+        "fflate": "^0.8.4",
+        "heic-to": "^1.6.7",
         "js-beautify": "^2.0.3",
+        "jsbarcode": "^3.12.3",
+        "jsonrepair": "^3.15.0",
+        "jsqr": "^1.4.0",
+        "onnxruntime-web": "1.31.1",
         "qrcode": "^1.5.4",
-        "unicode-emoji-json": "^0.8.0"
+        "terser": "^5.51.4",
+        "turndown": "^7.2.5",
+        "unicode-emoji-json": "^0.8.0",
+        "upng-js": "^2.1.0",
+        "yaml": "^2.9.1"
     }
 }

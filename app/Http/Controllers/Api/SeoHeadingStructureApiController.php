@@ -15,11 +15,12 @@ class SeoHeadingStructureApiController extends Controller
     public function analyze(Request $request)
     {
         $validated = $request->validate([
-            'url' => ['required', 'string'],
+            'url' => ['required_without:html', 'nullable', 'string', 'max:2048'],
+            'html' => ['nullable', 'string', 'max:3000000'],
         ]);
 
         try {
-            $result = $this->analyzer->analyze($validated['url']);
+            $result = $this->analyzer->analyze($validated['url'] ?? '', $validated['html'] ?? null);
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => 'URL inválida.'], 422);
         } catch (\Throwable $e) {

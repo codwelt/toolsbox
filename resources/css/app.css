@@ -425,3 +425,47 @@ span.btn {
     align-items: center;
     justify-content: center;
 }
+
+/* Llegada de un resultado: entra desde abajo y suelta un único destello. */
+.arrive {
+    position: relative;
+    animation: arrive 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.1);
+}
+
+.burst {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    pointer-events: none;
+    border-radius: 50%;
+    opacity: 0;
+    box-shadow:
+        0 -64px var(--tb-amber),
+        45px -45px #0a6b75,
+        64px 0 #f59e8b,
+        45px 45px var(--tb-amber),
+        0 64px #0a6b75,
+        -45px 45px #f59e8b,
+        -64px 0 var(--tb-amber),
+        -45px -45px #0a6b75;
+    animation: burst 0.8s 0.25s ease-out;
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes burst {
+    from {
+        opacity: 1;
+        transform: scale(0.1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(1.15);
+    }
+}

@@ -139,7 +139,7 @@ const compared = computed(() => {
                 <EmptyState v-if="!files.length" icon="file-zip" title="Aquí verás cuánto bajaron de peso" text="Sube una imagen para empezar. También podrás comparar el antes y el después." />
                 <template v-else>
                     <button v-if="isProcessing || !results.length" type="button" class="btn btn-main btn-primary mb-3" :disabled="isProcessing" @click="run">{{ isProcessing ? `Comprimiendo... ${progress} %` : files.length === 1 ? 'Comprimir imagen' : `Comprimir ${files.length} imágenes` }}</button>
-                    <TaskStatus :busy="isProcessing" :progress="progress / 100" :error="error" />
+                    <TaskStatus :busy="isProcessing" text="Comprimiendo tus imágenes…" :progress="progress / 100" :error="error" />
                     <ImageResults :results="results" savings zip-name="imagenes-comprimidas.zip" />
                     <div v-if="compared" class="mt-4">
                         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">

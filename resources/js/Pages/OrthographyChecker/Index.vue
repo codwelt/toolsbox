@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import WorkingScene from '@/Components/WorkingScene.vue';
 import axios from 'axios';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { copyText, downloadText } from '@/lib/files';
@@ -72,7 +74,7 @@ async function analyze() {
     // Las posiciones se calculan sobre el texto sin espacios en los extremos.
     if (!fromUrl) text.value = text.value.trim();
     try {
-        const { data } = await axios.post('/api/tools/orthography-checker', { ...(fromUrl ? { url: url.value.trim() } : { text: text.value }), language: language.value, picky: picky.value });
+        const { data } = await paced(() => axios.post('/api/tools/orthography-checker', { ...(fromUrl ? { url: url.value.trim() } : { text: text.value }), language: language.value, picky: picky.value }));
         if (fromUrl) text.value = data.original_text;
         checkedText.value = text.value;
         history.value = [];
@@ -189,14 +191,15 @@ const used = ref(false);
                 </div></div>
             </div>
             <button type="button" class="btn btn-primary btn-main mt-3" :disabled="loading" data-share-auto-run="true" @click="analyze">
-                <span v-if="loading" class="spinner-border spinner-border-sm" aria-hidden="true"></span>{{ loading ? 'Revisando…' : 'Revisar' }}
+                {{ loading ? 'Revisando…' : 'Revisar' }}
             </button>
             <div v-if="error" class="alert alert-danger small mb-0 mt-3" role="alert">{{ error }}</div>
             <p class="small text-muted mb-0 mt-3">El texto se envía al servicio público de LanguageTool para revisarlo. No pegues contraseñas ni datos confidenciales.</p>
         </Panel>
         <template #result>
             <Panel :step="2" result title="Corrige con un toque">
-                <EmptyState v-if="checkedText === null" icon="spellcheck" title="Aquí verás los errores marcados" text="Pulsa «Revisar» y elige la corrección que prefieras." />
+                <WorkingScene v-if="loading" tall text="Revisando tu texto…" note="Suele tardar unos segundos." />
+                <EmptyState v-else-if="checkedText === null" icon="spellcheck" title="Aquí verás los errores marcados" text="Pulsa «Revisar» y elige la corrección que prefieras." />
                 <p v-else-if="stale" class="mb-0">Cambiaste el texto. Pulsa «Revisar» para actualizar los avisos.</p>
                 <template v-else>
                     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">

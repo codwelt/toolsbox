@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import WorkingScene from '@/Components/WorkingScene.vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { contrast, luminance } from '@/lib/color';
 import { createZip, downloadBlob, downloadText } from '@/lib/files';
@@ -53,6 +55,7 @@ const check = ref(''); // '' | ok | fail
 const status = ref('');
 const isReady = ref(false);
 const isWorking = ref(false);
+const made = ref(0); // avance del lote, de 0 a 1
 let logoImage = null;
 let renderId = 0;
 
@@ -209,16 +212,19 @@ async function downloadMany(format) {
     isWorking.value = true;
     status.value = '';
     try {
-        const items = [];
-        for (const [index, line] of lines.value.entries()) {
-            const code = await build(line);
-            const blob = format === 'svg' ? new Blob([code.svg(true, style.size)], { type: 'image/svg+xml' }) : (await exportCanvas(await rasterize(code, style.size), 'image/png', 1)).blob;
-            const label = line.replace(/^https?:\/\//, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40);
-            items.push({ name: `${String(index + 1).padStart(3, '0')}-${label || 'qr'}.${format}`, blob });
-            status.value = `Creando ${index + 1} de ${lines.value.length}...`;
-        }
-        downloadBlob(await createZip(items), 'codigos-qr.zip');
-        status.value = `ZIP listo con ${items.length} códigos.`;
+        made.value = 0;
+        await paced(async () => {
+            const items = [];
+            for (const [index, line] of lines.value.entries()) {
+                const code = await build(line);
+                const blob = format === 'svg' ? new Blob([code.svg(true, style.size)], { type: 'image/svg+xml' }) : (await exportCanvas(await rasterize(code, style.size), 'image/png', 1)).blob;
+                const label = line.replace(/^https?:\/\//, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40);
+                items.push({ name: `${String(index + 1).padStart(3, '0')}-${label || 'qr'}.${format}`, blob });
+                made.value = (index + 1) / lines.value.length;
+            }
+            downloadBlob(await createZip(items), 'codigos-qr.zip');
+            status.value = `ZIP listo con ${items.length} códigos.`;
+        });
     } catch (reason) {
         error.value = isTooLong(reason) ? 'Una de las líneas es demasiado larga para un código QR.' : 'No se pudo crear el ZIP.';
         status.value = '';
@@ -378,7 +384,8 @@ const typeIcons = { url: 'link-45deg', whatsapp: 'whatsapp', wifi: 'wifi', vcard
                     <button type="button" class="btn btn-primary btn-main" :disabled="!lines.length || isWorking" @click="downloadMany('png'), (used = true)">ZIP con {{ lines.length }} PNG</button>
                     <button type="button" class="btn btn-outline-primary" :disabled="!lines.length || isWorking" @click="downloadMany('svg'), (used = true)">ZIP con SVG</button>
                 </div>
-                <p v-if="status" class="small mt-2 mb-0" role="status">{{ status }}</p>
+                <WorkingScene v-if="isWorking && mode === 'many'" class="mt-3" text="Creando tus códigos…" :progress="made" />
+                <p v-if="status" class="small mt-2 mb-0" role="status">{{ isWorking ? '' : status }}</p>
                 <p class="small text-muted mt-2 mb-0">El código no caduca ni pasa por nuestro sitio.</p>
             </Panel>
         </template>

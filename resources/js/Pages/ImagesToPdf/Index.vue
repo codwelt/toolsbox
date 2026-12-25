@@ -95,7 +95,7 @@ onBeforeUnmount(() => files.value.forEach((item) => URL.revokeObjectURL(item.url
                 <EmptyState v-if="!files.length" icon="file-earmark-image" title="Todas en un solo PDF" text="Elige tus fotos, capturas o escaneos." />
                 <ResultHero v-else class="mb-3" label="Tu PDF tendrá" :value="options.separate && files.length > 1 ? `${files.length} archivos` : `${files.length} ${files.length === 1 ? 'página' : 'páginas'}`" />
                 <button type="button" class="btn btn-primary btn-main" :disabled="!files.length || busy" @click="create">{{ busy ? `Creando… ${Math.round(progress * 100)} %` : 'Crear PDF' }}</button>
-                <TaskStatus :busy="busy" :progress="progress" :message="message" :error="error" />
+                <TaskStatus :busy="busy" text="Creando tu PDF…" :progress="progress" :message="message" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

@@ -32,13 +32,13 @@ async function downloadAll() {
 </script>
 
 <template>
-    <div v-if="results.length" aria-live="polite">
+    <div v-if="results.length" class="arrive" aria-live="polite">
         <div v-if="savings && totals.percent > 0" class="result-hero">
             <p class="result-hero-label">Ahora {{ results.length > 1 ? 'pesan' : 'pesa' }}</p>
             <p class="result-hero-value">{{ totals.percent }} % menos</p>
             <p class="result-hero-note">Pasaste de {{ formatBytes(totals.before) }} a <strong>{{ formatBytes(totals.after) }}</strong>.</p>
         </div>
-        <p v-else class="ready"><ToolIcon name="check2-circle" />{{ results.length === 1 ? 'Tu imagen está lista' : `Tus ${results.length} imágenes están listas` }}</p>
+        <p v-else class="ready"><span class="spark"><ToolIcon name="check2-circle" /><span class="burst" aria-hidden="true"></span></span>{{ results.length === 1 ? 'Tu imagen está lista' : `Tus ${results.length} imágenes están listas` }}</p>
         <button v-if="results.length > 1" type="button" class="btn btn-primary btn-main mb-2" :disabled="isZipping" @click="downloadAll">
             <ToolIcon name="download" />{{ isZipping ? 'Creando ZIP...' : 'Descargar todas (ZIP)' }}
         </button>
@@ -61,4 +61,5 @@ async function downloadAll() {
 
 <style scoped>
 .ready { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; font-size: 1.15rem; font-weight: 800; color: #0b4a35; }
+.spark { position: relative; display: grid; place-items: center; }
 </style>

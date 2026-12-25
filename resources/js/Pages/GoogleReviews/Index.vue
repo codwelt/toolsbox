@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import TaskStatus from '@/Components/TaskStatus.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import CopyButton from '@/Components/CopyButton.vue';
 import Field from '@/Components/Field.vue';
@@ -41,18 +43,25 @@ watch([state, logo, link], async () => {
 }, { deep: true });
 
 const error = ref('');
+const busy = ref(false);
 async function download(kind) {
     error.value = '';
+    busy.value = true;
     try {
         const { mm } = paperSizes[state.size];
-        if (kind === 'png') downloadBlob(await svgToPng(poster.value, Math.round(mm[0] * 11.8), Math.round(mm[1] * 11.8)), 'cartel-resenas-google.png');
-        else downloadBlob(await svgPdf({ page: mm, item: mm, pages: [{ svg: poster.value, items: [[0, 0]] }], dpi: 300 }), 'cartel-resenas-google.pdf');
+        await paced(async () => {
+            if (kind === 'png') downloadBlob(await svgToPng(poster.value, Math.round(mm[0] * 11.8), Math.round(mm[1] * 11.8)), 'cartel-resenas-google.png');
+            else downloadBlob(await svgPdf({ page: mm, item: mm, pages: [{ svg: poster.value, items: [[0, 0]] }], dpi: 300 }), 'cartel-resenas-google.pdf');
+        });
     } catch {
         error.value = 'No se pudo crear el archivo. Inténtalo de nuevo.';
+    } finally {
+        busy.value = false;
     }
 }
 
 const used = ref(false);
+const saved = ref(false);
 </script>
 
 <template>
@@ -96,8 +105,8 @@ const used = ref(false);
             </Panel>
             <Panel v-if="poster" title="Vista previa del cartel">
                 <div class="poster" role="img" aria-label="Cartel con código QR para dejar una reseña" v-html="poster"></div>
-                <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-primary flex-fill" @click="download('pdf').then(() => (used = true))">Descargar PDF</button><button type="button" class="btn btn-outline-primary flex-fill" @click="download('png').then(() => (used = true))">Descargar PNG</button></div>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
+                <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-primary flex-fill" :disabled="busy" @click="download('pdf').then(() => (used = saved = true))">Descargar PDF</button><button type="button" class="btn btn-outline-primary flex-fill" :disabled="busy" @click="download('png').then(() => (used = saved = true))">Descargar PNG</button></div>
+                <TaskStatus :busy="busy" text="Preparando tu cartel…" :message="saved && !error ? 'Listo: el cartel está en tus descargas.' : ''" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

@@ -1,8 +1,9 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import WorkingScene from '@/Components/WorkingScene.vue';
 import axios from 'axios';
 import { ref, useId } from 'vue';
 import { serverErrorMessage } from '@/lib/httpError';
-import EmptyState from '@/Components/EmptyState.vue';
 import Panel from '@/Components/Panel.vue';
 import Segmented from '@/Components/Segmented.vue';
 import ToolGrid from '@/Components/ToolGrid.vue';
@@ -36,7 +37,7 @@ async function run() {
     loading.value = true;
     result.value = null;
     try {
-        const { data } = await axios.post(props.endpoint, { ...props.extra, ...(pasted ? { html: html.value } : { url: url.value.trim() }) });
+        const { data } = await paced(() => axios.post(props.endpoint, { ...props.extra, ...(pasted ? { html: html.value } : { url: url.value.trim() }) }));
         result.value = data;
     } catch (exception) {
         error.value = await serverErrorMessage(exception, 'No pudimos leer la página. Puede que no responda o que bloquee las visitas automáticas.');
@@ -68,7 +69,7 @@ function example() {
                 </template>
                 <slot />
                 <button type="submit" class="btn btn-primary btn-main mt-3" :disabled="loading" data-share-auto-run="true">
-                    <span v-if="loading" class="spinner-border spinner-border-sm" aria-hidden="true"></span>{{ loading ? 'Analizando…' : action }}
+                    {{ loading ? 'Analizando…' : action }}
                 </button>
                 <p class="visually-hidden" role="status">{{ loading ? 'Analizando la página' : result ? 'Análisis terminado' : '' }}</p>
                 <div v-if="error" class="alert alert-danger mb-0 mt-3" role="alert">{{ error }}</div>
@@ -76,8 +77,8 @@ function example() {
         </Panel>
         <template #result>
             <Panel :step="2" result :title="result ? resultTitle : loading ? 'Leyendo la página…' : 'Qué vas a saber'">
-                <slot v-if="result" name="summary" />
-                <EmptyState v-else-if="loading" :icon="icon" title="Suele tardar unos segundos" text="No cierres esta página." />
+                <div v-if="result" class="arrive"><slot name="summary" /></div>
+                <WorkingScene v-else-if="loading" tall text="Leyendo la página…" note="Suele tardar unos segundos." />
                 <ul v-else class="promises">
                     <li v-for="text in promises" :key="text"><ToolIcon name="check2-circle" />{{ text }}</li>
                 </ul>

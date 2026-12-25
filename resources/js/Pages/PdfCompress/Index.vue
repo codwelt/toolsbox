@@ -78,11 +78,11 @@ const after = computed(() => smaller.value.reduce((sum, file) => sum + file.blob
         <template #result>
             <Panel :step="3" result title="Comprime y descarga">
                 <EmptyState v-if="!files.length" icon="file-earmark-zip" title="Aquí verás cuánto bajó de peso" text="Elige uno o varios PDF para empezar." />
-                <ResultHero v-else-if="smaller.length" class="mb-3" label="Pesa menos" :value="`${Math.round((1 - after / before) * 100)} % menos`" :note="`De ${formatBytes(before)} a ${formatBytes(after)}`" />
+                <ResultHero v-else-if="smaller.length && !busy" class="arrive mb-3" label="Pesa menos" :value="`${Math.round((1 - after / before) * 100)} % menos`" :note="`De ${formatBytes(before)} a ${formatBytes(after)}`" />
                 <button v-if="!files.length || results.length < files.length" type="button" class="btn btn-primary btn-main" :disabled="!files.length || busy" @click="compress">{{ busy ? 'Comprimiendo…' : 'Comprimir' }}</button>
                 <button v-else-if="smaller.length" type="button" class="btn btn-primary btn-main" @click="smaller.length > 1 ? downloadAll() : downloadBlob(smaller[0].blob, outputName(smaller[0]))"><ToolIcon name="download" />{{ smaller.length > 1 ? 'Descargar todos en ZIP' : 'Descargar PDF' }}</button>
                 <p v-else class="mb-0">Tu PDF ya está optimizado: este nivel no lo reduce. Prueba uno más fuerte.</p>
-                <TaskStatus :busy="busy" :progress="progress" :error="error" />
+                <TaskStatus :busy="busy" text="Comprimiendo tu PDF…" :progress="progress" :error="error" />
                 <p class="small text-muted mt-3 mb-0">Reduce sobre todo las fotos y los escaneos. Un PDF que solo tiene texto casi no baja de peso.</p>
             </Panel>
         </template>

@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import TaskStatus from '@/Components/TaskStatus.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import CopyButton from '@/Components/CopyButton.vue';
 import CurrencySelect from '@/Components/CurrencySelect.vue';
@@ -56,12 +58,14 @@ function move(items, index, step) {
 }
 
 const busy = ref(false);
+const saved = ref(false);
 const error = ref('');
 async function run(action) {
     busy.value = true;
     error.value = '';
     try {
-        await action();
+        await paced(action);
+        saved.value = true;
     } catch {
         error.value = 'No se pudo crear el archivo. Inténtalo de nuevo.';
     } finally {
@@ -140,7 +144,7 @@ const used = ref(false);
                 <div class="preview" tabindex="0" role="region" aria-label="Vista previa del menú" v-html="markup"></div>
                 <div class="row g-2 mt-2 align-items-end"><Field v-slot="{ id }" label="Hoja para imprimir" class="col-6"><select :id="id" v-model="state.paper" class="form-select" data-share-skip><option value="letter">Carta</option><option value="a4">A4</option><option value="a5">A5</option></select></Field><div class="col-6"><button type="button" class="btn btn-primary w-100" :disabled="busy || !count" @click="savePdf">Descargar PDF</button></div></div>
                 <button type="button" class="btn btn-sm btn-outline-primary mt-3" :disabled="!count" @click="saveHtml">Descargar página HTML</button>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
+                <TaskStatus :busy="busy" text="Preparando tu menú…" :message="saved && !error ? 'Listo: el archivo está en tus descargas.' : ''" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

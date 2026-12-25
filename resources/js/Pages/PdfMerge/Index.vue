@@ -71,7 +71,7 @@ const example = async () => picker.value.add([await samplePdf('contrato-de-ejemp
                     <input id="merged-name" v-model="name" type="text" class="form-control mb-3" placeholder="documento-unido" data-share-skip />
                 </template>
                 <button type="button" class="btn btn-primary btn-main" :disabled="!valid || busy" @click="merge">{{ busy ? 'Uniendo…' : 'Unir y descargar' }}</button>
-                <TaskStatus :busy="busy" :progress="progress" :message="done ? `Listo: ${formatBytes(done.size)}. Está en tus descargas.` : ''" :error="error" />
+                <TaskStatus :busy="busy" text="Uniendo tus PDF…" :progress="progress" :message="done ? `Listo: ${formatBytes(done.size)}. Está en tus descargas.` : ''" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

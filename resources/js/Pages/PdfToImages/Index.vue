@@ -80,7 +80,7 @@ const picker = ref(null);
                 <EmptyState v-if="!file" icon="images" title="Aquí tendrás tus imágenes" text="Abre un PDF para empezar." />
                 <ResultHero v-else-if="pages" class="mb-3" label="Vas a obtener" :value="`${pages.length} ${pages.length === 1 ? 'imagen' : 'imágenes'}`" />
                 <button type="button" class="btn btn-primary btn-main" :disabled="!pages?.length || busy" @click="convert(pages)">{{ busy ? `Convirtiendo… ${Math.round(progress * 100)} %` : pages?.length > 1 ? `Descargar ${pages.length} imágenes` : 'Descargar imagen' }}</button>
-                <TaskStatus :busy="busy" :progress="progress" :message="message" :error="error" />
+                <TaskStatus :busy="busy" text="Convirtiendo las páginas…" :progress="progress" :message="message" :error="error" />
             </Panel>
         </template>
         <template v-if="pages?.length" #below>

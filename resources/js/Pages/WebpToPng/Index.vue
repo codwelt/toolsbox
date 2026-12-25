@@ -1,4 +1,5 @@
 <script setup>
+import { paced } from '@/lib/pace';
 import { computed, ref } from 'vue';
 import axios from 'axios';
 import { serverErrorMessage } from '@/lib/httpError';
@@ -96,7 +97,7 @@ async function convertUrl() {
     isProcessing.value = true;
     try {
         if (targetFormat.value === 'avif') throw fail('Desde una URL puedes elegir JPG, PNG, WebP, GIF, BMP o TIFF.');
-        const blob = await convertOnServer({ source_type: 'url', image_url: imageUrl.value });
+        const blob = await paced(() => convertOnServer({ source_type: 'url', image_url: imageUrl.value }));
         const name = baseName(imageUrl.value.split(/[?#]/)[0]);
         results.value = [{ id: 'url', source: imageUrl.value, preview: URL.createObjectURL(blob), name: `${name}.${targetFormat.value}`, blob }];
     } catch (reason) {
@@ -144,7 +145,7 @@ async function convertUrl() {
                 <EmptyState v-if="mode === 'file' ? !files.length : !imageUrl && !results.length" icon="arrow-left-right" title="Aquí estarán tus imágenes convertidas" text="Podrás descargarlas una por una o todas juntas en un ZIP." />
                 <template v-else>
                     <button v-if="isProcessing || !results.length" type="button" class="btn btn-main btn-primary mb-3" :disabled="isProcessing || (mode === 'url' && !imageUrl)" @click="mode === 'file' ? run() : convertUrl()">{{ isProcessing ? (mode === 'file' ? `Convirtiendo... ${progress} %` : 'Convirtiendo...') : `Convertir a ${selected.label}` }}</button>
-                    <TaskStatus :busy="isProcessing" :progress="mode === 'file' ? progress / 100 : 0" />
+                    <TaskStatus :busy="isProcessing" text="Convirtiendo tus imágenes…" :progress="mode === 'file' ? progress / 100 : 0" />
                     <ImageResults :results="results" zip-name="imagenes-convertidas.zip" />
                 </template>
                 <p v-if="error" class="small text-danger mt-3 mb-0" role="alert">{{ error }}</p>

@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import WorkingScene from '@/Components/WorkingScene.vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { barcodeSvg, barcodeTypes, prepare } from '@/lib/barcode';
 import { contrast, luminance } from '@/lib/color';
@@ -97,7 +99,7 @@ async function work(task) {
     isWorking.value = true;
     status.value = '';
     try {
-        await task();
+        await (mode.value === 'many' ? paced(task) : task());
     } catch (reason) {
         console.error(reason);
         status.value = 'No se pudo crear el archivo.';
@@ -257,6 +259,7 @@ const uses = [['CODE128', 'Inventario', 'Letras y números'], ['EAN13', 'Vender 
                     <button type="button" class="btn btn-primary btn-main" :disabled="!valid.length || isWorking" @click="downloadMany('png'), (used = true)">ZIP con {{ valid.length }} PNG</button>
                     <button type="button" class="btn btn-outline-primary" :disabled="!valid.length || isWorking" @click="downloadMany('svg'), (used = true)">ZIP con SVG</button>
                 </div>
+                <WorkingScene v-if="isWorking && mode === 'many'" class="mt-3" text="Creando tus códigos…" />
                 <MoreOptions label="Imprimir una hoja de etiquetas" hint="Para pegar en tus productos">
                     <div class="row g-2 align-items-end">
                         <div class="col-4">
@@ -272,7 +275,7 @@ const uses = [['CODE128', 'Inventario', 'Letras y números'], ['EAN13', 'Vender 
                     </div>
                     <button type="button" class="btn btn-outline-primary w-100 mt-2" :disabled="!preview || isWorking" @click="printLabels">Imprimir o guardar en PDF</button>
                 </MoreOptions>
-                <p v-if="status" class="small mt-2 mb-0" role="status">{{ status }}</p>
+                <p v-if="status" class="small mt-2 mb-0" role="status">{{ isWorking ? '' : status }}</p>
             </Panel>
         </template>
     </ToolGrid>

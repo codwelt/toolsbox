@@ -102,7 +102,7 @@ const picker = ref(null);
                 <EmptyState v-if="!file" icon="scissors" title="Aquí tendrás tus páginas" text="Primero abre un PDF." />
                 <p v-else class="fs-5 fw-bold mb-3" aria-live="polite">{{ hint }}</p>
                 <button type="button" class="btn btn-primary btn-main" :disabled="!file || !groups || busy" @click="save">{{ busy ? `Creando… ${Math.round(progress * 100)} %` : groups?.length > 1 ? 'Descargar ZIP' : 'Descargar PDF' }}</button>
-                <TaskStatus :busy="busy" :progress="progress" :message="message" :error="error" />
+                <TaskStatus :busy="busy" text="Preparando tus páginas…" :progress="progress" :message="message" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

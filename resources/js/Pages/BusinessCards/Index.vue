@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import TaskStatus from '@/Components/TaskStatus.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import Field from '@/Components/Field.vue';
 import LogoField from '@/Components/LogoField.vue';
@@ -46,7 +48,7 @@ async function run(action) {
     busy.value = true;
     error.value = '';
     try {
-        await action();
+        await paced(action);
     } catch {
         error.value = 'No se pudo crear el archivo. Inténtalo de nuevo.';
     } finally {
@@ -118,7 +120,7 @@ const used = ref(false);
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-sm btn-outline-primary" :disabled="busy" @click="image().then(() => (used = true))">Imagen PNG</button><button type="button" class="btn btn-sm btn-outline-primary" :disabled="!contact" @click="saveContact">Contacto (.vcf)</button></div>
                 <p class="small text-muted mt-3 mb-0">El PDF para imprenta agrega 3 mm de sangrado por lado. Al imprimir en casa, usa el tamaño real (100 %) y dos caras.</p>
-                <p v-if="error" class="small text-danger mt-2 mb-0" role="alert">{{ error }}</p>
+                <TaskStatus :busy="busy" text="Preparando tus tarjetas…" :message="used && !error ? 'Listo: el archivo está en tus descargas.' : ''" :error="error" />
             </Panel>
         </template>
     </ToolGrid>

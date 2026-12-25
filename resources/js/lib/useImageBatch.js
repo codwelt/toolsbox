@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { formatBytes } from './files';
 import { isHeic, isImageFile } from './images';
+import { paced } from './pace';
 
 let nextId = 0;
 
@@ -60,27 +61,31 @@ export function useImageBatch(convert, options = []) {
         error.value = '';
         clearResults();
         const failed = [];
+        const finished = [];
         const queue = [...files.value];
 
-        for (const [index, item] of queue.entries()) {
-            try {
-                const result = await convert(item.file);
-                results.value.push({
-                    id: item.id,
-                    source: item.name,
-                    originalSize: item.file.size,
-                    preview: URL.createObjectURL(result.blob),
-                    ...result,
-                });
-            } catch (reason) {
-                console.error(reason);
-                failed.push(reason?.userMessage ? `${item.name}: ${reason.userMessage}` : `${item.name}: no se pudo leer o es demasiado grande`);
+        await paced(async () => {
+            for (const [index, item] of queue.entries()) {
+                try {
+                    const result = await convert(item.file);
+                    finished.push({
+                        id: item.id,
+                        source: item.name,
+                        originalSize: item.file.size,
+                        preview: URL.createObjectURL(result.blob),
+                        ...result,
+                    });
+                } catch (reason) {
+                    console.error(reason);
+                    failed.push(reason?.userMessage ? `${item.name}: ${reason.userMessage}` : `${item.name}: no se pudo leer o es demasiado grande`);
+                }
+                progress.value = Math.round(((index + 1) / queue.length) * 100);
+                // Cede el turno para que la página no se congele con lotes grandes.
+                await new Promise((resolve) => setTimeout(resolve));
             }
-            progress.value = Math.round(((index + 1) / queue.length) * 100);
-            // Cede el turno para que la página no se congele con lotes grandes.
-            await new Promise((resolve) => setTimeout(resolve));
-        }
+        });
 
+        results.value = finished; // todos a la vez: el resultado aparece cuando la animación termina
         if (failed.length) error.value = `No pudimos procesar ${failed.join('; ')}.`;
         isProcessing.value = false;
     }

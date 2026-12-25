@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import WorkingScene from '@/Components/WorkingScene.vue';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { baseName, downloadBlob, formatBytes } from '@/lib/files';
 import { createCanvas, exportCanvas, isImageFile, loadImage } from '@/lib/images';
@@ -76,7 +78,8 @@ async function process() {
     error.value = '';
     try {
         await new Promise((resolve) => setTimeout(resolve, 30));
-        const next = method.value === 'ai' ? await aiMask(photo, (value) => (downloadProgress.value = value)) : colorMask(photo, tolerance.value, includeInside.value);
+        const cut = async () => (method.value === 'ai' ? await aiMask(photo, (value) => (downloadProgress.value = value)) : colorMask(photo, tolerance.value, includeInside.value));
+        const next = await (hasResult.value ? cut() : paced(cut)); // al retocar un recorte no se hace esperar
         mask = next;
         history = [];
         canUndo.value = false;
@@ -349,11 +352,8 @@ const methods = [['ai', 'Una foto', 'Personas, productos, animales'], ['color', 
                 <div class="stage checkerboard">
                     <canvas v-show="hasResult" ref="view" role="img" aria-label="Imagen sin fondo" :class="{ 'is-brushing': brush !== 'none' }" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="last = null" @pointercancel="last = null"></canvas>
                     <EmptyState v-if="!hasResult && !isProcessing" class="stage-note" icon="scissors" title="Aquí aparecerá el recorte" text="Los cuadros grises son las zonas transparentes." />
-                    <div v-if="isProcessing" class="stage-note" role="status">
-                        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                        <template v-if="method === 'ai' && downloadProgress > 0 && downloadProgress < 100">Preparando el recorte: {{ downloadProgress }} %</template>
-                        <template v-else>Quitando el fondo...</template>
-                    </div>
+                    <WorkingScene v-if="isProcessing && !hasResult" class="stage-working" tall :progress="method === 'ai' && downloadProgress < 100 ? downloadProgress / 100 : 0" :text="method === 'ai' && downloadProgress > 0 && downloadProgress < 100 ? 'Preparando el recorte…' : 'Quitando el fondo…'" />
+                    <div v-else-if="isProcessing" class="stage-note" role="status">Quitando el fondo…</div>
                 </div>
                 <button v-if="hasResult" type="button" class="btn btn-primary btn-main mt-3" @click="download"><ToolIcon name="download" />Descargar imagen</button>
                 <TaskStatus :message="copied" :error="error" />
@@ -366,6 +366,7 @@ const methods = [['ai', 'Una foto', 'Personas, productos, animales'], ['color', 
 .stage { position: relative; display: grid; place-items: center; min-height: 340px; border: 1px solid var(--tb-line); border-radius: 0.6rem; overflow: hidden; }
 .stage canvas { max-width: 100%; max-height: 560px; }
 .is-brushing { cursor: crosshair; touch-action: none; }
+.stage-working { width: 100%; min-height: 340px; border-radius: 0; }
 .stage-note { position: absolute; padding: 0.9rem 1.25rem; min-height: 0; font-weight: 600; background: #fff; border-radius: 0.8rem; }
 .swatch { width: 36px; height: 36px; border: 1px solid #9dbabf; border-radius: 0.5rem; }
 .method { display: flex; flex-direction: column; padding: 0.7rem 0.85rem; line-height: 1.3; text-align: left; background: #fff; border: 2px solid var(--tb-line); border-radius: 0.7rem; }

@@ -169,7 +169,7 @@ async function save() {
             </Panel>
             <Panel :step="3" result title="Descarga el PDF firmado">
                 <button type="button" class="btn btn-primary btn-main" :disabled="!items.length || busy" @click="save">{{ busy ? 'Creando…' : 'Descargar PDF firmado' }}</button>
-                <TaskStatus :busy="busy" :progress="progress" :message="message" :error="error" />
+                <TaskStatus :busy="busy" text="Firmando tu documento…" :progress="progress" :message="message" :error="error" />
                 <p v-if="!items.length" class="mt-3 mb-0">{{ file ? 'Primero agrega tu firma en el paso 2.' : 'Primero abre el documento en el paso 1.' }}</p>
                 <p class="small text-muted mt-3 mb-0">Agrega la imagen de tu firma. No es una firma digital con certificado.</p>
             </Panel>

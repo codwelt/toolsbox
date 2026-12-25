@@ -1,4 +1,6 @@
 <script setup>
+import { paced } from '@/lib/pace';
+import TaskStatus from '@/Components/TaskStatus.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { copyText, createZip, downloadBlob, downloadText } from '@/lib/files';
 import { createCanvas, exportCanvas, loadImage } from '@/lib/images';
@@ -159,16 +161,18 @@ async function downloadZip() {
     isProcessing.value = true;
     error.value = '';
     try {
-        const items = [{ name: 'favicon.ico', blob: await buildIco([16, 32, 48]) }];
-        for (const [name, size] of PNG_FILES) {
-            // iOS pinta de negro lo transparente y ya redondea las esquinas.
-            const { blob } = await exportCanvas(draw(size, { opaque: name.startsWith('apple') }), 'image/png', 1);
-            items.push({ name, blob });
-        }
-        if (includesSvg.value && !usesEdits.value) items.push({ name: 'favicon.svg', blob: new Blob([svgSource]) });
-        items.push({ name: 'site.webmanifest', blob: new Blob([manifest.value]) });
-        items.push({ name: 'codigo.html', blob: new Blob([html.value]) });
-        downloadBlob(await createZip(items), 'favicons.zip');
+        await paced(async () => {
+            const items = [{ name: 'favicon.ico', blob: await buildIco([16, 32, 48]) }];
+            for (const [name, size] of PNG_FILES) {
+                // iOS pinta de negro lo transparente y ya redondea las esquinas.
+                const { blob } = await exportCanvas(draw(size, { opaque: name.startsWith('apple') }), 'image/png', 1);
+                items.push({ name, blob });
+            }
+            if (includesSvg.value && !usesEdits.value) items.push({ name: 'favicon.svg', blob: new Blob([svgSource]) });
+            items.push({ name: 'site.webmanifest', blob: new Blob([manifest.value]) });
+            items.push({ name: 'codigo.html', blob: new Blob([html.value]) });
+            downloadBlob(await createZip(items), 'favicons.zip');
+        });
     } catch (reason) {
         console.error(reason);
         error.value = 'No se pudieron crear los favicons.';
@@ -279,6 +283,7 @@ const used = ref(false);
                     </div>
                 </div>
                 <button type="button" class="btn btn-primary btn-main mt-3" :disabled="!isReady || isProcessing" @click="downloadZip().then(() => (used = true))">{{ isProcessing ? 'Creando...' : 'Descargar favicons (ZIP)' }}</button>
+                <TaskStatus :busy="isProcessing" text="Creando todos los tamaños…" :message="used && !error ? 'Listo: el ZIP está en tus descargas.' : ''" />
                 <p v-if="!isReady" class="small text-muted mt-2 mb-0">{{ source === 'image' ? 'Primero elige tu logo.' : 'Primero escribe una letra o un emoji.' }}</p>
             </Panel>
             <Panel title="Cómo instalarlo">

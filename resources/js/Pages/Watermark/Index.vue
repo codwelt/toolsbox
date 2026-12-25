@@ -257,7 +257,7 @@ onBeforeUnmount(() => clearTimeout(timer));
                     <canvas v-show="hasPreview" ref="view" role="img" aria-label="Vista previa con la marca de agua" class="d-block mx-auto rounded border mb-3" style="max-width: 100%; max-height: 480px"></canvas>
                     <button v-if="isProcessing || !results.length" type="button" class="btn btn-main btn-primary mb-3" :disabled="!isReady || isProcessing" @click="run">{{ isProcessing ? `Aplicando... ${progress} %` : files.length === 1 ? 'Poner la marca' : `Poner la marca en ${files.length} fotos` }}</button>
                     <p v-if="!isReady" class="small text-danger mt-2 mb-0" role="status">{{ kind === 'text' ? 'Escribe el texto de la marca.' : 'Elige tu logo en el paso 2.' }}</p>
-                    <TaskStatus :busy="isProcessing" :progress="progress / 100" />
+                    <TaskStatus :busy="isProcessing" text="Poniendo tu marca…" :progress="progress / 100" />
                     <ImageResults :results="results" zip-name="fotos-con-marca.zip" />
                 </template>
                 <p v-if="error" class="small text-danger mt-3 mb-0" role="alert">{{ error }}</p>

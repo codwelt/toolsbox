@@ -255,7 +255,7 @@ function usePreset(value) {
                     </figure>
                     <button v-if="isProcessing || !results.length" type="button" class="btn btn-main btn-primary mb-3" :disabled="!isReady || isProcessing" @click="run">{{ isProcessing ? `Procesando... ${progress} %` : files.length === 1 ? 'Redimensionar imagen' : `Redimensionar ${files.length} imágenes` }}</button>
                     <p v-if="!isReady" class="small text-danger mt-2 mb-0" role="status">Escribe el ancho y el alto en el paso 2.</p>
-                    <TaskStatus :busy="isProcessing" :progress="progress / 100" />
+                    <TaskStatus :busy="isProcessing" text="Cambiando el tamaño…" :progress="progress / 100" />
                     <ImageResults :results="results" zip-name="imagenes-redimensionadas.zip" />
                 </template>
                 <p v-if="error" class="small text-danger mt-3 mb-0" role="alert">{{ error }}</p>

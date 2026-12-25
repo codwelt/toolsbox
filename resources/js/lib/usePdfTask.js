@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { paced } from './pace';
 
 /** Estado común de «crear archivo»: ocupado, avance de 0 a 1 y mensaje de error. */
 export function usePdfTask() {
@@ -10,7 +11,7 @@ export function usePdfTask() {
         progress.value = 0;
         error.value = '';
         try {
-            return await work((value) => (progress.value = value));
+            return await paced(() => work((value) => (progress.value = value)));
         } catch {
             error.value = 'No se pudo crear el archivo. Puede ser muy grande para la memoria de este equipo o tener un formato poco común.';
             return null;
